@@ -346,7 +346,7 @@ export default function MessagesPage() {
     // too few bring back the page scrollbar this exists to remove.
     <div className="mx-auto flex h-[calc(100dvh-3.75rem)] max-w-6xl flex-col px-4 py-4 sm:px-6 sm:py-6 md:h-[calc(100dvh-4.5rem)]">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Messages</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight">Messages</h1>
 
         <div className="flex flex-1 items-center justify-end gap-2">
           <input

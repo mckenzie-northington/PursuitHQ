@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
 import Avatar from "./Avatar";
 import ProfilePanel from "./ProfilePanel";
+import Wordmark from "./Wordmark";
 import { useUnread } from "@/lib/useUnread";
 
 const LINKS = [
@@ -75,25 +76,28 @@ export default function NavBar() {
 
   return (
     <>
+      {/* Fixed heights, not padding: the messages page sizes itself to the
+          viewport minus exactly 3.75rem / 4.5rem, and has to agree with this. */}
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
-          <div className="flex min-w-0 items-center gap-8">
-            <Link
-              href="/dashboard"
-              className="shrink-0 text-lg font-semibold text-slate-900"
-            >
-              Pursuit<span className="text-indigo-600">HQ</span>
+        <div className="mx-auto flex h-15 max-w-6xl items-stretch justify-between gap-3 px-4 sm:px-6 md:h-18">
+          <div className="flex min-w-0 items-stretch gap-8">
+            <Link href="/dashboard" className="flex shrink-0 items-center">
+              <Wordmark />
             </Link>
 
-            <nav className="hidden gap-1 lg:flex">
+            {/* The active page is marked with a rule along the bottom edge of
+                the header rather than a filled pill: quieter, and it reads as
+                a tab you are on rather than a button you pressed. */}
+            <nav className="hidden items-stretch gap-1 lg:flex">
               {LINKS.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                  aria-current={isActive(link.href) ? "page" : undefined}
+                  className={`relative flex items-center px-3 text-sm font-medium transition after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full ${
                     isActive(link.href)
-                      ? "bg-indigo-50 text-indigo-700"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      ? "text-slate-900 after:bg-indigo-600"
+                      : "text-slate-500 after:bg-transparent hover:text-slate-900"
                   }`}
                 >
                   {link.label}
@@ -135,7 +139,7 @@ export default function NavBar() {
             {/* Wide screens keep sign-out where it has always been. */}
             <button
               onClick={signOut}
-              className="hidden rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 lg:block"
+              className="ml-1 hidden border-l border-slate-200 py-1.5 pl-4 pr-1 text-sm font-medium text-slate-500 transition hover:text-slate-900 lg:block"
             >
               Sign out
             </button>

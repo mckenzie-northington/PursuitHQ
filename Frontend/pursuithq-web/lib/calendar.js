@@ -39,7 +39,7 @@ export const TYPE_LABEL = {
 
 /** Fallback colors for items with no course color of their own. */
 export const TYPE_COLOR = {
-  0: "#6366f1",
+  0: "#2b7e60",
   1: "#ef4444",
   3: "#0ea5e9",
   4: "#8b5cf6",

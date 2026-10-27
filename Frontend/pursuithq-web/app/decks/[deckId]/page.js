@@ -60,7 +60,7 @@ export default function DeckPage() {
 
       <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">{deck.title}</h1>
+          <h1 className="font-serif text-3xl font-medium tracking-tight">{deck.title}</h1>
           <p className="mt-1 text-sm text-slate-600">
             {deck.cards.length} {deck.cards.length === 1 ? "card" : "cards"}
             {deck.sourceName && ` · from ${deck.sourceName}`}

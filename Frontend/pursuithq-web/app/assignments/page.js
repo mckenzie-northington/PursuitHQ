@@ -223,7 +223,7 @@ export default function AssignmentsPage() {
     <div className="mx-auto max-w-5xl px-6 py-10">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Assignments</h1>
+          <h1 className="font-serif text-3xl font-medium tracking-tight">Assignments</h1>
           <p className="mt-1 text-sm text-slate-600">Everything due across your courses.</p>
         </div>
         <button

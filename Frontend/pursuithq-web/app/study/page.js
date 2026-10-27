@@ -284,7 +284,7 @@ export default function StudyPage() {
   if (courseList.length === 0) {
     return (
       <div className="mx-auto max-w-2xl px-6 py-16 text-center">
-        <h1 className="text-2xl font-semibold">Study</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight">Study</h1>
         <p className="mt-2 text-slate-600">
           Add a course first — the tutor works from the material inside one.
         </p>
@@ -309,7 +309,7 @@ export default function StudyPage() {
     <div className="mx-auto max-w-6xl px-6 py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Study</h1>
+          <h1 className="font-serif text-3xl font-medium tracking-tight">Study</h1>
           <p className="mt-1 text-sm text-slate-600">
             Ask about your own course material, and keep what is worth keeping.
             {ai?.configured && (

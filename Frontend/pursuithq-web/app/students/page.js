@@ -40,7 +40,7 @@ export default function StudentsPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-10">
-      <h1 className="text-2xl font-semibold">Students</h1>
+      <h1 className="font-serif text-3xl font-medium tracking-tight">Students</h1>
       <p className="mt-1 text-sm text-slate-600">
         Find classmates, answer requests, and see who you are connected with.
       </p>

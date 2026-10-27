@@ -16,7 +16,7 @@ const EMPTY_COURSE = {
   startDate: "",
   endDate: "",
   creditHours: "",
-  colorHex: "#6366f1",
+  colorHex: "#2b7e60",
 };
 
 export default function CoursesPage() {
@@ -67,7 +67,7 @@ export default function CoursesPage() {
       startDate: course.startDate || "",
       endDate: course.endDate || "",
       creditHours: course.creditHours ?? "",
-      colorHex: course.colorHex || "#6366f1",
+      colorHex: course.colorHex || "#2b7e60",
     });
     setEditingId(course.id);
     setShowForm(true);
@@ -155,7 +155,7 @@ export default function CoursesPage() {
     <div className="mx-auto max-w-5xl px-6 py-10">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Courses</h1>
+          <h1 className="font-serif text-3xl font-medium tracking-tight">Courses</h1>
           <p className="mt-1 text-sm text-slate-600">The classes you are taking and when they meet.</p>
         </div>
         <button
@@ -244,7 +244,7 @@ export default function CoursesPage() {
           <div key={course.id} className="rounded-xl border border-slate-200 bg-white p-5">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-3">
-                <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: course.colorHex || "#94a3b8" }} />
+                <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: course.colorHex || "#a39e93" }} />
                 <div>
                   <h3 className="font-medium text-slate-900">{course.name}</h3>
                   <p className="text-sm text-slate-500">

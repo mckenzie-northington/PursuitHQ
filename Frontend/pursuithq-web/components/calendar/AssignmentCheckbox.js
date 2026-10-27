@@ -17,10 +17,10 @@ export default function AssignmentCheckbox({ checked, onChange, onLight = true, 
 
   const skin = checked
     ? onLight
-      ? "border-green-600 bg-green-600 text-white"
+      ? "border-indigo-600 bg-indigo-600 text-white"
       : "border-white/80 bg-white/90 text-slate-800"
     : onLight
-    ? "border-slate-400 bg-white hover:border-green-600"
+    ? "border-slate-400 bg-white hover:border-indigo-600"
     : "border-white/70 bg-white/20 hover:bg-white/40";
 
   return (

@@ -135,6 +135,14 @@ namespace PursuitHQ.API.Controllers
                 UserId = user.Id,
                 TimeZone = user.TimeZone
             });
+            // A tally mark, so that "how many signed up and how many left" is
+            // answerable later. Holds no identifiers - see AccountEvent.
+            _db.AccountEvents.Add(new AccountEvent
+            {
+                Kind = AccountEventKind.Created,
+                OccurredAt = DateTime.UtcNow
+            });
+
             await _db.SaveChangesAsync();
 
             // After the account is fully set up, and deliberately not awaited on
@@ -534,11 +542,18 @@ namespace PursuitHQ.API.Controllers
                 _db.MessageReactions.RemoveRange(reactions);
             }
 
-            // One save for both, before Identity deletes the user row itself.
-            if (attachments.Count > 0 || reactions.Count > 0)
+            // The matching tally mark, written BEFORE the account goes, because
+            // afterwards there is nothing left to read the sign-up date from.
+            // Days rather than a timestamp: enough to see whether people leave
+            // in week one or year two, not enough to be about anybody.
+            _db.AccountEvents.Add(new AccountEvent
             {
-                await _db.SaveChangesAsync();
-            }
+                Kind = AccountEventKind.Deleted,
+                OccurredAt = DateTime.UtcNow,
+                AccountAgeDays = Math.Max(0, (int)(DateTime.UtcNow - user.CreatedAt).TotalDays)
+            });
+
+            await _db.SaveChangesAsync();
 
             // Read before the row is gone. After DeleteAsync there is nothing
             // left to look the address up from, and a deletion confirmation sent

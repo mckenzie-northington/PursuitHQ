@@ -295,7 +295,7 @@ export default function CalendarPage() {
     <div className="mx-auto max-w-6xl px-6 py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Calendar</h1>
+          <h1 className="font-serif text-3xl font-medium tracking-tight">Calendar</h1>
           <p className="mt-1 text-sm text-slate-600">
             Classes, assignment due dates, study sessions, and everything else.
             Click any empty space to add an event.

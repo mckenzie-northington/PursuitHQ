@@ -22,6 +22,10 @@ const AuthContext = createContext(null);
  * people who can read the privacy policy are the ones who already agreed to it.
  */
 const PUBLIC_ROUTES = [
+  // The landing page. Somebody deciding whether to sign up has to be able to
+  // see what this is first - bouncing them to /login means the only people who
+  // can find out what PursuitHQ does are the ones who already joined.
+  "/",
   "/login",
   "/register",
   "/forgot-password",

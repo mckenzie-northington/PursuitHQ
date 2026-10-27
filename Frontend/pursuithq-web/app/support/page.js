@@ -69,7 +69,7 @@ export default function SupportPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-2xl px-6 py-10">
-        <h1 className="text-2xl font-semibold">Report a problem</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight">Report a problem</h1>
         <p className="mt-2 text-sm text-slate-600">
           You need to be signed in to send a report, so we know who to reply to.{" "}
           <Link href="/login" className="font-medium text-indigo-600 hover:underline">
@@ -93,7 +93,7 @@ export default function SupportPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-10">
-      <h1 className="text-2xl font-semibold">Report a problem</h1>
+      <h1 className="font-serif text-3xl font-medium tracking-tight">Report a problem</h1>
       <p className="mt-1 text-sm text-slate-600">
         Something broken, confusing, or just wrong? Tell us. It goes straight to a
         person.

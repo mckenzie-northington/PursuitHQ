@@ -72,7 +72,7 @@ export default function SavedJobsPage() {
         &larr; Resumes
       </Link>
 
-      <h1 className="mt-2 text-2xl font-semibold">Saved jobs</h1>
+      <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight">Saved jobs</h1>
       <p className="mt-1 text-sm text-slate-600">
         Postings you kept, and how your resume scored against each one.
       </p>

@@ -1,0 +1,1259 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>PursuitHQ Engineering Brief</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+
+<style>
+  :root {
+    color-scheme: light;
+
+    --paper:      #fcfcfe;
+    --surface:    #ffffff;
+    --surface-2:  #f3f3f8;
+    --ink:        #16161d;
+    --ink-2:      #4a4a58;
+    --ink-3:      #74748a;
+    --rule:       #e4e4ee;
+    --rule-2:     #cfcfdf;
+
+    --accent:     #4f46e5;
+    --accent-ink: #3730a3;
+    --accent-bg:  #eeecfd;
+
+    --caution:    #9a5b06;
+    --caution-bg: #fdf3e3;
+
+    --display: "Fraunces", Georgia, "Times New Roman", serif;
+    --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --paper:      #101016;
+      --surface:    #191921;
+      --surface-2:  #21212c;
+      --ink:        #eeeef6;
+      --ink-2:      #b6b6c6;
+      --ink-3:      #8b8b9e;
+      --rule:       #2b2b38;
+      --rule-2:     #3b3b4c;
+      --accent:     #9b93fb;
+      --accent-ink: #b9b3ff;
+      --accent-bg:  #232040;
+      --caution:    #e0a355;
+      --caution-bg: #2c2418;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper:      #101016;
+    --surface:    #191921;
+    --surface-2:  #21212c;
+    --ink:        #eeeef6;
+    --ink-2:      #b6b6c6;
+    --ink-3:      #8b8b9e;
+    --rule:       #2b2b38;
+    --rule-2:     #3b3b4c;
+    --accent:     #9b93fb;
+    --accent-ink: #b9b3ff;
+    --accent-bg:  #232040;
+    --caution:    #e0a355;
+    --caution-bg: #2c2418;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 16px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 900px;
+    margin: 0 auto;
+    padding-inline: 20px;
+    padding-block: 0 72px;
+  }
+
+  .col { max-width: 68ch; }
+
+  /* ---------- masthead ---------- */
+
+  .masthead {
+    border-bottom: 1px solid var(--rule);
+    padding-block: 56px 32px;
+  }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: 0 0 18px;
+  }
+
+  h1 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: clamp(38px, 7vw, 62px);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    margin: 0 0 20px;
+    text-wrap: balance;
+  }
+
+  .standfirst {
+    font-size: clamp(17px, 2.2vw, 20px);
+    line-height: 1.5;
+    color: var(--ink-2);
+    margin: 0;
+    max-width: 60ch;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    margin-top: 26px;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .links a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--rule-2); }
+  .links a:hover { border-bottom-color: var(--accent); }
+  .links span { color: var(--ink-3); }
+
+  /* ---------- nav ---------- */
+
+  nav.toc {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 5;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 8px;
+  }
+  nav.toc ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    list-style: none;
+    margin: 0;
+    padding: 12px 0;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  nav.toc a { color: var(--ink-3); text-decoration: none; }
+  nav.toc a:hover { color: var(--accent); }
+
+  /* ---------- sections ---------- */
+
+  section { padding-block: 44px 8px; }
+  section + section { border-top: 1px solid var(--rule); }
+
+  h2 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: clamp(26px, 4vw, 34px);
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+    margin: 0 0 6px;
+    text-wrap: balance;
+  }
+
+  .kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 10px;
+  }
+
+  h3 {
+    font-family: var(--body);
+    font-weight: 600;
+    font-size: 17px;
+    margin: 34px 0 6px;
+    letter-spacing: -0.005em;
+  }
+
+  h4 {
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: 28px 0 8px;
+  }
+
+  p { margin: 0 0 16px; }
+  .lede { font-size: 18px; color: var(--ink-2); }
+
+  strong { font-weight: 600; }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.87em;
+    background: var(--surface-2);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  ul, ol.prose { padding-left: 20px; margin: 0 0 16px; }
+  li { margin-bottom: 7px; }
+
+  /* ---------- figures & stats ---------- */
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    margin: 28px 0 8px;
+  }
+  .stat { background: var(--surface); padding: 16px 18px; }
+  .stat b {
+    display: block;
+    font-family: var(--display);
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat span {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--ink-3);
+    line-height: 1.35;
+  }
+
+  figure { margin: 30px 0; }
+  .diagram {
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    padding: 20px 16px;
+    overflow-x: auto;
+  }
+  .diagram svg { max-width: 100%; height: auto; display: block; min-width: 720px; }
+  figcaption {
+    margin-top: 12px;
+    font-size: 13.5px;
+    color: var(--ink-3);
+    max-width: 68ch;
+  }
+
+  /* ---------- callouts ---------- */
+
+  .note {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-bg);
+    padding: 16px 18px;
+    margin: 24px 0;
+    font-size: 15px;
+  }
+  .note p:last-child { margin-bottom: 0; }
+  .note .tag {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    margin-bottom: 6px;
+  }
+
+  .caution { border-left-color: var(--caution); background: var(--caution-bg); }
+  .caution .tag { color: var(--caution); }
+
+  /* ---------- term inline ---------- */
+
+  .term {
+    font-weight: 600;
+    border-bottom: 1px dotted var(--rule-2);
+  }
+
+  /* ---------- tables ---------- */
+
+  .tablewrap { overflow-x: auto; margin: 22px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 460px; }
+  th, td { text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; }
+  td:first-child { font-weight: 600; white-space: nowrap; padding-right: 22px; }
+
+  /* ---------- glossary ---------- */
+
+  .glossary { display: grid; gap: 1px; background: var(--rule); border-block: 1px solid var(--rule); margin: 26px 0; }
+  .gloss { background: var(--surface); padding: 15px 0 15px 0; }
+  .gloss dt {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent-ink);
+    margin-bottom: 4px;
+  }
+  .gloss dd { margin: 0; font-size: 15px; color: var(--ink-2); max-width: 70ch; }
+  dl { margin: 0; }
+
+  /* ---------- talk track ---------- */
+
+  .qa { border-top: 1px solid var(--rule); padding-top: 18px; margin-top: 22px; }
+  .qa q {
+    display: block;
+    font-family: var(--display);
+    font-size: 19px;
+    font-weight: 600;
+    quotes: none;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+  .qa p { max-width: 68ch; }
+
+  .script {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    padding: 22px 24px;
+    margin: 24px 0;
+  }
+  .script p:last-child { margin-bottom: 0; }
+
+  footer {
+    border-top: 1px solid var(--rule);
+    margin-top: 40px;
+    padding-top: 22px;
+    font-size: 13px;
+    color: var(--ink-3);
+    max-width: 68ch;
+  }
+
+  @media (max-width: 640px) {
+    .links { font-size: 12px; gap: 8px 14px; }
+    section { padding-block: 34px 6px; }
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">Engineering brief &middot; September 2026</p>
+    <h1>PursuitHQ</h1>
+    <p class="standfirst">
+      A full-stack academic and career platform for college students, built solo
+      and running in production on its own domain. This is the complete account
+      of what it is, how it is put together, and how to explain it out loud.
+    </p>
+    <p class="links">
+      <a href="https://www.pursuit-hq.com">www.pursuit-hq.com</a>
+      <span>C#&nbsp;&middot;&nbsp;ASP.NET Core 10&nbsp;&middot;&nbsp;PostgreSQL&nbsp;&middot;&nbsp;Next.js&nbsp;&middot;&nbsp;React&nbsp;&middot;&nbsp;Docker</span>
+    </p>
+  </header>
+
+  <nav class="toc" aria-label="Sections">
+    <ol>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#app">The web application</a></li>
+      <li><a href="#dashboard">The metrics dashboard</a></li>
+      <li><a href="#design">System design</a></li>
+      <li><a href="#stories">Engineering stories</a></li>
+      <li><a href="#next">What comes next</a></li>
+      <li><a href="#glossary">Glossary</a></li>
+      <li><a href="#talk">How to talk about it</a></li>
+    </ol>
+  </nav>
+
+  <!-- ================= OVERVIEW ================= -->
+  <section id="overview">
+    <p class="kicker">Overview</p>
+    <h2>One product, two systems</h2>
+
+    <div class="col">
+      <p class="lede">
+        PursuitHQ gives a student one place for the things a semester actually
+        consists of: courses and when they meet, assignments and when they are
+        due, the notes and slides they study from, the people they study with,
+        and the resume they will need at the end of it.
+      </p>
+
+      <p>
+        It is a real deployment, not a demo. It has a domain, a certificate, a
+        managed database, object storage, transactional email, a privacy policy
+        and terms of service, an age gate, and a way for one student to report
+        another. Anyone can sign up right now.
+      </p>
+
+      <p>
+        There are two separate codebases, in two repositories, and the
+        separation is deliberate. The <strong>web application</strong> is what
+        students use. The <strong>metrics dashboard</strong> is a private tool
+        that answers business questions about how the product is doing, and it
+        deliberately runs nowhere near production. Each gets its own section
+        below.
+      </p>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>151</b><span>REST endpoints across 25 controllers</span></div>
+      <div class="stat"><b>34</b><span>database tables, 23 migrations</span></div>
+      <div class="stat"><b>37k</b><span>lines of application code</span></div>
+      <div class="stat"><b>27</b><span>frontend pages, 24 React components</span></div>
+      <div class="stat"><b>4.7k</b><span>lines of written documentation</span></div>
+    </div>
+  </section>
+
+  <!-- ================= THE APP ================= -->
+  <section id="app">
+    <p class="kicker">Part one</p>
+    <h2>The web application</h2>
+
+    <div class="col">
+      <p class="lede">
+        A <span class="term">client-server</span> web application: a program
+        running in the student's browser, and a program running on a server,
+        talking to each other over the internet.
+      </p>
+
+      <h3>The two halves, and why they are separate</h3>
+
+      <p>
+        The <strong>frontend</strong> is everything the student sees. It is
+        built with <span class="term">React</span>, a library for building
+        interfaces out of reusable pieces, and <span class="term">Next.js</span>,
+        a framework that adds routing and page structure on top of React. It
+        runs in the browser.
+      </p>
+
+      <p>
+        The <strong>backend</strong> is the part nobody sees. It is an
+        <span class="term">API</span> &mdash; an Application Programming
+        Interface, meaning a set of addresses other programs can call to ask for
+        data or to change it. It is written in <strong>C#</strong> on
+        <strong>ASP.NET Core</strong>, and it is the only thing that touches the
+        database.
+      </p>
+
+      <p>
+        Keeping them separate matters for one reason above all: the browser
+        cannot be trusted. Anything running on a student's machine can be
+        modified by that student. So every rule that matters &mdash; who may read
+        what, what counts as a valid password, how many AI requests one person
+        gets &mdash; is enforced on the server, where they cannot reach it. The
+        frontend is a convenience; the backend is the authority.
+      </p>
+
+      <h4>What a single click actually does</h4>
+
+      <p>
+        A student opens their assignments page. The browser already has the
+        interface. It sends an <span class="term">HTTP request</span> &mdash; a
+        message over the web &mdash; to <code>GET /api/assignments</code>. The
+        API checks who is asking, looks only at that person's rows in the
+        database, converts them into a small
+        <span class="term">JSON</span> document (a plain text format for
+        structured data that every language can read), and sends it back. React
+        turns that into a list on screen. The whole trip is usually under a
+        tenth of a second.
+      </p>
+    </div>
+
+    <h3>Accounts and security</h3>
+
+    <div class="col">
+      <p>
+        Sign-in is built on <strong>ASP.NET Core Identity</strong>, the
+        framework's own account system, which handles password
+        <span class="term">hashing</span> &mdash; storing a scrambled,
+        irreversible version of a password so that even the database owner
+        cannot read it &mdash; along with lockout after repeated failures and
+        password resets by email.
+      </p>
+
+      <p>
+        Once signed in, the student's browser holds a
+        <strong><span class="term">JWT</span></strong>, a JSON Web Token. It is a
+        small cryptographically signed note that says who they are. The browser
+        attaches it to every subsequent request, and the server verifies the
+        signature. This is what lets the API stay
+        <span class="term">stateless</span> &mdash; it does not have to remember
+        anyone between requests, because each request carries its own proof of
+        identity.
+      </p>
+
+      <p>
+        There is optional <strong>two-factor authentication</strong>: a
+        six-digit code from an authenticator app, plus one-time recovery codes
+        in case the phone is lost.
+      </p>
+
+      <div class="note">
+        <span class="tag">The detail worth knowing by heart</span>
+        <p>
+          When a password is correct but two-factor is switched on, the server
+          does not return a normal session token. It returns a five-minute token
+          signed with a <strong>different audience</strong> &mdash; an
+          <code>audience</code> is a field inside a JWT naming who the token is
+          for. Every other endpoint validates that field, so this half-finished
+          token is rejected everywhere except the one address that accepts the
+          six-digit code.
+        </p>
+        <p>
+          If that token used the normal audience, a correct password alone would
+          get you in and the second factor would be decoration that looks like
+          security. It is the kind of mistake that passes every manual test.
+        </p>
+      </div>
+
+      <h3>Keeping one student's data away from another's</h3>
+
+      <p>
+        This is the single most important rule in the codebase. Every database
+        query filters on the user id taken <strong>from the signed token</strong>,
+        never from anything the browser sent. A student cannot ask for someone
+        else's course by changing a number in the address bar, because their own
+        identity is not a number they control.
+      </p>
+
+      <p>
+        Asking for a record you do not own returns <strong>404 Not Found</strong>,
+        not 403 Forbidden. "Forbidden" would confirm the record exists, which
+        leaks information; "not found" reveals nothing. There are automated tests
+        asserting exactly this, including that a member of a group chat cannot
+        edit somebody else's message.
+      </p>
+    </div>
+
+    <h3>Messaging</h3>
+
+    <div class="col">
+      <p>
+        Direct and group conversations, with file attachments, emoji reactions,
+        replies, typing indicators, read receipts and unread badges.
+      </p>
+
+      <p>
+        Real-time chat normally uses <span class="term">WebSockets</span>, a
+        connection that stays open so the server can push messages the instant
+        they arrive. PursuitHQ uses <span class="term">polling</span> instead:
+        the browser asks "anything new?" on a timer &mdash; every 2.5 seconds for
+        who is online, 5 for messages, 15 for the conversation list, 30 for the
+        unread count.
+      </p>
+
+      <p>
+        Polling is the worse technique and was the right choice here. Free hosting
+        tiers cap or forbid long-lived connections, and tiering the intervals by
+        how much each thing actually changes keeps the app responsive at a
+        fraction of the cost. It is also a documented trade rather than an
+        accident &mdash; the replacement is written down, along with the point at
+        which it becomes necessary.
+      </p>
+    </div>
+
+    <h3>Study tools and AI</h3>
+
+    <div class="col">
+      <p>
+        Students upload notes and slides; text is extracted from PDF, Word and
+        PowerPoint files server-side, and Google's <strong>Gemini</strong> model
+        turns it into flashcards, practice quizzes and study guides. There is
+        also a study chat and a resume reviewer.
+      </p>
+
+      <p>
+        Everything reaches the model through one interface,
+        <code>IAiService</code>, so the provider can be swapped without touching
+        any feature. The API key lives only on the server; the browser never sees
+        it and never calls Google directly.
+      </p>
+
+      <p>
+        Usage is capped per student per day, and there is a hard request quota
+        set at Google. The paid tier is used specifically because, on the free
+        tier, Google may use submitted content to improve its products &mdash;
+        which is not an acceptable thing to do with another student's coursework.
+        The privacy policy says so in its own section.
+      </p>
+    </div>
+
+    <h3>Files, email and scheduled work</h3>
+
+    <div class="col">
+      <p>
+        Uploads go to <strong>Cloudflare R2</strong>,
+        <span class="term">object storage</span> &mdash; a service that stores
+        whole files by key, like a hard drive you reach over the network. A
+        server's own disk is wiped on every restart, so anything stored there
+        would vanish while the database still held rows pointing at it.
+      </p>
+
+      <p>
+        Files are stored under generated names outside the public folder, only
+        allowed extensions are accepted, and uploaded images are decoded and
+        re-encoded server-side, which strips anything hidden inside them &mdash;
+        including the GPS coordinates a phone writes into a photo.
+      </p>
+
+      <p>
+        Email goes through <strong>Resend</strong>. Messages are handed to an
+        in-process queue and sent by a background worker, so a slow email
+        provider never holds up a student's save. A separate background service
+        wakes every five minutes to send assignment reminders and daily digests,
+        each recorded so a restart cannot send the same reminder twice.
+      </p>
+
+      <div class="note caution">
+        <span class="tag">A subtlety worth raising unprompted</span>
+        <p>
+          Due dates are stored as <strong>wall-clock time, not instants</strong>.
+          "Due 11:59pm on the 3rd" means 11:59pm where the student is, not a
+          fixed point on a universal timeline. Every "has this passed yet" question
+          goes through one service that answers in the student's own time zone.
+        </p>
+        <p>
+          Before that existed, an assignment due at 11:59pm Central started
+          showing as overdue at 6:59pm, because the server's clock was UTC. It is
+          the kind of bug that is invisible to whoever built it and obvious to
+          every user.
+        </p>
+      </div>
+    </div>
+
+    <h3>How it is deployed</h3>
+
+    <div class="col">
+      <p>
+        The API runs in a <strong><span class="term">Docker</span></strong>
+        container &mdash; the application packaged together with the exact
+        operating system and libraries it needs, so it runs identically on a
+        laptop and on a server. It is hosted on <strong>Render</strong>. The
+        frontend is on <strong>Vercel</strong>. The database is
+        <strong>Neon</strong>, managed PostgreSQL. DNS and the domain are on
+        <strong>Cloudflare</strong>.
+      </p>
+
+      <p>
+        Database schema changes are <span class="term">migrations</span> &mdash;
+        versioned, ordered scripts describing each change &mdash; and they are
+        applied automatically when the application starts, so deploying the code
+        and updating the database are one action rather than two, and cannot
+        drift apart.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= DASHBOARD ================= -->
+  <section id="dashboard">
+    <p class="kicker">Part two</p>
+    <h2>The metrics dashboard</h2>
+
+    <div class="col">
+      <p class="lede">
+        A separate tool, in a separate repository, that answers a different
+        question: not "does the app work" but "is the product working".
+      </p>
+
+      <p>
+        It runs on a laptop. It reads the production database, writes one HTML
+        file, and opens it. Nothing is deployed, and nothing listens on a network
+        port.
+      </p>
+
+      <h3>Why it is not a page inside the app</h3>
+
+      <p>
+        An operator dashboard is the most sensitive surface a product has. It is
+        the one screen designed to look at everybody at once. Building it into
+        the application means shipping that capability to production, where a
+        single mistake in one permission check exposes every student's data.
+      </p>
+
+      <p>
+        Keeping it outside means the deployed API <strong>has no such endpoint
+        to get wrong</strong>. There is nothing to find, nothing to
+        misconfigure, and nothing to leave unauthenticated.
+      </p>
+
+      <h3>Two guarantees, both structural</h3>
+
+      <p>
+        <strong>It connects as a read-only database role.</strong> Not "it does
+        not write" &mdash; it <em>cannot</em>. A second database user was created
+        and granted <code>SELECT</code> and nothing else. Even a total compromise
+        of the tool cannot alter a single row.
+      </p>
+
+      <p>
+        <strong>Every query is an aggregate.</strong> Counts, sums, percentiles.
+        No statement selects a name, an email address, a message, a filename, or
+        any row belonging to one identifiable person. The tool also does not
+        reference the application's data layer at all &mdash; every query is
+        hand-written SQL, so what it can see is auditable by reading one small
+        project rather than trusting that nobody followed a link to a student's
+        messages.
+      </p>
+
+      <p>
+        A "most active students" list is exactly the feature that gets added
+        later because it seems harmless. It is deliberately absent, and the
+        reason is written in the repository.
+      </p>
+
+      <h3>What it measures</h3>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Section</th><th>The question it answers</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Headline counts</td><td>How many accounts exist, and how many arrived today, this week, this month</td></tr>
+          <tr><td>Signups over time</td><td>Is growth happening, and when</td></tr>
+          <tr><td>Activation funnel</td><td>How far new people get: signed up &rarr; added a course &rarr; added an assignment &rarr; uploaded material &rarr; connected with someone &rarr; sent a message</td></tr>
+          <tr><td>Time to first course</td><td>How long before somebody does the thing the product is actually for</td></tr>
+          <tr><td>Feature use</td><td>Distinct people per feature in 30 days &mdash; read for what to <em>stop</em> maintaining</td></tr>
+          <tr><td>Accounts lost</td><td>Deletions, churn rate, and median account lifetime</td></tr>
+          <tr><td>Over time</td><td>Saved history across the days the tool was run</td></tr>
+          <tr><td>Needs attention</td><td>Open user reports, storage consumed</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col">
+      <p>
+        The <strong>activation funnel</strong> is the one that matters. The drop
+        between two rows is where people give up, and it is the only number here
+        that says whether the product is <em>understood</em> rather than merely
+        visited.
+      </p>
+
+      <h3>Measuring something that deletes itself</h3>
+
+      <p>
+        Counting deletions is harder than it sounds. When an account is deleted
+        the row is gone, so "how many people left this month" is a question the
+        database cannot answer however it is asked.
+      </p>
+
+      <p>
+        The solution is an append-only table of tally marks. An account was
+        created, or an account was destroyed, on this date. It holds
+        <strong>no user id, no email, no foreign key</strong> &mdash; a kind, a
+        date, and for deletions the account's age in days. That constraint is the
+        entire design: a record that outlives a deleted account has to say
+        nothing about that person, or the deletion was not real. What survives
+        answers <em>how many</em> and <em>how long they stayed</em>, never
+        <em>who</em>.
+      </p>
+
+      <p>
+        The age in days turns out to be the useful part. People leaving in week
+        one is an onboarding problem. People leaving after a term is a completely
+        different one.
+      </p>
+
+      <p>
+        Everything else is saved locally, one line per run, because some
+        questions cannot be answered backwards. What fraction of people had added
+        a course as of last Tuesday is a question about a moment that has passed,
+        and nothing stores it. So the tool writes down what it sees each time it
+        looks &mdash; and the report says plainly that its history covers the days
+        it was run, rather than pretending to a continuous record.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= SYSTEM DESIGN ================= -->
+  <section id="design">
+    <p class="kicker">System design</p>
+    <h2>How the pieces fit together</h2>
+
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 940 482" role="img"
+             aria-label="Architecture diagram. The student's browser loads the interface from Vercel and then calls the API on Render directly over HTTPS, sending a JWT with each request and polling every 2.5 to 30 seconds. The API is the only component that talks to PostgreSQL on Neon, Cloudflare R2 object storage, Resend for email and Google Gemini. Separately, a metrics tool on a laptop reads the same PostgreSQL database through a read-only role, and touches nothing else.">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+            </marker>
+            <marker id="ah-accent" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#4f46e5"/>
+            </marker>
+          </defs>
+
+          <g fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="40"  y="44"  width="160" height="72" rx="3"/>
+            <rect x="292" y="14"  width="170" height="56" rx="3"/>
+            <rect x="560" y="44"  width="200" height="72" rx="3"/>
+          </g>
+
+          <g font-family="IBM Plex Sans, system-ui, sans-serif" fill="currentColor">
+            <text x="120" y="76"  text-anchor="middle" font-size="14" font-weight="600">Student's browser</text>
+            <text x="120" y="96"  text-anchor="middle" font-size="11.5" opacity="0.62">React interface</text>
+
+            <text x="377" y="40"  text-anchor="middle" font-size="14" font-weight="600">Vercel</text>
+            <text x="377" y="58"  text-anchor="middle" font-size="11.5" opacity="0.62">Next.js frontend</text>
+
+            <text x="660" y="74"  text-anchor="middle" font-size="14" font-weight="600">Render</text>
+            <text x="660" y="93"  text-anchor="middle" font-size="11.5" opacity="0.62">ASP.NET Core API</text>
+            <text x="660" y="109" text-anchor="middle" font-size="11.5" opacity="0.62">in a Docker container</text>
+          </g>
+
+          <!-- browser -> vercel -->
+          <line x1="200" y1="62" x2="286" y2="44" stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)"/>
+          <text x="228" y="34" text-anchor="middle" font-size="11" font-family="IBM Plex Mono, monospace" fill="currentColor" opacity="0.72">loads the app</text>
+
+          <!-- browser -> api -->
+          <line x1="200" y1="98" x2="554" y2="98" stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)"/>
+          <text x="377" y="90" text-anchor="middle" font-size="11" font-family="IBM Plex Mono, monospace" fill="currentColor" opacity="0.72">REST + JWT over HTTPS</text>
+          <text x="377" y="112" text-anchor="middle" font-size="11" font-family="IBM Plex Mono, monospace" fill="currentColor" opacity="0.72">polls every 2.5&ndash;30s</text>
+
+          <!-- services -->
+          <g fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="40"  y="212" width="192" height="68" rx="3"/>
+            <rect x="256" y="212" width="192" height="68" rx="3"/>
+            <rect x="472" y="212" width="192" height="68" rx="3"/>
+            <rect x="688" y="212" width="192" height="68" rx="3"/>
+          </g>
+
+          <g font-family="IBM Plex Sans, system-ui, sans-serif" fill="currentColor" text-anchor="middle">
+            <text x="136" y="242" font-size="13.5" font-weight="600">Neon</text>
+            <text x="136" y="261" font-size="11.5" opacity="0.62">PostgreSQL</text>
+
+            <text x="352" y="242" font-size="13.5" font-weight="600">Cloudflare R2</text>
+            <text x="352" y="261" font-size="11.5" opacity="0.62">uploaded files</text>
+
+            <text x="568" y="242" font-size="13.5" font-weight="600">Resend</text>
+            <text x="568" y="261" font-size="11.5" opacity="0.62">outbound email</text>
+
+            <text x="784" y="242" font-size="13.5" font-weight="600">Google Gemini</text>
+            <text x="784" y="261" font-size="11.5" opacity="0.62">study tools, resume</text>
+          </g>
+
+          <!-- api -> services -->
+          <g stroke="currentColor" stroke-width="1.5" fill="none">
+            <path d="M 630 116 L 136 206" marker-end="url(#ah)"/>
+            <path d="M 645 116 L 352 206" marker-end="url(#ah)"/>
+            <path d="M 672 116 L 568 206" marker-end="url(#ah)"/>
+            <path d="M 700 116 L 784 206" marker-end="url(#ah)"/>
+          </g>
+
+          <g font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor" opacity="0.72">
+            <text x="40"  y="198" text-anchor="start">EF Core / SQL</text>
+            <text x="256" y="198" text-anchor="start">S3 API</text>
+            <text x="472" y="198" text-anchor="start">HTTPS</text>
+            <text x="880" y="198" text-anchor="end">HTTPS</text>
+          </g>
+
+          <!-- metrics tool -->
+          <rect x="40" y="366" width="240" height="72" rx="3"
+                fill="none" stroke="#4f46e5" stroke-width="1.5" stroke-dasharray="5 4"/>
+          <g font-family="IBM Plex Sans, system-ui, sans-serif" fill="#4f46e5" text-anchor="middle">
+            <text x="160" y="396" font-size="13.5" font-weight="600">Metrics tool</text>
+            <text x="160" y="415" font-size="11.5">runs on a laptop, not deployed</text>
+          </g>
+
+          <line x1="136" y1="360" x2="136" y2="286"
+                stroke="#4f46e5" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah-accent)"/>
+          <text x="152" y="328" font-size="10.5" font-family="IBM Plex Mono, monospace" fill="#4f46e5">read-only role</text>
+          <text x="152" y="344" font-size="10.5" font-family="IBM Plex Mono, monospace" fill="#4f46e5">SELECT only, aggregates</text>
+        </svg>
+      </div>
+      <figcaption>
+        The API is the only component with credentials for the database, the file
+        store, the mail provider and the model. The browser holds none of them.
+        The metrics tool, in blue, reaches exactly one of those five boxes, and
+        cannot write to it.
+      </figcaption>
+    </figure>
+
+    <div class="col">
+      <h3>Reading the diagram out loud</h3>
+
+      <p>
+        <strong>The browser talks to two different places.</strong> It downloads
+        the interface from Vercel once, then talks directly to the API on Render
+        for everything after that. Those are different domains, which is why the
+        API has to explicitly permit the frontend's origin &mdash; a browser
+        security rule called <span class="term">CORS</span>, Cross-Origin
+        Resource Sharing, which blocks a page on one domain from reading
+        responses from another unless that other domain agrees.
+      </p>
+
+      <p>
+        <strong>Everything narrows to the API.</strong> Four services sit behind
+        it, and the browser can reach none of them. That is the point of the
+        shape: credentials exist in exactly one place, and every rule is enforced
+        at the same choke point.
+      </p>
+
+      <p>
+        <strong>The blue path is the interesting one.</strong> The metrics tool
+        touches one box out of five, through a database role that can only read.
+        It has no route to the file store, the mail provider or the model,
+        because it has no reason to.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= STORIES ================= -->
+  <section id="stories">
+    <p class="kicker">Engineering stories</p>
+    <h2>Three things that went wrong</h2>
+
+    <div class="col">
+      <p class="lede">
+        These are the most useful part of the project to talk about. Anyone can
+        list features; being able to describe a failure precisely is what
+        separates someone who built a thing from someone who followed a tutorial.
+      </p>
+    </div>
+
+    <div class="col">
+      <h3>1. Four unrelated pages broke, and the cause was one missing word</h3>
+
+      <p>
+        <strong>Symptom.</strong> Courses, assignments, messages and account
+        deletion all returned server errors. The dashboard worked fine. It
+        looked like four separate bugs.
+      </p>
+
+      <p>
+        <strong>What connected them.</strong> Every failing path asked for the
+        file-storage service; the dashboard was the one page that did not. The
+        storage client is a <span class="term">singleton</span> &mdash; created
+        once, the first time anything needs it &mdash; so its constructor was not
+        running at startup where a failure would have been obvious. It ran on the
+        first request that touched files, and threw there.
+      </p>
+
+      <p>
+        <strong>The actual cause.</strong> Cloudflare had introduced a
+        <em>jurisdiction</em> for buckets stored in the United States, and
+        jurisdiction-restricted buckets live at a different hostname:
+        <code>&lt;account&gt;.us.r2.cloudflarestorage.com</code>. The configured
+        endpoint had no <code>.us.</code> in it. Every request was arriving at a
+        namespace where that bucket genuinely did not exist.
+      </p>
+
+      <p>
+        <strong>How it was found.</strong> Not by reading code. By running two
+        <code>curl</code> commands that signed requests to Cloudflare directly,
+        with the application removed from the picture entirely. The first
+        returned <code>AccessDenied</code>; the second, with an unrestricted
+        token, returned <code>NoSuchBucket</code> &mdash; and two different errors
+        from the same credentials against the same URL only makes sense if the
+        bucket is somewhere the URL is not pointing.
+      </p>
+
+      <p>
+        <strong>What changed afterwards.</strong> The application now runs a
+        storage check at startup: it lists the bucket, writes a small object,
+        deletes it, and logs either success or the exact failure. Reading and
+        writing are tested separately, because they fail for unrelated reasons
+        and the difference is most of the diagnosis. The configuration class also
+        validates that the endpoint is a real URL rather than merely a non-empty
+        string, which is what let a bare account id through in the first place.
+      </p>
+
+      <div class="note">
+        <span class="tag">The lesson to state out loud</span>
+        <p>
+          When infrastructure disagrees with what its dashboards say, test it
+          directly and early. Several deploy cycles went into reasoning from
+          inside the application when two commands would have answered it.
+        </p>
+      </div>
+
+      <h3>2. Deleting an account was impossible for anyone who had sent a message</h3>
+
+      <p>
+        <strong>Symptom.</strong> The delete button appeared to do nothing.
+      </p>
+
+      <p>
+        <strong>Two bugs stacked on top of each other.</strong> The confirmation
+        used the browser's built-in <code>prompt()</code> dialog. Once a browser
+        has been told to block dialogs on a page &mdash; which it offers after any
+        dialog, and people accept without reading &mdash; that function silently
+        returns nothing, forever. The button was doing exactly what it was told.
+      </p>
+
+      <p>
+        <strong>Underneath it, a database constraint.</strong> Messages had a
+        <span class="term">foreign key</span> to their sender &mdash; a column
+        that must point at a real row in another table &mdash; set to
+        <em>restrict</em>, meaning the database refuses to delete a user while
+        any message still references them. The intent had been to protect other
+        people's conversations from developing holes. The effect was that
+        deletion failed entirely.
+      </p>
+
+      <p>
+        <strong>The fix required a product decision, not just a code change.</strong>
+        Messages now <em>detach</em>: the sender becomes null and the message
+        renders as "Deleted account". The text stays where it is, because
+        removing it would mean reaching into other people's conversations and
+        taking messages out of the middle, leaving replies answering things that
+        are no longer there. Reactions and attachments are destroyed outright.
+        The privacy policy was rewritten to state this exception, because the old
+        wording promised something the code no longer did.
+      </p>
+
+      <h3>3. Production errors were invisible, so the logging was rebuilt</h3>
+
+      <p>
+        <strong>Symptom.</strong> Users saw "Something went wrong." The server
+        logs were tens of thousands of lines of SQL with the actual failure buried
+        somewhere inside.
+      </p>
+
+      <p>
+        <strong>Three changes.</strong> The database's statement logging was
+        turned down outside development. Every unhandled error now generates an
+        eight-character reference, shown to the user and printed in the log, so a
+        user-reported problem is one search away from its stack trace. And that
+        log line carries <strong>both the outermost and innermost exception</strong>.
+      </p>
+
+      <p>
+        <strong>Why both.</strong> Different libraries hide the answer in
+        opposite places. The database layer wraps a useful message
+        &mdash; "violates foreign key constraint" &mdash; inside a generic one.
+        The cloud storage library does the reverse: a clear "Access Denied"
+        wrapped around something meaningless. Logging only the innermost, which
+        was the first attempt, turned a diagnosis back into a guess.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= NEXT ================= -->
+  <section id="next">
+    <p class="kicker">What comes next</p>
+    <h2>Known gaps, in priority order</h2>
+
+    <div class="col">
+      <p class="lede">
+        Being able to name a system's weaknesses is worth more in an interview
+        than claiming it has none. Every item here is written down in the
+        repository's own security documentation.
+      </p>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Gap</th><th>Why it matters, and what it would take</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Token storage</td>
+            <td>The session token lives in browser storage, where any injected script could read it. Moving it to an httpOnly cookie closes that, but introduces cross-site request forgery, which the current design does not have. It is a real trade, on a branch, not a quick fix.</td>
+          </tr>
+          <tr>
+            <td>No error monitoring</td>
+            <td>Error references make failures traceable, but nothing announces them. A free tier of Sentry would turn "a user eventually mentions it" into a notification.</td>
+          </tr>
+          <tr>
+            <td>Polling versus the database</td>
+            <td>The measured ceiling: constant polling keeps the managed database awake permanently, which consumes the free tier's monthly compute allowance in roughly seventeen days &mdash; with a single user. Pausing timers on hidden tabs is an hour of work; replacing polling with WebSockets is the real answer and is a week.</td>
+          </tr>
+          <tr>
+            <td>In-memory limits</td>
+            <td>Rate limiting and AI quotas are counted in process memory, so they reset on restart and would not hold across two servers. Correct today, wrong the moment it scales out.</td>
+          </tr>
+          <tr>
+            <td>No data export</td>
+            <td>Deletion works; the matching promise to let people take their data with them does not exist yet. The privacy policy admits this rather than hiding it.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col">
+      <p>
+        The AI budget has a known arithmetic ceiling too. At roughly a penny per
+        request, ten dollars is about nine hundred requests in total &mdash;
+        months for one person, under two days at a hundred users. There are only
+        three answers: shrink the per-person allowance, let people supply their
+        own API key, or charge for it. That is arithmetic, not engineering, and
+        saying so is better than pretending the current design scales.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= GLOSSARY ================= -->
+  <section id="glossary">
+    <p class="kicker">Glossary</p>
+    <h2>Terms, in plain language</h2>
+
+    <div class="glossary">
+      <dl>
+        <div class="gloss"><dt>API</dt><dd>Application Programming Interface. A set of web addresses that programs, rather than people, call to fetch or change data.</dd></div>
+        <div class="gloss"><dt>REST</dt><dd>A convention for designing those addresses around nouns and standard verbs: <code>GET /api/courses</code> reads, <code>POST</code> creates, <code>PUT</code> updates, <code>DELETE</code> removes.</dd></div>
+        <div class="gloss"><dt>Endpoint</dt><dd>One address the API answers on. PursuitHQ has 151.</dd></div>
+        <div class="gloss"><dt>JSON</dt><dd>A plain-text format for structured data. The common language between the browser and the server.</dd></div>
+        <div class="gloss"><dt>JWT</dt><dd>JSON Web Token. A small signed note proving who you are, sent with every request. The signature is what makes it trustworthy.</dd></div>
+        <div class="gloss"><dt>Stateless</dt><dd>The server remembers nothing between requests. Each one arrives carrying its own proof of identity, which is what allows more servers to be added without coordination.</dd></div>
+        <div class="gloss"><dt>Hashing</dt><dd>Turning a password into a scrambled value that cannot be reversed. The stored version cannot be read back, even by whoever owns the database.</dd></div>
+        <div class="gloss"><dt>CORS</dt><dd>Cross-Origin Resource Sharing. The browser rule that stops a page on one domain from reading responses from another unless that other domain explicitly permits it.</dd></div>
+        <div class="gloss"><dt>ORM</dt><dd>Object-Relational Mapper. Lets database rows be handled as ordinary objects in code. PursuitHQ uses Entity Framework Core.</dd></div>
+        <div class="gloss"><dt>Migration</dt><dd>A versioned, ordered script describing one change to the database's shape. Running them in order rebuilds the schema from scratch on any machine.</dd></div>
+        <div class="gloss"><dt>Foreign key</dt><dd>A column that must point at a real row in another table. It is how the database enforces that an assignment belongs to a course that actually exists.</dd></div>
+        <div class="gloss"><dt>Index</dt><dd>A lookup structure that makes searching a column fast, the way a book's index beats reading every page.</dd></div>
+        <div class="gloss"><dt>Polling</dt><dd>Asking the server "anything new?" on a timer. Simple and slightly wasteful.</dd></div>
+        <div class="gloss"><dt>WebSocket</dt><dd>A connection held open in both directions, so the server can push the moment something happens. Efficient, and harder to host cheaply.</dd></div>
+        <div class="gloss"><dt>Object storage</dt><dd>A service that stores whole files by key, reachable over the network. Used because a server's own disk is wiped on restart.</dd></div>
+        <div class="gloss"><dt>Container / Docker</dt><dd>The application packaged with the exact operating system and libraries it needs, so it behaves the same everywhere.</dd></div>
+        <div class="gloss"><dt>Singleton</dt><dd>An object created once and shared for the life of the program. Efficient, and it means a failure in its constructor surfaces late rather than at startup.</dd></div>
+        <div class="gloss"><dt>Rate limiting</dt><dd>Capping how many requests one caller may make in a window, so one person or script cannot exhaust the service.</dd></div>
+        <div class="gloss"><dt>Idempotent</dt><dd>Safe to repeat. Sending a reminder is not idempotent unless the send is recorded, which is why a restart must not resend yesterday's mail.</dd></div>
+        <div class="gloss"><dt>Aggregate query</dt><dd>A query returning totals rather than rows &mdash; a count, a sum, a median. What makes the metrics tool unable to look at any individual.</dd></div>
+        <div class="gloss"><dt>Activation</dt><dd>The share of new users who reach the moment a product becomes useful. Here, adding a first course.</dd></div>
+        <div class="gloss"><dt>Churn</dt><dd>The rate at which people leave.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ================= TALK ================= -->
+  <section id="talk">
+    <p class="kicker">How to talk about it</p>
+    <h2>Out loud, in three lengths</h2>
+
+    <h4>Thirty seconds, for a career fair</h4>
+    <div class="script col">
+      <p>
+        "I built and deployed a full-stack platform for college students &mdash;
+        courses, assignments, a calendar, study tools, messaging and a resume
+        builder. C# and ASP.NET Core on the back end, Next.js and React on the
+        front, PostgreSQL, running on its own domain. About 150 endpoints over 34
+        tables. The part I found most interesting was the operational side:
+        getting it deployed, working out why things broke in production, and
+        writing a separate read-only tool to track whether anyone is actually
+        using it."
+      </p>
+    </div>
+
+    <h4>Two minutes, when they ask you to go deeper</h4>
+    <div class="script col">
+      <p>
+        Start with the shape: a React frontend on Vercel, an ASP.NET Core API in
+        a Docker container on Render, managed PostgreSQL on Neon, files in
+        Cloudflare R2. The browser talks to the API directly with a signed token.
+      </p>
+      <p>
+        Then pick <em>one</em> design decision and go deep. The best one is data
+        isolation: every query filters on the user id taken from the token rather
+        than from the request, and an unowned record returns 404 rather than 403
+        so it does not confirm the record exists &mdash; with tests asserting it.
+      </p>
+      <p>
+        Then one failure, told properly. The storage bug is the strongest: four
+        pages broke, they shared one dependency, and it was found by testing the
+        credentials outside the application rather than reasoning about the code.
+      </p>
+      <p>
+        Close with a gap, unprompted. "The session token is still in browser
+        storage. Moving it to an httpOnly cookie is the right fix and introduces
+        CSRF, so it needs doing carefully rather than quickly." Naming that
+        before being asked is worth more than any feature on the list.
+      </p>
+    </div>
+
+    <h3>Questions to expect</h3>
+
+    <div class="qa col">
+      <q>Why polling instead of WebSockets?</q>
+      <p>
+        Free hosting tiers restrict long-lived connections, and polling with
+        intervals tiered by how often each thing actually changes &mdash; 2.5
+        seconds for presence, 30 for unread counts &mdash; is responsive enough at
+        a fraction of the cost. It is written down as a trade with a measured
+        ceiling: it consumes the database's monthly compute allowance in about
+        seventeen days, and the first fix is pausing timers on hidden tabs, not a
+        rewrite.
+      </p>
+    </div>
+
+    <div class="qa col">
+      <q>What is an audience claim, and why does yours matter?</q>
+      <p>
+        It is a field inside a token naming who the token is for, and the server
+        checks it. When two-factor is on, the token issued after a correct
+        password carries a different audience, so every endpoint except the code
+        verification rejects it. Without that, a correct password alone would get
+        you in and the second factor would be decoration.
+      </p>
+    </div>
+
+    <div class="qa col">
+      <q>How do you stop one user reading another's data?</q>
+      <p>
+        The user id comes from the signed token, never from the request, and
+        every query filters on it. There is no endpoint that takes a user id as a
+        parameter. Unowned records return 404, not 403, so the response does not
+        confirm they exist. There are tests for it, including that a group member
+        cannot edit somebody else's message.
+      </p>
+    </div>
+
+    <div class="qa col">
+      <q>Why is the dashboard a separate application?</q>
+      <p>
+        Because an admin surface built into the product ships to production,
+        where one mistake in one permission check exposes everything. Keeping it
+        out means the deployed API has no such endpoint to get wrong. It connects
+        as a read-only database role, so it cannot write even if compromised, and
+        every query is an aggregate, so it cannot look at an individual.
+      </p>
+    </div>
+
+    <div class="qa col">
+      <q>What was the hardest bug?</q>
+      <p>
+        Four unrelated pages failing at once. They shared one dependency &mdash;
+        the file storage client &mdash; which was a singleton, so its constructor
+        failed on first use rather than at startup. The real cause was that the
+        storage bucket had been created in a jurisdiction requiring a different
+        endpoint hostname. Found by signing requests to the provider directly
+        with curl, which removed the application from the equation. Afterwards I
+        added a storage check at startup that tests reading and writing
+        separately, since they fail for different reasons.
+      </p>
+    </div>
+
+    <div class="qa col">
+      <q>What would you do differently?</q>
+      <p>
+        Write the isolation tests first rather than after. Add error monitoring
+        before launch rather than discovering failures by screenshot. And choose
+        the realtime approach knowing the database billing model &mdash; the
+        polling design is defensible, but the compute-hour ceiling was measured
+        after the fact rather than before.
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    Written from the codebase as it stands in September 2026. Figures are counted
+    from the repository, not estimated.
+  </footer>
+
+</div>
+
+</body></html>

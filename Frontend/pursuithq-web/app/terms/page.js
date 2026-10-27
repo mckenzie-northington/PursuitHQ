@@ -78,7 +78,7 @@ export default function TermsPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-10">
-      <h1 className="text-2xl font-semibold">Terms of Service</h1>
+      <h1 className="font-serif text-3xl font-medium tracking-tight">Terms of Service</h1>
       <p className="mt-1 text-sm text-slate-600">Last updated {LAST_UPDATED}</p>
 
       <section className={`mt-6 ${card}`}>

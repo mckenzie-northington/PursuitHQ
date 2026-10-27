@@ -95,7 +95,7 @@ export default function ResumesPage() {
     <div className="mx-auto max-w-4xl px-6 py-10">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Resume</h1>
+          <h1 className="font-serif text-3xl font-medium tracking-tight">Resume</h1>
           <p className="mt-1 text-sm text-slate-600">
             Build one here, or bring the one you already have.
           </p>

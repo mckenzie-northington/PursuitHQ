@@ -122,7 +122,7 @@ export default function CourseFlashcardsPage() {
 
       <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Flashcards</h1>
+          <h1 className="font-serif text-3xl font-medium tracking-tight">Flashcards</h1>
           <p className="mt-1 text-sm text-slate-600">
             {course?.name}
             {ai?.configured && (

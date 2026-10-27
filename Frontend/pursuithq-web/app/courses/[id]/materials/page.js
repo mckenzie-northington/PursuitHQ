@@ -296,7 +296,7 @@ export default function MaterialsPage() {
 
       <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">{course?.name ?? "Study materials"}</h1>
+          <h1 className="font-serif text-3xl font-medium tracking-tight">{course?.name ?? "Study materials"}</h1>
           <p className="mt-1 text-sm text-slate-600">
             Drag files in to upload. Drag a file onto a folder to move it.
           </p>

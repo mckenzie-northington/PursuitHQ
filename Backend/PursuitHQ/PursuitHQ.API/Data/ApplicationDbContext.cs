@@ -62,6 +62,12 @@ namespace PursuitHQ.API.Data
         public DbSet<Report> Reports => Set<Report>();
 
         /// <summary>
+        /// Append-only tally of accounts created and destroyed. Holds no
+        /// identifiers - see AccountEvent.
+        /// </summary>
+        public DbSet<AccountEvent> AccountEvents => Set<AccountEvent>();
+
+        /// <summary>
         /// Every DateTime column is PostgreSQL "timestamp with time zone", and
         /// Npgsql refuses to write a DateTime whose Kind is Unspecified to one.
         /// Unspecified is exactly what we get everywhere that matters: a
@@ -205,6 +211,11 @@ namespace PursuitHQ.API.Data
 
             // Reactions and attachments belong to their message and mean
             // nothing without it, so they go when it goes.
+            // Every question asked of this table is "what happened between these
+            // two dates", so that is what it is indexed for.
+            builder.Entity<AccountEvent>()
+                .HasIndex(e => e.OccurredAt);
+
             builder.Entity<MessageReaction>()
                 .HasOne(r => r.Message).WithMany(m => m.Reactions)
                 .HasForeignKey(r => r.MessageId)

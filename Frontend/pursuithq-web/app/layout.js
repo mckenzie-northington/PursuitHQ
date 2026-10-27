@@ -1,12 +1,39 @@
+import { IBM_Plex_Sans, Newsreader } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import NavBar from "@/components/NavBar";
 import TourGuide from "@/components/TourGuide";
 import "./globals.css";
 
+/**
+ * The two typefaces, shared by the landing page and the app.
+ *
+ * Plex is the working font: everything you read and click. Newsreader is only
+ * for headlines and the wordmark, which is what keeps the app from looking like
+ * every other dashboard. globals.css maps these onto Tailwind's font-sans and
+ * font-serif.
+ *
+ * next/font downloads them at build time and self-hosts them, so there is no
+ * request to Google when somebody loads the site and no flash of fallback text.
+ */
+const sans = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plex",
+  display: "swap",
+});
+
+const serif = Newsreader({
+  subsets: ["latin"],
+  variable: "--font-newsreader",
+  display: "swap",
+});
+
 export const metadata = {
-  title: "PursuitHQ",
-  description: "Track your courses, assignments, internships, and career goals.",
+  title: "PursuitHQ - everything a semester actually consists of",
+  description:
+    "Courses, deadlines, the notes you study from, the people you study with, "
+    + "and the resume you will need at the end of it. One place, built for students.",
 };
 
 /**
@@ -45,7 +72,11 @@ const themeScript = `
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${sans.variable} ${serif.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

@@ -34,15 +34,18 @@ namespace PursuitHQ.API.Services
     public class AccountNotifier : IAccountNotifier
     {
         private readonly IEmailQueue _queue;
+        private readonly EmailComposer _composer;
         private readonly EmailOptions _options;
         private readonly ILogger<AccountNotifier> _logger;
 
         public AccountNotifier(
             IEmailQueue queue,
+            EmailComposer composer,
             IOptions<EmailOptions> options,
             ILogger<AccountNotifier> logger)
         {
             _queue = queue;
+            _composer = composer;
             _options = options.Value;
             _logger = logger;
         }
@@ -135,12 +138,16 @@ namespace PursuitHQ.API.Services
                 // change which emails they get, which is meaningless on an
                 // account that no longer exists and premature on one that was
                 // created a second ago.
-                _queue.Enqueue(new EmailMessage(
+                // Transactional: an account confirmation and a deletion receipt
+                // are both sent because somebody just acted, and neither has
+                // anything to unsubscribe from.
+                _queue.Enqueue(_composer.Transactional(
                     email,
                     name,
                     subject,
-                    EmailLayout.Html(heading, html, _options.AppUrl, showPreferences: false),
-                    EmailLayout.Text(heading, text, _options.AppUrl, showPreferences: false)));
+                    heading,
+                    html,
+                    text));
             }
             catch (Exception ex)
             {

@@ -46,7 +46,7 @@ namespace PursuitHQ.API.Services
         private readonly ApplicationDbContext _db;
         private readonly ICalendarFeedService _calendar;
         private readonly IEmailService _email;
-        private readonly EmailOptions _options;
+        private readonly EmailComposer _composer;
         private readonly ILogger<NotificationService> _logger;
         private readonly IUserClock _clock;
 
@@ -54,14 +54,14 @@ namespace PursuitHQ.API.Services
             ApplicationDbContext db,
             ICalendarFeedService calendar,
             IEmailService email,
-            IOptions<EmailOptions> options,
+            EmailComposer composer,
             ILogger<NotificationService> logger,
             IUserClock clock)
         {
             _db = db;
             _calendar = calendar;
             _email = email;
-            _options = options.Value;
+            _composer = composer;
             _logger = logger;
             _clock = clock;
         }
@@ -482,12 +482,14 @@ namespace PursuitHQ.API.Services
             var plain = $"Hi {recipient.Name},\n\n{text}";
 
             var result = await _email.SendAsync(
-                new EmailMessage(
+                _composer.Optional(
                     recipient.Email,
                     recipient.Name,
+                    recipient.UserId,
                     subject,
-                    EmailLayout.Html(heading, body, _options.AppUrl),
-                    EmailLayout.Text(heading, plain, _options.AppUrl)),
+                    heading,
+                    body,
+                    plain),
                 ct);
 
             // The body is not stored on purpose - it carries assignment titles

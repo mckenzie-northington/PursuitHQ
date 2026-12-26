@@ -22,13 +22,37 @@
   in the same commit.
 */
 
+/*
+  THREE SECTIONS NEED A LAWYER MORE THAN THE REST OF THIS PAGE DOES
+
+  "Copyright complaints", "Disagreements" and "Which law applies" were drafted
+  to cover the right ground, not to be relied on as written:
+
+  - The DMCA section describes the statutory notice and counter-notice process
+    correctly, but safe harbour under section 512 requires a designated agent
+    REGISTERED WITH THE US COPYRIGHT OFFICE at dmca.copyright.gov ($6, renewed
+    every three years). Until that registration exists, this section describes a
+    process that is being followed voluntarily - it does not buy the legal
+    protection it looks like it buys.
+
+  - The arbitration clause includes the carve-outs that make consumer
+    arbitration clauses more likely to be enforced: a small-claims exception, an
+    IP exception, no travel, and a thirty-day opt-out. Whether it is enforceable
+    still depends on the user's state and on how notice was given. Note the
+    practical trade: under AAA consumer rules the business pays most of the
+    arbitration fees, so this clause can cost more to invoke than it saves.
+
+  - Georgia is named as the governing law because that is where the project is
+    run. CONFIRM THIS IS RIGHT before relying on it.
+*/
+
 export const metadata = {
   title: "Terms of Service",
   description:
     "The rules for using PursuitHQ, in plain English: who can join, what you may post, and what the app does not promise.",
 };
 
-const LAST_UPDATED = "22 September 2026";
+const LAST_UPDATED = "29 October 2026";
 
 const SECTIONS = [
   { id: "what", title: "What PursuitHQ is" },
@@ -42,6 +66,9 @@ const SECTIONS = [
   { id: "as-is", title: "This is provided as-is" },
   { id: "backups", title: "Keep your own copy" },
   { id: "closing", title: "Closing your account" },
+  { id: "copyright", title: "Copyright complaints" },
+  { id: "disputes", title: "Disagreements, and how they get settled" },
+  { id: "law", title: "Which law applies" },
   { id: "changes", title: "Changes to these terms" },
   { id: "contact", title: "Contact" },
 ];
@@ -321,6 +348,178 @@ export default function TermsPage() {
           <p>
             An account may also be closed from this end for breaking the rules in
             section {n("rules")}, or if PursuitHQ is shut down.
+          </p>
+        </Section>
+
+        <Section
+          id="copyright"
+          number={n("copyright")}
+          title="Copyright complaints"
+        >
+          <p>
+            Students upload course material, PDFs and files they send each
+            other. Most of it is their own work or their own notes. Occasionally
+            something gets uploaded that belongs to somebody else, and there has
+            to be a way to say so.
+          </p>
+
+          <p className="font-medium text-slate-900">
+            If you own something that has been uploaded here without permission
+          </p>
+          <p>
+            Send a notice to the address below. For it to be actionable under the
+            Digital Millennium Copyright Act it has to include all six of these:
+          </p>
+          <Bullets
+            items={[
+              "Your physical or electronic signature.",
+              "What work you say has been infringed. If there are several, a list is fine.",
+              "Where the material is in PursuitHQ, specifically enough to find it - the conversation, the course, the file name.",
+              "How to reach you: email address, and a postal address and phone number.",
+              "A statement that you believe in good faith the use is not authorised by you, your agent, or the law.",
+              "A statement that the information in the notice is accurate, and - under penalty of perjury - that you are the owner or authorised to act for them.",
+            ]}
+          />
+          <p>
+            A notice missing those parts may not be acted on, and that is not
+            obstruction: the law sets what a notice has to contain, and acting on
+            an incomplete one risks removing somebody&apos;s legitimate work.
+          </p>
+
+          <p className="font-medium text-slate-900">What happens then</p>
+          <p>
+            Material in a complete notice is removed or disabled, and whoever
+            uploaded it is told what was removed and why, with a copy of the
+            notice.
+          </p>
+
+          <p className="font-medium text-slate-900">
+            If your material was removed and you think that was wrong
+          </p>
+          <p>
+            You can send a counter-notice. It needs your signature, what was
+            removed and where it was, a statement under penalty of perjury that
+            you believe in good faith it was removed by mistake or
+            misidentification, your contact details, and your consent to the
+            jurisdiction of the federal court where you live - or, if you are
+            outside the United States, where PursuitHQ is run.
+          </p>
+          <p>
+            A valid counter-notice is passed to whoever complained. Unless they
+            go to court within ten to fourteen business days, the material may be
+            restored.
+          </p>
+          <p>
+            Do not send either kind of notice lightly. The DMCA imposes liability
+            for damages, including legal costs, on anyone who knowingly
+            misrepresents that material is infringing or was wrongly removed.
+          </p>
+
+          <p className="font-medium text-slate-900">Repeat infringers</p>
+          <p>
+            An account that repeatedly has material removed over copyright is
+            terminated. There is no fixed number of strikes, because pretending
+            to a formula would be dishonest for a service one person moderates -
+            but a pattern ends the account.
+          </p>
+
+          <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
+            <p className="font-medium">Designated agent</p>
+            <p className="mt-1">
+              Copyright notices go to{" "}
+              <a
+                href="mailto:support@pursuit-hq.com"
+                className="font-medium underline"
+              >
+                support@pursuit-hq.com
+              </a>{" "}
+              with &quot;DMCA&quot; in the subject line, and to the registered
+              agent on file with the United States Copyright Office.
+            </p>
+          </div>
+        </Section>
+
+        <Section
+          id="disputes"
+          number={n("disputes")}
+          title="Disagreements, and how they get settled"
+        >
+          <p>
+            Start by emailing. Almost anything that goes wrong with a free app
+            run by one student is a misunderstanding, a bug, or something that
+            can be fixed, and an email fixes it faster than anything in this
+            section. Please give it thirty days before going further.
+          </p>
+
+          <p className="font-medium text-slate-900">Arbitration</p>
+          <p>
+            If that does not resolve it, you and PursuitHQ agree that the dispute
+            is settled by binding individual arbitration rather than in court,
+            under the rules of the American Arbitration Association for consumer
+            disputes. The arbitration happens where you live or by video or
+            documents, whichever suits you - you will not be made to travel.
+          </p>
+
+          <p className="font-medium text-slate-900">
+            What arbitration does not cover
+          </p>
+          <Bullets
+            items={[
+              "Small claims court. Either of us can bring an individual claim there instead, and nothing in this section stops that. It is cheap, local, and needs no lawyer, which usually makes it the better option for both sides.",
+              "Intellectual property. Claims about copyright, trademarks or trade secrets can go straight to court.",
+              "Anything a court decides cannot be arbitrated.",
+            ]}
+          />
+
+          <p className="font-medium text-slate-900">No class actions</p>
+          <p>
+            Claims are brought individually. Neither of us will bring a class
+            action, a collective action, or act as a representative for other
+            users, and an arbitrator has no power to combine claims or to award
+            relief to anyone who is not a party. If that restriction is held
+            unenforceable for a particular claim, that claim goes to court and
+            the rest of this section still applies to everything else.
+          </p>
+
+          <p className="font-medium text-slate-900">
+            You can opt out of this, and it costs you nothing
+          </p>
+          <p>
+            You have thirty days from creating your account to opt out of
+            arbitration entirely. Email{" "}
+            <a
+              href="mailto:support@pursuit-hq.com"
+              className="font-medium text-indigo-600 hover:text-indigo-700"
+            >
+              support@pursuit-hq.com
+            </a>{" "}
+            with your account email and the word &quot;arbitration opt-out&quot;.
+            Nothing happens to your account and no feature is taken away. If you
+            opt out, disputes go to court instead, and the class-action
+            restriction above no longer applies to you.
+          </p>
+          <p>
+            If these terms change the arbitration section later, the change does
+            not apply to a dispute you had already raised, and a fresh thirty-day
+            opt-out window opens from the date of the change.
+          </p>
+        </Section>
+
+        <Section id="law" number={n("law")} title="Which law applies">
+          <p>
+            These terms are governed by the law of the State of Georgia, in the
+            United States, without regard to its rules about which other
+            jurisdiction&apos;s law might apply. For anything that goes to court
+            rather than arbitration, the courts of Georgia are the venue.
+          </p>
+          <p>
+            If you live somewhere whose consumer-protection law gives you rights
+            that cannot be signed away, those rights still apply and nothing here
+            is meant to remove them.
+          </p>
+          <p>
+            If any part of these terms turns out to be unenforceable, the rest
+            still stands.
           </p>
         </Section>
 

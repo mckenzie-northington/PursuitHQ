@@ -47,6 +47,27 @@ namespace PursuitHQ.API.Services
             return text;
         }
 
+        public async Task<string> CompleteAsync(
+            AiPrompt prompt, string? model = null, CancellationToken ct = default)
+        {
+            using var json = await SendAsync(
+                prompt.Input, model, useSearch: false, ct,
+                systemInstruction: prompt.System);
+
+            var text = ExtractText(json);
+
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                var raw = json.RootElement.GetRawText();
+
+                _logger.LogWarning(
+                    "Gemini returned a success with no readable text. Raw response: {Raw}",
+                    raw.Length > 2000 ? raw[..2000] : raw);
+            }
+
+            return text;
+        }
+
         public async Task<GroundedResult> CompleteWithSearchAsync(
             string prompt, string? model = null, CancellationToken ct = default)
         {
@@ -76,7 +97,8 @@ namespace PursuitHQ.API.Services
             status is 500 or 502 or 503 or 504;
 
         private async Task<JsonDocument> SendAsync(
-            string prompt, string? model, bool useSearch, CancellationToken ct)
+            string prompt, string? model, bool useSearch, CancellationToken ct,
+            string? systemInstruction = null)
         {
             if (!IsConfigured)
             {
@@ -86,9 +108,24 @@ namespace PursuitHQ.API.Services
 
             var payload = new Dictionary<string, object?>
             {
-                ["model"] = model ?? _options.SearchModel,
-                ["input"] = prompt
+                ["model"] = model ?? _options.SearchModel
             };
+
+            // The separation that makes prompt injection survivable.
+            //
+            // "system_instruction" is where the provider puts our rules, and
+            // nothing a student typed is ever placed here. Their text goes in
+            // "input", which the model treats as the thing being discussed
+            // rather than as the rules for discussing it. When these shared one
+            // flat string, the only thing distinguishing instruction from
+            // content was wording - and wording is exactly what an attacker
+            // controls.
+            if (!string.IsNullOrWhiteSpace(systemInstruction))
+            {
+                payload["system_instruction"] = systemInstruction;
+            }
+
+            payload["input"] = prompt;
 
             if (useSearch)
             {

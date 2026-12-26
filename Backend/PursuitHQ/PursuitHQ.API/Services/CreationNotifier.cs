@@ -23,18 +23,18 @@ namespace PursuitHQ.API.Services
     {
         private readonly ApplicationDbContext _db;
         private readonly IEmailQueue _queue;
-        private readonly EmailOptions _options;
+        private readonly EmailComposer _composer;
         private readonly ILogger<CreationNotifier> _logger;
 
         public CreationNotifier(
             ApplicationDbContext db,
             IEmailQueue queue,
-            IOptions<EmailOptions> options,
+            EmailComposer composer,
             ILogger<CreationNotifier> logger)
         {
             _db = db;
             _queue = queue;
-            _options = options.Value;
+            _composer = composer;
             _logger = logger;
         }
 
@@ -74,12 +74,14 @@ namespace PursuitHQ.API.Services
                     + $"You added a {kind}: {title}"
                     + (string.IsNullOrWhiteSpace(detail) ? "" : $"\n{detail}");
 
-                _queue.Enqueue(new EmailMessage(
+                _queue.Enqueue(_composer.Optional(
                     account.Email!,
                     name,
+                    userId,
                     $"Added: {title}",
-                    EmailLayout.Html("Added to PursuitHQ", html, _options.AppUrl),
-                    EmailLayout.Text("Added to PursuitHQ", text, _options.AppUrl)));
+                    "Added to PursuitHQ",
+                    html,
+                    text));
             }
             catch (Exception ex)
             {

@@ -32,6 +32,11 @@ const PUBLIC_ROUTES = [
   "/reset-password",
   "/privacy",
   "/terms",
+  // Reached from a link in an email footer, by somebody who may well not be
+  // signed in on the device they opened the email on. Bouncing an unsubscribe
+  // link to /login is exactly the behaviour mail providers treat as not having
+  // an opt-out at all.
+  "/unsubscribe",
 ];
 
 export function AuthProvider({ children }) {

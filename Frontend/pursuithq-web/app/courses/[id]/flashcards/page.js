@@ -10,6 +10,7 @@ import {
   notes as notesApi,
 } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
+import AiNotice from "@/components/AiNotice";
 
 // The API clamps to this range, so the input says the same thing rather than
 // letting someone type 500 and quietly get 40.
@@ -229,6 +230,10 @@ export default function CourseFlashcardsPage() {
                   Reading the document — this takes up to a minute.
                 </span>
               )}
+            </div>
+
+            <div className="mt-3">
+              <AiNotice what="the cards" when="before" />
             </div>
           </>
         )}

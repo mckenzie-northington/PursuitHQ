@@ -42,14 +42,36 @@ namespace PursuitHQ.API.Services
                 return EmailResult.Failed("Email is not configured on this server.");
             }
 
-            var payload = new
+            var payload = new Dictionary<string, object?>
             {
-                from = $"{_options.FromName} <{_options.FromAddress}>",
-                to = new[] { message.ToAddress },
-                subject = message.Subject,
-                html = message.HtmlBody,
-                text = message.TextBody
+                ["from"] = $"{_options.FromName} <{_options.FromAddress}>",
+                ["to"] = new[] { message.ToAddress },
+                ["subject"] = message.Subject,
+                ["html"] = message.HtmlBody,
+                ["text"] = message.TextBody
             };
+
+            // One-click unsubscribe, for mail there is something to unsubscribe
+            // from.
+            //
+            // Gmail and Yahoo require both of these headers from anyone sending
+            // in volume, and they are the reason the link has to work without a
+            // login: the provider itself POSTs to that URL when the recipient
+            // presses the unsubscribe button in their mail client, with nobody
+            // signed in to anything. A List-Unsubscribe pointing at a page that
+            // asks for a password is treated as not having one.
+            //
+            // They are omitted entirely on transactional mail. Advertising an
+            // unsubscribe from a password reset would be offering a setting
+            // that does not exist.
+            if (!string.IsNullOrWhiteSpace(message.UnsubscribeUrl))
+            {
+                payload["headers"] = new Dictionary<string, string>
+                {
+                    ["List-Unsubscribe"] = $"<{message.UnsubscribeUrl}>",
+                    ["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
+                };
+            }
 
             HttpResponseMessage response;
             try

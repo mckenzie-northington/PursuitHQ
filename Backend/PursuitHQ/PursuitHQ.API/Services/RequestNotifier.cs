@@ -30,17 +30,20 @@ namespace PursuitHQ.API.Services
     {
         private readonly ApplicationDbContext _db;
         private readonly IEmailQueue _queue;
+        private readonly EmailComposer _composer;
         private readonly EmailOptions _options;
         private readonly ILogger<RequestNotifier> _logger;
 
         public RequestNotifier(
             ApplicationDbContext db,
             IEmailQueue queue,
+            EmailComposer composer,
             IOptions<EmailOptions> options,
             ILogger<RequestNotifier> logger)
         {
             _db = db;
             _queue = queue;
+            _composer = composer;
             _options = options.Value;
             _logger = logger;
         }
@@ -144,12 +147,14 @@ namespace PursuitHQ.API.Services
 
                 var plain = $"Hi {greeting},\n\n{text}\nOpen PursuitHQ: {link}";
 
-                _queue.Enqueue(new EmailMessage(
+                _queue.Enqueue(_composer.Optional(
                     account.Email!,
                     greeting,
+                    account.Id,
                     subject,
-                    EmailLayout.Html("Waiting on you", body, _options.AppUrl),
-                    EmailLayout.Text("Waiting on you", plain, _options.AppUrl)));
+                    "Waiting on you",
+                    body,
+                    plain));
             }
         }
 

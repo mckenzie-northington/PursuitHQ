@@ -14,6 +14,7 @@ import { useAuth } from "@/components/AuthProvider";
 import Markdown from "@/components/Markdown";
 import TestPreview from "@/components/TestPreview";
 import { downloadText, safeFileName } from "@/lib/download";
+import AiNotice from "@/components/AiNotice";
 
 const SUGGESTIONS = [
   "Make me a study guide for the midterm",
@@ -453,6 +454,10 @@ export default function StudyPage() {
               >
                 Send
               </button>
+            </div>
+
+            <div className="mt-2">
+              <AiNotice what="replies" when="after" compact />
             </div>
           </form>
         </div>

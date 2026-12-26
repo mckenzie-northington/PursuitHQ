@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PursuitHQ.API.Data;
@@ -57,6 +58,7 @@ namespace PursuitHQ.API.Controllers
         /// three is a file, and having a single endpoint keeps the three paths
         /// from drifting apart.
         /// </summary>
+        [EnableRateLimiting("ai")]
         [HttpPost("{id:int}/match")]
         [RequestSizeLimit(MaxUploadBytes)]
         public async Task<ActionResult<JobMatchDto>> Match(
@@ -214,6 +216,7 @@ namespace PursuitHQ.API.Controllers
         /// no amount of prompting fixes that reliably. The editor is where it
         /// gets put right.
         /// </summary>
+        [EnableRateLimiting("ai")]
         [HttpPost("import")]
         [RequestSizeLimit(MaxUploadBytes)]
         public async Task<ActionResult<ResumeDto>> Import(IFormFile file, CancellationToken ct)
@@ -346,6 +349,7 @@ namespace PursuitHQ.API.Controllers
         /// unavailable or the daily allowance is gone, so this endpoint is
         /// always worth calling.
         /// </summary>
+        [EnableRateLimiting("ai")]
         [HttpPost("{id:int}/review")]
         public async Task<ActionResult<ResumeReviewDto>> Review(int id, CancellationToken ct)
         {

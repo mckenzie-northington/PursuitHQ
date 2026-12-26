@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PursuitHQ.API.Data;
@@ -109,6 +110,7 @@ namespace PursuitHQ.API.Controllers
         /// Nothing is saved unless the AI produced usable cards - a deck of
         /// three broken cards is worse than no deck, because it looks finished.
         /// </summary>
+        [EnableRateLimiting("ai")]
         [HttpPost("generate")]
         public async Task<ActionResult<FlashcardDeckDto>> Generate(
             GenerateFlashcardsDto dto, CancellationToken ct)

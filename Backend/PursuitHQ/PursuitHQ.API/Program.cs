@@ -185,6 +185,16 @@ else
     builder.Services.AddSingleton<IEmailService, ConsoleEmailService>();
 }
 
+// Signs the no-login unsubscribe links in email footers. Singleton because it
+// holds nothing per request - it derives its key from configuration each time
+// it signs, so rotating Jwt:Key invalidates old links along with old sessions,
+// which is the behaviour you want from a rotation.
+builder.Services.AddSingleton<UnsubscribeTokens>();
+
+// Composes every outgoing email, so the footer rules live in one place rather
+// than in each notifier.
+builder.Services.AddSingleton<EmailComposer>();
+
 // Confirmation emails are queued from inside a request and sent afterwards,
 // so adding a course never waits on the email provider.
 builder.Services.AddSingleton<EmailQueue>();
@@ -313,6 +323,39 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = 20,
                 Window = TimeSpan.FromMinutes(15)
+            }));
+
+    // AI endpoints, by user.
+    //
+    // These are the only requests in PursuitHQ that cost money per call and
+    // take seconds rather than milliseconds, so they get their own ceiling
+    // instead of sharing the generous global one tuned for message polling.
+    //
+    // Read this honestly. It is a burst guard, not a bill guard. It lives in
+    // this process's memory, so a restart clears it and a second instance
+    // would allow the full limit again, and it counts per user, so it says
+    // nothing about what every user together can spend. Three controls stack
+    // here and only the last one actually bounds the bill:
+    //
+    //   this limiter          - stops one person hammering the endpoint
+    //   AiUsageLimiter        - a courtesy daily cap, also in memory
+    //   Google Cloud quota    - the requests-per-day ceiling on the
+    //                           Generative Language API, which is the only
+    //                           one Google enforces and the only one that
+    //                           survives a restart
+    //
+    // The window is deliberately short. A student who has genuinely run out
+    // of AI for the day should be told so by the daily cap, with a real
+    // message - not left guessing at a 429.
+    options.AddPolicy("ai", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? context.Connection.RemoteIpAddress?.ToString()
+                ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 8,
+                Window = TimeSpan.FromMinutes(5)
             }));
 });
 

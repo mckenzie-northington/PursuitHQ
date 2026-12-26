@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PursuitHQ.API.Data;
@@ -113,6 +114,7 @@ namespace PursuitHQ.API.Controllers
             };
         }
 
+        [EnableRateLimiting("ai")]
         [HttpPost("generate")]
         public async Task<ActionResult<QuizDto>> Generate(GenerateQuizDto dto, CancellationToken ct)
         {
@@ -210,6 +212,7 @@ namespace PursuitHQ.API.Controllers
         /// calls would spend ten requests against the rate limit to learn the
         /// same thing.
         /// </summary>
+        [EnableRateLimiting("ai")]
         [HttpPost("{id:int}/attempts")]
         public async Task<ActionResult<AttemptResultDto>> Submit(
             int id, SubmitAttemptDto dto, CancellationToken ct)

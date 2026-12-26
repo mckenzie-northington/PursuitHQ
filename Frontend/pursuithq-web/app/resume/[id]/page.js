@@ -7,6 +7,7 @@ import { resumes as resumesApi, savedJobs as savedJobsApi } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import FormatBar from "@/components/resume/FormatBar";
 import { styleVars, normaliseStyle } from "@/lib/resumeFonts";
+import AiNotice from "@/components/AiNotice";
 
 const SEVERITY = {
   high: { label: "Important", chip: "bg-red-50 text-red-700 border-red-200" },
@@ -428,8 +429,16 @@ function ReviewPanel({ review, onClose }) {
     <div className="mt-4 rounded-xl border border-slate-200 bg-white p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-medium text-slate-900">What I found</h2>
+          {/*
+            Not "What I found". There is no "I" - a model produced this, and
+            writing it in the first person invites somebody to read an opinion
+            as a verdict from a person who read their resume.
+          */}
+          <h2 className="font-medium text-slate-900">Suggestions for this resume</h2>
           {review.summary && <p className="mt-1 text-sm text-slate-600">{review.summary}</p>}
+          <div className="mt-2">
+            <AiNotice what="these suggestions" when="after" />
+          </div>
         </div>
         <button
           onClick={onClose}
@@ -1392,8 +1401,11 @@ function MatchPanel({
         <div>
           <h2 className="font-medium text-slate-900">Match to a job</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Give me the posting and I will score this resume against what it asks for.
+            Paste the posting and this resume is scored against what it asks for.
           </p>
+          <div className="mt-2">
+            <AiNotice what="the score" when="before" />
+          </div>
         </div>
         <button
           onClick={onClose}

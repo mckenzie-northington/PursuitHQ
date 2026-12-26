@@ -330,7 +330,26 @@ export default function MaterialsPage() {
         ))}
       </nav>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      {/*
+        The rights reminder, at the moment of uploading rather than only in the
+        terms somebody accepted at sign-up.
+
+        It is one quiet line, not a checkbox. A checkbox on every upload gets
+        clicked without being read within a day, which makes it worth less than
+        nothing: it manufactures a record of consent that nobody actually gave.
+        A visible line where the decision happens is honest about what it is -
+        a reminder, placed where it might still change what somebody does.
+      */}
+      <p className="mt-4 text-xs leading-relaxed text-slate-500">
+        Upload your own work and your own notes. Material you were told not to
+        share, somebody else&apos;s work, or a textbook you do not have the right
+        to pass on should not go here.{" "}
+        <a href="/terms#your-content" className="underline hover:text-indigo-700">
+          Terms
+        </a>
+      </p>
+
+      <div className="mt-3 flex flex-wrap gap-2">
         <button
           onClick={() => fileInput.current?.click()}
           disabled={uploading}

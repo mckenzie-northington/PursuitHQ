@@ -44,17 +44,20 @@ namespace PursuitHQ.API.Services
 
         private readonly ApplicationDbContext _db;
         private readonly IEmailQueue _queue;
+        private readonly EmailComposer _composer;
         private readonly EmailOptions _options;
         private readonly ILogger<MessageNotifier> _logger;
 
         public MessageNotifier(
             ApplicationDbContext db,
             IEmailQueue queue,
+            EmailComposer composer,
             IOptions<EmailOptions> options,
             ILogger<MessageNotifier> logger)
         {
             _db = db;
             _queue = queue;
+            _composer = composer;
             _options = options.Value;
             _logger = logger;
         }
@@ -150,12 +153,14 @@ namespace PursuitHQ.API.Services
                         + $"{senderName} sent you a message{inGroup} on PursuitHQ.\n"
                         + $"Open your messages: {link}";
 
-                    _queue.Enqueue(new EmailMessage(
+                    _queue.Enqueue(_composer.Optional(
                         account.Email!,
                         name,
+                        account.Id,
                         $"New message from {senderName}{inGroup}",
-                        EmailLayout.Html("New message", html, _options.AppUrl),
-                        EmailLayout.Text("New message", text, _options.AppUrl)));
+                        "New message",
+                        html,
+                        text));
                 }
             }
             catch (Exception ex)

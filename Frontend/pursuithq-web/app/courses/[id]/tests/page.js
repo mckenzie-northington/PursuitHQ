@@ -11,6 +11,7 @@ import {
   quizzes as quizzesApi,
 } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
+import AiNotice from "@/components/AiNotice";
 
 const MIN_QUESTIONS = 5;
 const MAX_QUESTIONS = 30;
@@ -311,6 +312,10 @@ export default function CourseTestsPage() {
                   Reading the document — this takes up to a minute.
                 </span>
               )}
+            </div>
+
+            <div className="mt-3">
+              <AiNotice what="the questions" when="before" />
             </div>
           </>
         )}

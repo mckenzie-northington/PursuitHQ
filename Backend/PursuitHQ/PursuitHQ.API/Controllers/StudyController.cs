@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PursuitHQ.API.Data;
 using PursuitHQ.API.DTOs;
@@ -186,6 +187,7 @@ namespace PursuitHQ.API.Controllers
         /// Both turns are saved before returning, so a refresh never loses the
         /// question that was just asked.
         /// </summary>
+        [EnableRateLimiting("ai")]
         [HttpPost("conversations/{id:int}/ask")]
         public async Task<ActionResult<StudyMessageDto>> Ask(int id, AskDto dto, CancellationToken ct)
         {

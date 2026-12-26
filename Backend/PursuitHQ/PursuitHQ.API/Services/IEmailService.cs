@@ -1,12 +1,27 @@
 namespace PursuitHQ.API.Services
 {
     /// <summary>One email, already rendered.</summary>
+    /// <param name="UnsubscribeUrl">
+    /// A no-login link that switches this student's email off, or null for
+    /// mail there is nothing to unsubscribe from.
+    ///
+    /// Set it on anything a student opted into - reminders, digests, message
+    /// and request notifications. Leave it null on password resets, address
+    /// confirmations and deletion receipts: those are sent because somebody
+    /// asked for them, and offering to unsubscribe from a password reset
+    /// implies a setting that should not exist.
+    ///
+    /// When present it does two things: it adds the List-Unsubscribe headers
+    /// that Gmail and Yahoo require of bulk senders, and it puts a visible
+    /// link and a postal address in the footer.
+    /// </param>
     public record EmailMessage(
         string ToAddress,
         string ToName,
         string Subject,
         string HtmlBody,
-        string TextBody);
+        string TextBody,
+        string? UnsubscribeUrl = null);
 
     /// <summary>
     /// What happened.

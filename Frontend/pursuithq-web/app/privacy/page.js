@@ -27,7 +27,7 @@ export const metadata = {
     "What PursuitHQ stores, who else it is sent to, and what you can change or delete.",
 };
 
-const LAST_UPDATED = "22 September 2026";
+const LAST_UPDATED = "29 October 2026";
 
 const SECTIONS = [
   { id: "who", title: "Who runs PursuitHQ" },
@@ -39,12 +39,65 @@ const SECTIONS = [
   { id: "others-see", title: "What other students can see" },
   { id: "your-choices", title: "Your choices, and one honest gap" },
   { id: "security", title: "How your information is protected" },
+  { id: "retention", title: "How long things are kept" },
+  { id: "rights", title: "Your rights over your data" },
   { id: "age", title: "Age" },
   { id: "changes", title: "Changes to this page" },
   { id: "contact", title: "Contact" },
 ];
 
 const card = "rounded-xl border border-slate-200 bg-white p-5";
+
+/*
+  The summary table - a "privacy nutrition label".
+
+  It exists because almost nobody reads a privacy policy end to end, and the
+  handful of facts that would actually change somebody's mind are scattered
+  across twelve sections. Every row here is answered properly further down, and
+  every row is a claim checked against the code rather than an aspiration. If a
+  feature ever makes one of these false, this table is wrong and has to change
+  in the same commit as the feature.
+*/
+const LABEL = [
+  ["Data sold or shared for advertising", "Never. No arrangement exists and none is planned."],
+  ["Advertising, tracking pixels, third-party embeds", "None anywhere in the app."],
+  ["Analytics or session recording", "None. Nobody is watching how you use it."],
+  ["Cookies", "No third-party or advertising cookies. Only your sign-in token and your light/dark choice, both kept in your browser."],
+  ["Sent to an AI company", "Only what you put into an AI feature, and only to Google Gemini."],
+  ["Used to train AI models", "No. PursuitHQ pays for Gemini so that your content is not used for training."],
+  ["Visible to other students", "Nothing, unless you turn on discoverability - plus whatever you send people directly."],
+  ["Your email address shown to others", "Never, including in student search."],
+  ["Delete your account", "Yourself, from Settings, immediately and permanently."],
+  ["Get a copy of your data", "By emailing support. There is no self-serve export yet."],
+  ["Encrypted in transit", "Yes, everywhere."],
+  ["Two-step verification", "Available, and worth turning on."],
+  ["Minimum age", "16."],
+];
+
+function NutritionLabel() {
+  return (
+    <section aria-labelledby="at-a-glance" className={`mt-6 ${card}`}>
+      <h2 id="at-a-glance" className="font-medium text-slate-900">
+        At a glance
+      </h2>
+      <p className="mt-2 text-sm text-slate-600">
+        The short version. Every line is explained properly below.
+      </p>
+
+      <dl className="mt-4 divide-y divide-slate-100 text-sm">
+        {LABEL.map(([question, answer]) => (
+          <div
+            key={question}
+            className="grid gap-1 py-2.5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-4"
+          >
+            <dt className="text-slate-600">{question}</dt>
+            <dd className="font-medium text-slate-900">{answer}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
 
 /** One numbered section. The number comes from the list above, so the page and
  *  its contents can never drift apart. */
@@ -89,8 +142,9 @@ export default function PrivacyPage() {
           </p>
           <p>
             One part matters more than the rest. If you use the AI features, what
-            you send goes to Google, and on the plan PursuitHQ is currently on,
-            Google is allowed to use it to improve their products. That is{" "}
+            you send goes to Google. PursuitHQ pays for Gemini specifically so
+            that your content is not used to train anything - but it still leaves
+            this app and is briefly held by another company. That is{" "}
             <a href="#ai" className="font-medium text-indigo-600 hover:text-indigo-700">
               section {n("ai")}
             </a>
@@ -98,6 +152,8 @@ export default function PrivacyPage() {
           </p>
         </div>
       </section>
+
+      <NutritionLabel />
 
       <nav aria-label="Contents" className={`mt-6 ${card}`}>
         <h2 className="font-medium text-slate-900">Contents</h2>
@@ -400,7 +456,8 @@ export default function PrivacyPage() {
               "Passwords are hashed with PBKDF2 through ASP.NET Identity and never stored in plain text.",
               "You can turn on two-step verification with an authenticator app, in Settings. If you do one thing from this list, do that one.",
               "Every database query is scoped to the signed-in student, so guessing at an id does not return somebody else's rows. Reading a conversation requires being an active member of it.",
-              "Sign-in and registration are rate limited, which slows down anyone trying passwords in bulk.",
+              "Sign-in and registration are rate limited, which slows down anyone trying passwords in bulk. The AI features are rate limited too, per account.",
+              "Anything you send to an AI feature is passed as data, inside markers generated fresh for each request, and kept out of the position where the instructions live. That is there so text in an uploaded file cannot issue orders to the model - including a resume written to flatter an automated reviewer, or a test answer written to mark itself correct.",
             ]}
           />
           <p className="font-medium text-slate-900">The honest part</p>
@@ -414,6 +471,82 @@ export default function PrivacyPage() {
             So: use a password you do not use anywhere else, turn on two-step
             verification, and do not keep anything here that would seriously hurt
             you if it got out.
+          </p>
+        </Section>
+
+        <Section
+          id="retention"
+          number={n("retention")}
+          title="How long things are kept"
+        >
+          <p>
+            The honest shape of this: PursuitHQ keeps what you put in it for as
+            long as your account exists, because all of it is there for you to
+            use. A course from last semester is still useful; a resume from two
+            years ago is still yours. Nothing is deleted on a timer behind your
+            back.
+          </p>
+          <p>When that changes:</p>
+          <Bullets
+            items={[
+              "Delete your account and your rows and files go immediately, not after a grace period. The one exception is messages already delivered to other people, explained in section " + n("your-choices") + ".",
+              "Delete a single item - a course, a note, an uploaded file, a resume - and it goes immediately too.",
+              "Notification records, which track that a reminder was sent so you are not emailed twice about the same deadline, are kept while your account exists. They record that an email went out and when, never what it said.",
+              "A count of accounts created and deleted is kept permanently, with no name, no email and no account id attached - just a date and whether it was a creation or a deletion. It is there so the project can tell whether anyone is using it. It cannot be traced back to you because there is nothing in it to trace.",
+            ]}
+          />
+          <p className="font-medium text-slate-900">
+            What the other companies keep
+          </p>
+          <p>
+            Deleting something here does not reach into the companies in section{" "}
+            {n("third-parties")}. Database backups at Neon, email delivery logs
+            at Resend and abuse-detection logs at Google each have their own
+            retention, set by them and not by PursuitHQ. In practice that means a
+            deleted item can persist in somebody&apos;s backup for a while after
+            it is gone from here. That is true of essentially every web app, and
+            it is better said than left implied.
+          </p>
+        </Section>
+
+        <Section
+          id="rights"
+          number={n("rights")}
+          title="Your rights over your data"
+        >
+          <p>
+            Depending on where you live, the law may give you specific rights
+            over your personal data - most commonly under the GDPR in the UK and
+            EU, or under state privacy laws in the US such as the CCPA in
+            California. Rather than work out which applies to you, PursuitHQ
+            offers the same things to everybody:
+          </p>
+          <Bullets
+            items={[
+              "See what is held about you. Most of it is already on screen when you are signed in; for the rest, ask.",
+              "Get a copy of it, in a form you can take elsewhere. By email request for now, as section " + n("your-choices") + " says.",
+              "Correct it. Your profile and everything you created is editable in the app.",
+              "Delete it. From Settings, yourself, without asking anybody.",
+              "Stop the email. One click from the bottom of any email, or in Settings.",
+              "Object or complain. Email and say so.",
+            ]}
+          />
+          <p>
+            There is nothing to opt out of on the two that usually matter most:
+            your data is never sold, and it is never used for targeted
+            advertising, so there is no sale or sharing to withdraw from.
+          </p>
+          <p>
+            You will not be treated differently for exercising any of this.
+            There is no paid tier to lose and no feature switched off as a
+            consequence.
+          </p>
+          <p className="font-medium text-slate-900">Automated decisions</p>
+          <p>
+            Nothing here makes a decision about you automatically. The AI
+            features produce suggestions you read and judge - a resume review is
+            an opinion, not an assessment that goes anywhere or is kept on a
+            record about you.
           </p>
         </Section>
 

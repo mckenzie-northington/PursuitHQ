@@ -360,6 +360,22 @@ Fixed monthly costs that start when you charge money: see §9.
 - Changed: `ConversationsController` (create/list/revoke), `GroupSettings.js`,
   login/register pages, `AuthProvider.js`
 - Tests: extend `ConversationIsolationTests.cs`
+- As built:
+  - `GroupInvites` table (additive migration `AddGroupInvites`). The token is
+    32 random bytes, URL-safe; only its SHA-256 is stored, so a link is shown
+    once and can't be fetched again.
+  - Admins/owner make (1, 7 or 30 days), list and turn off links from group
+    settings; at most 5 working links per group. Members and outsiders get 404.
+  - `GET api/invites/{token}` is anonymous and shows only the name,
+    description, head count and expiry. `POST api/invites/{token}/join` adds
+    the caller as a plain member (or brings back somebody who left), posts a
+    "joined with an invite link" system message, and is idempotent.
+  - Refused: expired, turned-off or unknown links (all the same 404), a full
+    group (100), and anybody with a block either way with a current member.
+  - Rate limit `invite`: 30 requests per 10 minutes per IP.
+  - `/invite/[token]` is public. Signed-out visitors go to sign up or sign in
+    and come back to the invite (sessionStorage, `/invite/` paths only).
+  - Joining by link needs no connection, and does not need a verified email.
 
 **Phase 4 — Stripe (test mode)**
 - Package: `Stripe.net` (latest; pin the API version it ships with)

@@ -26,7 +26,14 @@ namespace PursuitHQ.API.Controllers
     public class ConversationsController : ApiControllerBase
     {
         private const int PageSize = 50;
-        private const int MaxGroupMembers = 100;
+        /// <summary>Public so joining by invite link (InvitesController) holds to the same cap.</summary>
+        public const int MaxGroupMembers = 100;
+
+        /// <summary>
+        /// Working links per group. Enough for "one for the class Discord, one
+        /// for the group text"; few enough that a group's settings stay readable.
+        /// </summary>
+        public const int MaxActiveInviteLinks = 5;
         private const int MaxAttachmentBytes = 15 * 1024 * 1024;
 
         /// <summary>
@@ -514,6 +521,120 @@ namespace PursuitHQ.API.Controllers
 
             return NoContent();
         }
+
+        // -------------------------------------------------------- invite links
+        //
+        // Admins and the owner only, like inviting by name. Anybody below that
+        // gets the same 404 as an outsider: a member who is not an admin has no
+        // business learning how many links exist.
+
+        [HttpGet("{id:int}/invite-links")]
+        public async Task<ActionResult<List<InviteLinkDto>>> InviteLinks(int id, CancellationToken ct)
+        {
+            if (!await CanManageGroupAsync(id, ct)) return NotFound(NotFoundError());
+
+            var now = DateTime.UtcNow;
+
+            var links = await _db.GroupInvites
+                .Where(i => i.ConversationId == id && i.RevokedAtUtc == null && i.ExpiresAtUtc > now)
+                .OrderByDescending(i => i.CreatedAtUtc)
+                .ToListAsync(ct);
+
+            var result = new List<InviteLinkDto>();
+            foreach (var link in links)
+            {
+                result.Add(LinkDto(link, await NameOfAsync(link.CreatedByUserId, ct)));
+            }
+
+            return Ok(result);
+        }
+
+        [HttpPost("{id:int}/invite-links")]
+        public async Task<ActionResult<CreatedInviteLinkDto>> CreateInviteLink(
+            int id, CreateInviteLinkDto dto, CancellationToken ct)
+        {
+            if (!await CanManageGroupAsync(id, ct)) return NotFound(NotFoundError());
+
+            var now = DateTime.UtcNow;
+
+            var active = await _db.GroupInvites.CountAsync(
+                i => i.ConversationId == id && i.RevokedAtUtc == null && i.ExpiresAtUtc > now, ct);
+
+            if (active >= MaxActiveInviteLinks)
+            {
+                return BadRequest(new ApiErrorDto(
+                    "TooManyLinks",
+                    $"A group can have {MaxActiveInviteLinks} working links. Turn one off first."));
+            }
+
+            var token = InviteTokens.NewToken();
+            var link = new GroupInvite
+            {
+                ConversationId = id,
+                TokenHash = InviteTokens.Hash(token),
+                CreatedByUserId = CurrentUserId,
+                CreatedAtUtc = now,
+                ExpiresAtUtc = now.AddDays(dto.Days)
+            };
+
+            _db.GroupInvites.Add(link);
+            await _db.SaveChangesAsync(ct);
+
+            var shown = LinkDto(link, await NameOfAsync(CurrentUserId, ct));
+
+            return Ok(new CreatedInviteLinkDto
+            {
+                Id = shown.Id,
+                CreatedByName = shown.CreatedByName,
+                CreatedAtUtc = shown.CreatedAtUtc,
+                ExpiresAtUtc = shown.ExpiresAtUtc,
+                UseCount = 0,
+                Token = token
+            });
+        }
+
+        /// <summary>Turns a link off. Anybody already in stays in.</summary>
+        [HttpDelete("{id:int}/invite-links/{linkId:int}")]
+        public async Task<IActionResult> RevokeInviteLink(int id, int linkId, CancellationToken ct)
+        {
+            if (!await CanManageGroupAsync(id, ct)) return NotFound(NotFoundError());
+
+            // Scoped to this group, so an admin of one group cannot turn off
+            // another group's link by guessing its id.
+            var link = await _db.GroupInvites.FirstOrDefaultAsync(
+                i => i.Id == linkId && i.ConversationId == id && i.RevokedAtUtc == null, ct);
+
+            if (link is null)
+            {
+                return NotFound(new ApiErrorDto("InviteLinkNotFound", "That link is already off."));
+            }
+
+            link.RevokedAtUtc = DateTime.UtcNow;
+            await _db.SaveChangesAsync(ct);
+
+            return NoContent();
+        }
+
+        private async Task<bool> CanManageGroupAsync(int id, CancellationToken ct)
+        {
+            var membership = await MemberAsync(id, ct);
+            if (membership is null || membership.Role < ConversationRole.Admin) return false;
+
+            return await _db.Conversations.AnyAsync(c => c.Id == id && c.IsGroup, ct);
+        }
+
+        /// <summary>
+        /// Stamped Utc on the way out so the JSON carries a "Z": these are
+        /// instants, and the browser should show them in its own time zone.
+        /// </summary>
+        private static InviteLinkDto LinkDto(GroupInvite link, string createdBy) => new()
+        {
+            Id = link.Id,
+            CreatedByName = createdBy,
+            CreatedAtUtc = DateTime.SpecifyKind(link.CreatedAtUtc, DateTimeKind.Utc),
+            ExpiresAtUtc = DateTime.SpecifyKind(link.ExpiresAtUtc, DateTimeKind.Utc),
+            UseCount = link.UseCount
+        };
 
         /// <summary>Leave a group, or remove somebody from one.</summary>
         [HttpDelete("{id:int}/members/{userId}")]

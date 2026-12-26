@@ -374,6 +374,18 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromHours(1)
             }));
 
+    // Group invite links, by IP: the preview is anonymous. Tokens are 256
+    // random bits, so this is not what stops guessing - it stops one client
+    // hammering the lookup.
+    options.AddPolicy("invite", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(10)
+            }));
+
     options.AddPolicy("ai", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirstValue(ClaimTypes.NameIdentifier)

@@ -58,6 +58,9 @@ namespace PursuitHQ.API.Data
         public DbSet<MessageReaction> MessageReactions => Set<MessageReaction>();
         public DbSet<MessageAttachment> MessageAttachments => Set<MessageAttachment>();
 
+        /// <summary>Shareable group links. Token hashes only - see GroupInvite.</summary>
+        public DbSet<GroupInvite> GroupInvites => Set<GroupInvite>();
+
         /// <summary>Safety reports. Ids only, no foreign keys - see Report.</summary>
         public DbSet<Report> Reports => Set<Report>();
 
@@ -176,6 +179,18 @@ namespace PursuitHQ.API.Data
             // The conversation list, run on every poll.
             builder.Entity<ConversationMember>()
                 .HasIndex(m => new { m.UserId, m.LeftAt });
+
+            // A link is looked up by its hash and nothing else, and goes when
+            // its group does.
+            builder.Entity<GroupInvite>(e =>
+            {
+                e.Property(i => i.TokenHash).HasMaxLength(64);
+                e.HasIndex(i => i.TokenHash).IsUnique();
+                e.HasIndex(i => i.ConversationId);
+                e.HasOne(i => i.Conversation).WithMany()
+                    .HasForeignKey(i => i.ConversationId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
 
             builder.Entity<ConversationMember>()
                 .HasOne(m => m.User).WithMany()

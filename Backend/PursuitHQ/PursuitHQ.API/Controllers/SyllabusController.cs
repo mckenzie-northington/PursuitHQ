@@ -69,11 +69,14 @@ namespace PursuitHQ.API.Controllers
                     "NoSource", "Choose a file from this course, or paste the syllabus text."));
             }
 
-            var (document, documentCut, error) = hasText
+            var (read, documentCut, error) = hasText
                 ? (dto.Text!, false, (ActionResult?)null)
                 : await ReadMaterialAsync(courseId, dto.SourceMaterialId!.Value, ct);
 
             if (error is not null) return error;
+
+            // ReadMaterialAsync gives text whenever it gives no error.
+            var document = read ?? string.Empty;
 
             // Only the dated parts go to the AI, unless the student asked for
             // the whole thing (usually after a schedule-only read missed

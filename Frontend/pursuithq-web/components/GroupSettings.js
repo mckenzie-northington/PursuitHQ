@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   conversations as conversationsApi,
   connections as connectionsApi,
+  inviteUrl,
 } from "@/lib/api";
 import Avatar, { forgetPhoto } from "@/components/Avatar";
 import { filterStudents } from "@/lib/studentSearch";
@@ -32,6 +33,13 @@ export default function GroupSettings({ conversation, me, onChanged, onLeft, onC
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
 
+  // Invite links. The token of a new link is only ever shown here, once:
+  // the server keeps a hash, so it cannot be fetched again later.
+  const [links, setLinks] = useState([]);
+  const [linkDays, setLinkDays] = useState(7);
+  const [newLink, setNewLink] = useState(null);
+  const [copied, setCopied] = useState(false);
+
   const photoInput = useRef(null);
   const id = conversation.id;
 
@@ -50,7 +58,52 @@ export default function GroupSettings({ conversation, me, onChanged, onLeft, onC
   useEffect(() => {
     load();
     if (canManage) connectionsApi.list().then(setConnections).catch(() => {});
-  }, [load, canManage]);
+    if (canManage) conversationsApi.inviteLinks(id).then(setLinks).catch(() => {});
+  }, [load, canManage, id]);
+
+  async function createLink() {
+    setBusy(true);
+    setError("");
+    setCopied(false);
+
+    try {
+      const created = await conversationsApi.createInviteLink(id, linkDays);
+      setNewLink(created);
+      setLinks(await conversationsApi.inviteLinks(id));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revokeLink(link) {
+    if (!confirm("Turn this link off? Anyone who already joined stays in the group.")) return;
+
+    setBusy(true);
+    setError("");
+
+    try {
+      await conversationsApi.revokeInviteLink(id, link.id);
+      if (newLink?.id === link.id) setNewLink(null);
+      setLinks(await conversationsApi.inviteLinks(id));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(inviteUrl(newLink.token));
+      setCopied(true);
+    } catch {
+      // Clipboard refused (an old browser, or no permission); the link is
+      // selectable in the box, so it can still be copied by hand.
+      setCopied(false);
+    }
+  }
 
   useEffect(() => {
     function onKey(e) {
@@ -309,6 +362,87 @@ export default function GroupSettings({ conversation, me, onChanged, onLeft, onC
               })}
             </ul>
           </div>
+
+          {canManage && (
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                Invite link
+              </p>
+              <p className="mt-1 text-sm text-slate-500">
+                Anyone with the link can join, even if they are not one of your connections. Share it
+                only where you would be happy for people to see it.
+              </p>
+
+              {newLink && (
+                <div className="mt-2 rounded-md border border-indigo-200 bg-indigo-50 p-3">
+                  <p className="text-xs text-indigo-800">
+                    Copy it now - for safety the full link is only shown once.
+                  </p>
+                  <div className="mt-2 flex gap-2">
+                    <input
+                      readOnly
+                      value={inviteUrl(newLink.token)}
+                      onFocus={(e) => e.target.select()}
+                      className={`${field} bg-white font-mono text-xs`}
+                    />
+                    <button
+                      onClick={copyLink}
+                      className="shrink-0 rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white"
+                    >
+                      {copied ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-2 flex items-center gap-2">
+                <select
+                  value={linkDays}
+                  onChange={(e) => setLinkDays(Number(e.target.value))}
+                  className="rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                  aria-label="How long the link works"
+                >
+                  <option value={1}>Works for 1 day</option>
+                  <option value={7}>Works for 7 days</option>
+                  <option value={30}>Works for 30 days</option>
+                </select>
+                <button
+                  disabled={busy}
+                  onClick={createLink}
+                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  Create link
+                </button>
+              </div>
+
+              {links.length > 0 && (
+                <ul className="mt-2 space-y-1">
+                  {links.map((link) => (
+                    <li
+                      key={link.id}
+                      className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-slate-50"
+                    >
+                      <span className="text-slate-600">
+                        By {link.createdByName} · until{" "}
+                        {new Date(link.expiresAtUtc).toLocaleDateString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                        })}{" "}
+                        · {link.useCount} joined
+                      </span>
+                      <button
+                        disabled={busy}
+                        onClick={() => revokeLink(link)}
+                        className="shrink-0 text-xs font-medium text-red-600 hover:underline disabled:opacity-50"
+                      >
+                        Turn off
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
           {canManage && (
             <div>

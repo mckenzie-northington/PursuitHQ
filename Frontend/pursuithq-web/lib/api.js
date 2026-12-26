@@ -333,6 +333,17 @@ export const reports = {
     api.post("/api/reports", { reportedUserId, reason, details, messageId }),
 };
 
+/** Opening a group invite link. The preview works signed out; joining does not. */
+export const invites = {
+  preview: (token) => api.get(`/api/invites/${encodeURIComponent(token)}`),
+  join: (token) => api.post(`/api/invites/${encodeURIComponent(token)}/join`, {}),
+};
+
+/** The full address of an invite link, for copying. */
+export function inviteUrl(token) {
+  return `${window.location.origin}/invite/${token}`;
+}
+
 export const conversations = {
   // --- groups -------------------------------------------------------
   invitations: () => api.get("/api/conversations/invitations"),
@@ -342,6 +353,11 @@ export const conversations = {
   members: (id) => api.get(`/api/conversations/${id}/members`),
   invite: (id, memberIds) =>
     api.post(`/api/conversations/${id}/invitations`, { memberIds }),
+
+  // Shareable links. Admins only; the token comes back once, from create.
+  inviteLinks: (id) => api.get(`/api/conversations/${id}/invite-links`),
+  createInviteLink: (id, days) => api.post(`/api/conversations/${id}/invite-links`, { days }),
+  revokeInviteLink: (id, linkId) => api.del(`/api/conversations/${id}/invite-links/${linkId}`),
 
   /** "me" is accepted by the server, so leaving needs no id of your own. */
   removeMember: (id, userId) =>

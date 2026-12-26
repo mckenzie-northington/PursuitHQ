@@ -31,6 +31,12 @@ namespace PursuitHQ.API.DTOs.Auth
         /// </summary>
         public bool HasSeenTour { get; set; }
 
+        /// <summary>
+        /// Whether the email address has been verified. AI credits need it;
+        /// everything else works without it.
+        /// </summary>
+        public bool EmailVerified { get; set; }
+
         public DateTime CreatedAt { get; set; }
     }
 }

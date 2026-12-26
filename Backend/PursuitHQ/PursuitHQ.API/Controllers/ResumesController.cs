@@ -29,7 +29,7 @@ namespace PursuitHQ.API.Controllers
         private readonly ApplicationDbContext _db;
         private readonly ITextExtractionService _textExtraction;
         private readonly IResumeAiService _resumeAi;
-        private readonly IAiUsageLimiter _limiter;
+        private readonly IEntitlementService _entitlements;
         private readonly IJobDescriptionFetcher _jobFetcher;
         private readonly ILogger<ResumesController> _logger;
 
@@ -37,14 +37,14 @@ namespace PursuitHQ.API.Controllers
             ApplicationDbContext db,
             ITextExtractionService textExtraction,
             IResumeAiService resumeAi,
-            IAiUsageLimiter limiter,
+            IEntitlementService entitlements,
             IJobDescriptionFetcher jobFetcher,
             ILogger<ResumesController> logger)
         {
             _db = db;
             _textExtraction = textExtraction;
             _resumeAi = resumeAi;
-            _limiter = limiter;
+            _entitlements = entitlements;
             _jobFetcher = jobFetcher;
             _logger = logger;
         }
@@ -77,22 +77,20 @@ namespace PursuitHQ.API.Controllers
                     "AiNotConfigured", "AI is not set up on this server, so this cannot be compared."));
             }
 
+            // The posting is read first, and a link that cannot be read
+            // returns here with the paste-it-instead message. No credit is
+            // reserved until there is actually something to compare.
             var (posting, error) = await ReadPostingAsync(jobText, jobUrl, file, ct);
             if (error is not null) return error;
 
-            var usage = _limiter.Peek(CurrentUserId);
-            if (usage.Exceeded)
-            {
-                return StatusCode(429, new ApiErrorDto(
-                    "DailyLimitReached",
-                    $"You have used all {usage.Limit} AI requests for today."));
-            }
-
-            _limiter.Consume(CurrentUserId);
+            var credit = await _entitlements.ReserveAsync(CurrentUserId, AiFeature.JobMatch, ct);
+            if (!credit.Granted) return CreditDenied(credit);
 
             try
             {
-                return Ok(await _resumeAi.MatchAsync(Deserialise(resume.Content), posting, ct));
+                var match = await _resumeAi.MatchAsync(Deserialise(resume.Content), posting, ct);
+                await _entitlements.CompleteAsync(credit);
+                return Ok(match);
             }
             catch (StudyToolException ex)
             {
@@ -102,6 +100,11 @@ namespace PursuitHQ.API.Controllers
             {
                 _logger.LogWarning(ex, "AI provider call failed during job match");
                 return StatusCode(502, new ApiErrorDto("AiUnavailable", ex.Message));
+            }
+            finally
+            {
+                // No-op once completed; otherwise the credit goes back.
+                await _entitlements.RefundAsync(credit);
             }
         }
 
@@ -248,15 +251,6 @@ namespace PursuitHQ.API.Controllers
                     "UnsupportedFile", "Upload a PDF, Word document, or plain text file."));
             }
 
-            var usage = _limiter.Peek(CurrentUserId);
-            if (usage.Exceeded)
-            {
-                return StatusCode(429, new ApiErrorDto(
-                    "DailyLimitReached",
-                    $"You have used all {usage.Limit} AI requests for today. You can still start "
-                    + "a blank resume."));
-            }
-
             TextExtractionResult extracted;
             try
             {
@@ -282,36 +276,48 @@ namespace PursuitHQ.API.Controllers
                     + "text layer to read."));
             }
 
-            _limiter.Consume(CurrentUserId);
+            // Reserved only once the file has been read and has text in it: an
+            // unreadable file or a scan costs no credit.
+            var credit = await _entitlements.ReserveAsync(CurrentUserId, AiFeature.ResumeAi, ct);
+            if (!credit.Granted) return CreditDenied(credit);
 
-            ResumeContentDto content;
             try
             {
-                content = await _resumeAi.ParseAsync(extracted.Text, ct);
-            }
-            catch (StudyToolException ex)
-            {
-                return StatusCode(502, new ApiErrorDto("ImportFailed", ex.Message));
-            }
-            catch (HttpRequestException ex)
-            {
-                _logger.LogWarning(ex, "AI provider call failed during resume import");
-                return StatusCode(502, new ApiErrorDto("AiUnavailable", ex.Message));
-            }
+                ResumeContentDto content;
+                try
+                {
+                    content = await _resumeAi.ParseAsync(extracted.Text, ct);
+                }
+                catch (StudyToolException ex)
+                {
+                    return StatusCode(502, new ApiErrorDto("ImportFailed", ex.Message));
+                }
+                catch (HttpRequestException ex)
+                {
+                    _logger.LogWarning(ex, "AI provider call failed during resume import");
+                    return StatusCode(502, new ApiErrorDto("AiUnavailable", ex.Message));
+                }
 
-            var resume = new Resume
+                var resume = new Resume
+                {
+                    UserId = CurrentUserId,
+                    Title = Path.GetFileNameWithoutExtension(file.FileName),
+                    Content = JsonSerializer.Serialize(content),
+                    CreatedAt = DateTime.UtcNow,
+                    LastUpdated = DateTime.UtcNow
+                };
+
+                _db.Resumes.Add(resume);
+                await _db.SaveChangesAsync(ct);
+                await _entitlements.CompleteAsync(credit);
+
+                return CreatedAtAction(nameof(GetResume), new { id = resume.Id }, ToDto(resume));
+            }
+            finally
             {
-                UserId = CurrentUserId,
-                Title = Path.GetFileNameWithoutExtension(file.FileName),
-                Content = JsonSerializer.Serialize(content),
-                CreatedAt = DateTime.UtcNow,
-                LastUpdated = DateTime.UtcNow
-            };
-
-            _db.Resumes.Add(resume);
-            await _db.SaveChangesAsync(ct);
-
-            return CreatedAtAction(nameof(GetResume), new { id = resume.Id }, ToDto(resume));
+                // No-op once completed; otherwise the credit goes back.
+                await _entitlements.RefundAsync(credit);
+            }
         }
 
         [HttpPut("{id:int}")]
@@ -365,19 +371,22 @@ namespace PursuitHQ.API.Controllers
                 ReviewedAt = DateTime.UtcNow
             };
 
-            var usage = _limiter.Peek(CurrentUserId);
-
-            if (!_resumeAi.IsConfigured || usage.Exceeded)
+            if (!_resumeAi.IsConfigured)
             {
-                review.Summary = _resumeAi.IsConfigured
-                    ? $"You have used all {usage.Limit} AI requests for today, so this is the "
-                      + "format check only. The written review is back tomorrow."
-                    : "AI is not set up on this server, so this is the format check only.";
-
+                review.Summary = "AI is not set up on this server, so this is the format check only.";
                 return Ok(review);
             }
 
-            _limiter.Consume(CurrentUserId);
+            // Out of credits is not an error here: the format check is free
+            // and always useful, so it is still returned, with the reason
+            // there is no written review attached for the UI to explain.
+            var credit = await _entitlements.ReserveAsync(CurrentUserId, AiFeature.ResumeAi, ct);
+            if (!credit.Granted)
+            {
+                review.CreditLimit = AiLimitErrorDto.From(credit);
+                review.Summary = "This is the format check only. " + review.CreditLimit.Message;
+                return Ok(review);
+            }
 
             try
             {
@@ -389,6 +398,8 @@ namespace PursuitHQ.API.Controllers
                 // Rule findings first: they are facts, and they are the ones
                 // that can be fixed without thinking hard.
                 review.Findings = ruleFindings.Concat(aiReview.Findings).ToList();
+
+                await _entitlements.CompleteAsync(credit);
             }
             catch (Exception ex) when (ex is StudyToolException or HttpRequestException)
             {
@@ -396,7 +407,12 @@ namespace PursuitHQ.API.Controllers
 
                 review.Summary =
                     "The written review could not be completed just now, so this is the format "
-                    + "check only. Try again in a minute.";
+                    + "check only, and no credit was used. Try again in a minute.";
+            }
+            finally
+            {
+                // No-op once completed; otherwise the credit goes back.
+                await _entitlements.RefundAsync(credit);
             }
 
             return Ok(review);

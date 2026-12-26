@@ -137,6 +137,10 @@ namespace PursuitHQ.Tests
 
         public Task DeleteAsync(string storedPath, CancellationToken ct = default) =>
             throw new InvalidOperationException("A test reached file storage unexpectedly.");
+
+        // The startup health check, not a file operation: "null" means healthy.
+        public Task<string?> CheckAsync(CancellationToken ct = default) =>
+            Task.FromResult<string?>(null);
     }
 
     public static class ControllerSetup

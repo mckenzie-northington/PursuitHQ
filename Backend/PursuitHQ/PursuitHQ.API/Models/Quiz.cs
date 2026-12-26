@@ -20,6 +20,15 @@ namespace PursuitHQ.API.Models
         public string Title { get; set; } = string.Empty;
         public bool IsAiGenerated { get; set; }
 
+        /// <summary>
+        /// How many submissions of this test have had their written answers
+        /// graded by the AI. Grading is included in the test's credit rather
+        /// than costing one of its own, so this is what keeps it bounded:
+        /// past Plans:MaxGradedSubmissionsPerTest, written answers are shown
+        /// against the key instead. Changed only by atomic statements.
+        /// </summary>
+        public int GradedSubmissionCount { get; set; }
+
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public ICollection<QuizQuestion> Questions { get; set; } = new List<QuizQuestion>();

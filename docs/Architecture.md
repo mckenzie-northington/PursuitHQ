@@ -541,9 +541,9 @@ Non-secret values live in `appsettings.json`; secrets come from user-secrets in 
 | `FileStorage:AllowedExtensions` | Upload allow-list — the real gate |
 | `FileStorage:AllowedContentTypes` | Secondary check; a type that contradicts the extension is refused |
 | `Ai:ApiKey` | Gemini API key — server-side only, never in frontend code |
-| `Ai:SearchModel`, `Ai:StudyToolModel`, `Ai:ResumeModel` | Model id per task, so models can be tuned without a redeploy |
+| `Plans:Calls:<call>` | Model, output-token cap and thinking level per AI call, so they can be tuned without a redeploy |
 | `Ai:TimeoutSeconds` | Per-request timeout |
-| `Ai:RequestsPerUserPerDay` | Per-student daily cap on AI endpoints |
+| `Plans:Limits:<feature>`, `Plans:FreeMonthlyBudgetUsd` | AI credits per plan, and the monthly spend at which free AI pauses. `Freemium.md` |
 | `Email:ApiKey`, `Email:FromAddress` | Resend credentials. With either missing, `ConsoleEmailService` prints emails instead |
 | `Email:FromName`, `Email:TimeoutSeconds` | Sender name and provider timeout |
 | `Email:AppUrl` | Where the app lives, for links in emails. A reminder with no way back to the thing it is reminding you about is half an email |

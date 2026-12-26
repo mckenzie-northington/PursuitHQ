@@ -68,6 +68,15 @@ namespace PursuitHQ.API.Data
         public DbSet<AccountEvent> AccountEvents => Set<AccountEvent>();
 
         /// <summary>
+        /// AI credits used, per student, feature and period. Changed only by
+        /// atomic statements in EntitlementService - see AiUsageCounter.
+        /// </summary>
+        public DbSet<AiUsageCounter> AiUsageCounters => Set<AiUsageCounter>();
+
+        /// <summary>Estimated AI spend per UTC month, free and paid. No user ids.</summary>
+        public DbSet<AiSpend> AiSpends => Set<AiSpend>();
+
+        /// <summary>
         /// Every DateTime column is PostgreSQL "timestamp with time zone", and
         /// Npgsql refuses to write a DateTime whose Kind is Unspecified to one.
         /// Unspecified is exactly what we get everywhere that matters: a
@@ -215,6 +224,28 @@ namespace PursuitHQ.API.Data
             // two dates", so that is what it is indexed for.
             builder.Entity<AccountEvent>()
                 .HasIndex(e => e.OccurredAt);
+
+            // --- AI usage ---------------------------------------------------
+            // The unique index is what EntitlementService's upsert targets
+            // (ON CONFLICT), and what makes "one counter per student, feature
+            // and period" true no matter how many requests arrive at once.
+            builder.Entity<AiUsageCounter>(e =>
+            {
+                e.Property(c => c.PeriodKey).HasMaxLength(16);
+                e.HasIndex(c => new { c.UserId, c.Feature, c.PeriodKey }).IsUnique();
+
+                // Deleting an account deletes its usage. Nothing to keep.
+                e.HasOne(c => c.User)
+                    .WithMany()
+                    .HasForeignKey(c => c.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<AiSpend>(e =>
+            {
+                e.Property(s => s.PeriodKey).HasMaxLength(16);
+                e.HasIndex(s => new { s.PeriodKey, s.IsFreeTier }).IsUnique();
+            });
 
             builder.Entity<MessageReaction>()
                 .HasOne(r => r.Message).WithMany(m => m.Reactions)

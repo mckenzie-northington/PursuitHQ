@@ -9,6 +9,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { auth, getStoredUser, getToken, setSession, clearSession } from "@/lib/api";
 import { setStoredUser } from "@/lib/api";
+import { resetUsage } from "@/lib/useUsage";
 
 const AuthContext = createContext(null);
 
@@ -37,6 +38,9 @@ const PUBLIC_ROUTES = [
   // link to /login is exactly the behaviour mail providers treat as not having
   // an opt-out at all.
   "/unsubscribe",
+  // The link in the welcome email. Often opened on a phone that is not
+  // signed in, and verifying needs nothing but the link itself.
+  "/verify-email",
 ];
 
 export function AuthProvider({ children }) {
@@ -90,6 +94,8 @@ export function AuthProvider({ children }) {
 
   function signOut() {
     clearSession();
+    // The next person to sign in on this browser must not see these counts.
+    resetUsage();
     setUser(null);
     router.replace("/login");
   }

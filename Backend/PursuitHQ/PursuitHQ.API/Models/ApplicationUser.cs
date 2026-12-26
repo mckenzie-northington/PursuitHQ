@@ -84,6 +84,33 @@ namespace PursuitHQ.API.Models
         /// </summary>
         public bool HasSeenTour { get; set; }
 
+        // --- Billing ------------------------------------------------------
+        // Written only by billing code (Phase 4: Stripe webhooks). Nothing a
+        // client sends can set these. Existing accounts default to Free/None.
+
+        [MaxLength(100)]
+        public string? StripeCustomerId { get; set; }
+
+        [MaxLength(100)]
+        public string? StripeSubscriptionId { get; set; }
+
+        public PlanTier PlanTier { get; set; } = PlanTier.Free;
+
+        public SubscriptionStatus SubscriptionStatus { get; set; } = SubscriptionStatus.None;
+
+        /// <summary>
+        /// When paid access ends: the end of the paid period for a monthly
+        /// plan, or the pass's expiry.
+        ///
+        /// UTC, unlike every other DateTime on this class. Those are wall-clock
+        /// times shown to the student; this is an instant agreed with Stripe,
+        /// which reports it in UTC, and comparing it against anything but
+        /// DateTime.UtcNow would shift someone's access by their time zone.
+        /// The app-wide converter hands it back with Kind = Unspecified; the
+        /// value is still UTC.
+        /// </summary>
+        public DateTime? PlanExpiresAtUtc { get; set; }
+
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

@@ -17,11 +17,16 @@ namespace PursuitHQ.API.Services
     /// <param name="CourseName">Named in the prompt so answers sound like they belong to the course.</param>
     /// <param name="SourceText">Text from the materials the student put in context. May be empty.</param>
     /// <param name="History">Earlier turns, oldest first, already trimmed to a sane length.</param>
+    /// <param name="AllowArtifacts">
+    /// Whether the reply may contain a study guide or practice test. Only when
+    /// the student has a study-tool credit to pay for it.
+    /// </param>
     public record StudyChatRequest(
         string Question,
         string CourseName,
         string SourceText,
-        IReadOnlyList<StudyChatTurn> History);
+        IReadOnlyList<StudyChatTurn> History,
+        bool AllowArtifacts = true);
 
     public record StudyChatTurn(StudyMessageRole Role, string Content);
 

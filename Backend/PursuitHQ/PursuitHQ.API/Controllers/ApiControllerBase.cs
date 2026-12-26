@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PursuitHQ.API.DTOs;
+using PursuitHQ.API.Services;
 
 namespace PursuitHQ.API.Controllers
 {
@@ -23,5 +25,12 @@ namespace PursuitHQ.API.Controllers
         protected string CurrentUserId =>
             User.FindFirstValue(ClaimTypes.NameIdentifier)
             ?? throw new InvalidOperationException("Authorized request has no user id claim.");
+
+        /// <summary>
+        /// The response for a refused AI credit: same shape everywhere, see
+        /// <see cref="AiLimitErrorDto"/>.
+        /// </summary>
+        protected ObjectResult CreditDenied(AiReservation reservation) =>
+            StatusCode(AiLimitErrorDto.StatusFor(reservation), AiLimitErrorDto.From(reservation));
     }
 }

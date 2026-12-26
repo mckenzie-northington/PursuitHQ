@@ -11,6 +11,7 @@ import { zoneLabel, DEFAULT_ZONE } from "@/lib/timezones";
 import TwoFactorSection from "@/components/TwoFactorSection";
 import { EDUCATION_LEVELS } from "@/lib/education";
 import PhotoPicker from "@/components/PhotoPicker";
+import PlanCredits from "@/components/PlanCredits";
 
 const THEME_OPTIONS = [
   { value: "light", label: "Light", hint: "Always light" },
@@ -742,6 +743,8 @@ export default function SettingsPage() {
           </form>
         )}
       </section>
+
+      <PlanCredits card={card} />
 
       <TwoFactorSection card={card} label={label} field={field} />
 

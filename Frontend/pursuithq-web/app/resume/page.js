@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { resumes as resumesApi } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
+import UsageBadge from "@/components/UsageBadge";
 
 export default function ResumesPage() {
   const { user, loading } = useAuth();
@@ -130,6 +131,7 @@ export default function ResumesPage() {
             PDF or Word. AI reads it into sections you can edit — it takes up to a minute,
             and you should check what it got.
           </p>
+          <UsageBadge feature="ResumeAi" className="mt-3" />
         </button>
 
         <input

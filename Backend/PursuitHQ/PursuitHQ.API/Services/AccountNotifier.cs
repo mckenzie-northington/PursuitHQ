@@ -16,9 +16,19 @@ namespace PursuitHQ.API.Services
     /// </summary>
     public interface IAccountNotifier
     {
-        /// <summary>Welcomes a student who has just signed up. Never throws.</summary>
+        /// <summary>
+        /// Welcomes a student who has just signed up, with the link that
+        /// verifies their address. Never throws.
+        /// </summary>
         Task AccountCreatedAsync(
-            string email, string? firstName, CancellationToken ct = default);
+            string email, string? firstName, string verifyUrl, CancellationToken ct = default);
+
+        /// <summary>
+        /// A fresh verification link, when the one in the welcome email has
+        /// expired or gone missing. Never throws.
+        /// </summary>
+        Task VerifyEmailAsync(
+            string email, string? firstName, string verifyUrl, CancellationToken ct = default);
 
         /// <summary>
         /// Confirms that an account is gone.
@@ -51,18 +61,23 @@ namespace PursuitHQ.API.Services
         }
 
         public Task AccountCreatedAsync(
-            string email, string? firstName, CancellationToken ct = default)
+            string email, string? firstName, string verifyUrl, CancellationToken ct = default)
         {
             var name = Greeting(firstName);
             var app = _options.AppUrl.TrimEnd('/');
 
             var html =
                 $"<p>Hi {Encode(name)},</p>"
-                + "<p>Your PursuitHQ account is ready. Everything starts from the dashboard: "
-                + "add your courses, and assignments and deadlines follow from there.</p>"
-                + $"<p><a href=\"{Encode(app)}/dashboard\" "
+                + "<p>Your PursuitHQ account is ready. First, confirm this is your email address - "
+                + "the AI study tools switch on once you do:</p>"
+                + $"<p><a href=\"{Encode(verifyUrl)}\" "
                 + "style=\"display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;"
-                + "padding:10px 18px;border-radius:6px;font-weight:600\">Open PursuitHQ</a></p>"
+                + "padding:10px 18px;border-radius:6px;font-weight:600\">Verify my email</a></p>"
+                + "<p style=\"font-size:12px;color:#64748b\">The link works for three days. If the "
+                + $"button does not work, paste this into your browser:<br>{Encode(verifyUrl)}</p>"
+                + "<p>Everything else starts from the dashboard: add your courses, and "
+                + "assignments and deadlines follow from there.</p>"
+                + $"<p><a href=\"{Encode(app)}/dashboard\">Open PursuitHQ</a></p>"
                 + "<p style=\"color:#475569\">You can choose which emails you get, or turn them all "
                 + $"off, in <a href=\"{Encode(app)}/settings\">settings</a>.</p>"
                 + "<p style=\"color:#475569\">If you did not create this account, reply to this "
@@ -70,8 +85,11 @@ namespace PursuitHQ.API.Services
 
             var text =
                 $"Hi {name},\n\n"
-                + "Your PursuitHQ account is ready. Everything starts from the dashboard: add your "
-                + "courses, and assignments and deadlines follow from there.\n\n"
+                + "Your PursuitHQ account is ready. First, confirm this is your email address - the "
+                + "AI study tools switch on once you do. This link works for three days:\n\n"
+                + $"{verifyUrl}\n\n"
+                + "Everything else starts from the dashboard: add your courses, and assignments and "
+                + "deadlines follow from there.\n\n"
                 + $"{app}/dashboard\n\n"
                 + $"You can choose which emails you get, or turn them all off, at {app}/settings\n\n"
                 + "If you did not create this account, reply to this email and tell us - somebody "
@@ -82,6 +100,40 @@ namespace PursuitHQ.API.Services
                 name,
                 "Welcome to PursuitHQ",
                 "Welcome to PursuitHQ",
+                html,
+                text,
+                ct);
+        }
+
+        public Task VerifyEmailAsync(
+            string email, string? firstName, string verifyUrl, CancellationToken ct = default)
+        {
+            var name = Greeting(firstName);
+
+            var html =
+                $"<p>Hi {Encode(name)},</p>"
+                + "<p>Here is a new link to verify your PursuitHQ email address. It works for "
+                + "three days:</p>"
+                + $"<p><a href=\"{Encode(verifyUrl)}\" "
+                + "style=\"display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;"
+                + "padding:10px 18px;border-radius:6px;font-weight:600\">Verify my email</a></p>"
+                + "<p style=\"font-size:12px;color:#64748b\">If the button does not work, paste "
+                + $"this into your browser:<br>{Encode(verifyUrl)}</p>"
+                + "<p style=\"color:#475569\">If you did not ask for this, ignore it - nothing "
+                + "changes until the link is opened.</p>";
+
+            var text =
+                $"Hi {name},\n\n"
+                + "Here is a new link to verify your PursuitHQ email address. It works for three "
+                + "days:\n\n"
+                + $"{verifyUrl}\n\n"
+                + "If you did not ask for this, ignore it - nothing changes until the link is opened.";
+
+            return Send(
+                email,
+                name,
+                "Verify your PursuitHQ email",
+                "Verify your email",
                 html,
                 text,
                 ct);

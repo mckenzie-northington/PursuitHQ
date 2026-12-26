@@ -12,6 +12,7 @@ import {
 } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import AiNotice from "@/components/AiNotice";
+import UsageBadge from "@/components/UsageBadge";
 
 const MIN_QUESTIONS = 5;
 const MAX_QUESTIONS = 30;
@@ -120,7 +121,6 @@ export default function CourseTestsPage() {
       });
 
       setTests((current) => [test, ...current]);
-      setAi((a) => (a ? { ...a, remaining: a.remaining - 1 } : a));
       setSource("");
     } catch (err) {
       setError(err.message);
@@ -145,7 +145,9 @@ export default function CourseTestsPage() {
   }
 
   const noSources = sources.length === 0;
-  const blocked = (ai && !ai.configured) || (ai && ai.remaining <= 0);
+  // Only "AI is not set up" blocks the button. Running out of credits does
+  // not: the click reaches the API, and the upgrade window explains.
+  const blocked = ai && !ai.configured;
 
   const field =
     "mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500";
@@ -161,11 +163,7 @@ export default function CourseTestsPage() {
           <h1 className="font-serif text-3xl font-medium tracking-tight">Practice tests</h1>
           <p className="mt-1 text-sm text-slate-600">
             {course?.name}
-            {ai?.configured && (
-              <span className="text-slate-400">
-                {" "}· {ai.remaining} of {ai.limit} AI requests left today
-              </span>
-            )}
+
           </p>
         </div>
         <div className="flex gap-2">
@@ -293,13 +291,11 @@ export default function CourseTestsPage() {
 
             {blocked && (
               <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                {ai.configured
-                  ? `You have used all ${ai.limit} AI requests for today. The count resets at midnight.`
-                  : "AI is not set up on the server, so tests cannot be generated."}
+                AI is not set up on the server, so tests cannot be generated.
               </p>
             )}
 
-            <div className="mt-4 flex items-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center gap-3">
               <button
                 type="submit"
                 disabled={!source || generating || blocked || types.length === 0}
@@ -307,6 +303,7 @@ export default function CourseTestsPage() {
               >
                 {generating ? "Writing questions..." : "Generate test"}
               </button>
+              {!blocked && !generating && <UsageBadge feature="StudyTools" />}
               {generating && (
                 <span className="text-sm text-slate-500">
                   Reading the document — this takes up to a minute.

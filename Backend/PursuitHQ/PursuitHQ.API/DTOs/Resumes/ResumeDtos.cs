@@ -200,6 +200,13 @@ namespace PursuitHQ.API.DTOs.Resumes
         public List<string> Strengths { get; set; } = new();
 
         public DateTime ReviewedAt { get; set; }
+
+        /// <summary>
+        /// Set when the written review was skipped because no resume AI credit
+        /// was available. The format check above still ran; this tells the UI
+        /// why there is no written part, so it can offer the upgrade.
+        /// </summary>
+        public AiLimitErrorDto? CreditLimit { get; set; }
     }
 
     // ---------- matching against a job description ----------

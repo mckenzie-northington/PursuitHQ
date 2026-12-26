@@ -316,9 +316,10 @@ If a bill ever looks wrong, look there first.
 **Worth setting:** a $5/month budget alert in Google Cloud Billing. Normal use
 will not come near it; the risk is a bug retrying in a loop.
 
-**The app's own cap** is `Ai:RequestsPerUserPerDay` in `appsettings.json`,
-currently 30. It is a guard against runaway loops, not a budget control. Change
-the number and restart — no rebuild, it is config.
+**The app's own caps** are AI credits per feature (`Plans:Limits` in
+`appsettings.json`) and a free-tier monthly budget (`Plans:FreeMonthlyBudgetUsd`,
+$15) after which free AI pauses until the 1st. Change them and restart — no
+rebuild, it is config. `Freemium.md` has the details.
 
 ---
 

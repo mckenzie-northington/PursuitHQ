@@ -148,10 +148,13 @@ const PREVIEW_DUE = [
   { title: "Reading response", detail: "ENGL 1102 · due Fri", done: true },
 ];
 
+// transition-colors, not transition: plain `transition` also covers opacity
+// and transform, which GSAP animates on the hero buttons. The two fight, and
+// the buttons were left invisible.
 const primaryButton =
-  "rounded-md bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700";
+  "rounded-md bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700";
 const secondaryButton =
-  "rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-900 transition hover:bg-slate-50";
+  "rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50";
 
 export default function Landing() {
   const router = useRouter();
@@ -173,12 +176,22 @@ export default function Landing() {
     let frame;
     let cleanup = () => {};
 
+    // Set by the cleanup below. The imports are async, so the effect can be
+    // torn down before they arrive - React does exactly that in development,
+    // mounting every effect twice. Without this check the first run would
+    // still start its timeline afterwards, the second run's `from` tweens
+    // would capture that half-faded state as their end point, and the hero
+    // would freeze at partial opacity.
+    let cancelled = false;
+
     (async () => {
       const [{ default: Lenis }, { gsap }, { ScrollTrigger }] = await Promise.all([
         import("lenis"),
         import("gsap"),
         import("gsap/ScrollTrigger"),
       ]);
+
+      if (cancelled) return;
 
       gsap.registerPlugin(ScrollTrigger);
 
@@ -224,6 +237,7 @@ export default function Landing() {
     })();
 
     return () => {
+      cancelled = true;
       cleanup();
       if (frame) cancelAnimationFrame(frame);
       if (lenis) lenis.destroy();

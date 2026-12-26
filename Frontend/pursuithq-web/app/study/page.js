@@ -15,6 +15,7 @@ import Markdown from "@/components/Markdown";
 import TestPreview from "@/components/TestPreview";
 import { downloadText, safeFileName } from "@/lib/download";
 import AiNotice from "@/components/AiNotice";
+import UsageBadge from "@/components/UsageBadge";
 
 const SUGGESTIONS = [
   "Make me a study guide for the midterm",
@@ -154,7 +155,6 @@ export default function StudyPage() {
       const reply = await studyApi.ask(active.id, trimmed);
 
       setConversation((c) => ({ ...c, messages: [...c.messages, reply] }));
-      setAi((a) => (a ? { ...a, remaining: a.remaining - 1 } : a));
 
       // The server may have titled the session from this first question.
       setConversationList(await studyApi.conversations(courseId));
@@ -313,9 +313,7 @@ export default function StudyPage() {
           <h1 className="font-serif text-3xl font-medium tracking-tight">Study</h1>
           <p className="mt-1 text-sm text-slate-600">
             Ask about your own course material, and keep what is worth keeping.
-            {ai?.configured && (
-              <span className="text-slate-400"> · {ai.remaining} AI requests left today</span>
-            )}
+
           </p>
         </div>
 
@@ -456,8 +454,15 @@ export default function StudyPage() {
               </button>
             </div>
 
-            <div className="mt-2">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <AiNotice what="replies" when="after" compact />
+              {ai?.configured && (
+                <span className="flex flex-wrap gap-1.5">
+                  <UsageBadge feature="StudyChat" />
+                  {/* Guides and tests made in chat use a study-tool credit. */}
+                  <UsageBadge feature="StudyTools" />
+                </span>
+              )}
             </div>
           </form>
         </div>

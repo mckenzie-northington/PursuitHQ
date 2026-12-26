@@ -3,36 +3,27 @@ namespace PursuitHQ.API.Services
     /// <summary>
     /// The only place the app talks to an AI provider. Features depend on this,
     /// never on Gemini directly, so the provider can be swapped in one place.
+    ///
+    /// Every call is metered: the implementation refuses to run unless the
+    /// request holds a credit reserved through IEntitlementService (see
+    /// AiCallGate). A new feature cannot reach the model without going through
+    /// the limits.
     /// </summary>
     public interface IAiService
     {
         bool IsConfigured { get; }
 
         /// <summary>
-        /// Plain completion, no external tools.
-        ///
-        /// One flat string, so the instructions and anything a student supplied
-        /// share the same position. Only safe for prompts built entirely from
-        /// literals in this source. Anything carrying student content should use
-        /// the <see cref="AiPrompt"/> overload instead.
-        /// </summary>
-        Task<string> CompleteAsync(string prompt, string? model = null, CancellationToken ct = default);
-
-        /// <summary>
         /// Completion with the instructions and the student's content kept
         /// apart: the instructions go in the provider's system position, the
         /// material goes in the content position, and the two cannot be
         /// confused for one another by wording alone.
+        ///
+        /// Throws <see cref="AiIncompleteException"/> when the model stopped
+        /// at the output cap, because a cut-off answer is not a usable one and
+        /// the student must not be charged for it.
         /// </summary>
-        Task<string> CompleteAsync(AiPrompt prompt, string? model = null, CancellationToken ct = default);
-
-        /// <summary>
-        /// Completion grounded in Google Search. Returns the text plus the
-        /// citations the model actually used - those carry real URLs from real
-        /// search results, unlike any link the model writes into its prose.
-        /// </summary>
-        Task<GroundedResult> CompleteWithSearchAsync(
-            string prompt, string? model = null, CancellationToken ct = default);
+        Task<string> CompleteAsync(AiPrompt prompt, AiCallSettings settings, CancellationToken ct = default);
     }
 
     /// <summary>
@@ -65,7 +56,18 @@ namespace PursuitHQ.API.Services
         public string Input { get; init; } = string.Empty;
     }
 
-    public record Citation(string Url, string Title);
-
-    public record GroundedResult(string Text, IReadOnlyList<Citation> Citations);
+    /// <summary>
+    /// The model hit its output cap and stopped part-way. A subclass of
+    /// HttpRequestException so every existing "the AI failed" path already
+    /// handles it - and refunds the credit.
+    /// </summary>
+    public class AiIncompleteException : HttpRequestException
+    {
+        public AiIncompleteException()
+            : base("The AI's answer was too long and got cut off, so it was not used and "
+                + "no credit was taken. Try asking for less at once - fewer cards or "
+                + "questions, or a shorter document.")
+        {
+        }
+    }
 }

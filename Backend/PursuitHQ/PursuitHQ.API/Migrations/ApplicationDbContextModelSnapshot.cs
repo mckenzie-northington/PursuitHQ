@@ -178,6 +178,73 @@ namespace PursuitHQ.API.Migrations
                     b.ToTable("AccountEvents");
                 });
 
+            modelBuilder.Entity("PursuitHQ.API.Models.AiSpend", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<long>("Calls")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsFreeTier")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("MicroUsd")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("PeriodKey")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PeriodKey", "IsFreeTier")
+                        .IsUnique();
+
+                    b.ToTable("AiSpends");
+                });
+
+            modelBuilder.Entity("PursuitHQ.API.Models.AiUsageCounter", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Feature")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PeriodKey")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Used")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Feature", "PeriodKey")
+                        .IsUnique();
+
+                    b.ToTable("AiUsageCounters");
+                });
+
             modelBuilder.Entity("PursuitHQ.API.Models.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -257,6 +324,12 @@ namespace PursuitHQ.API.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<DateTime?>("PlanExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PlanTier")
+                        .HasColumnType("integer");
+
                     b.Property<string>("SavedColors")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -267,6 +340,17 @@ namespace PursuitHQ.API.Migrations
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
+
+                    b.Property<string>("StripeCustomerId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("StripeSubscriptionId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("SubscriptionStatus")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime?>("TermsAcceptedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1118,6 +1202,9 @@ namespace PursuitHQ.API.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("GradedSubmissionCount")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("IsAiGenerated")
                         .HasColumnType("boolean");
 
@@ -1734,6 +1821,17 @@ namespace PursuitHQ.API.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("PursuitHQ.API.Models.AiUsageCounter", b =>
+                {
+                    b.HasOne("PursuitHQ.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("PursuitHQ.API.Models.Assignment", b =>

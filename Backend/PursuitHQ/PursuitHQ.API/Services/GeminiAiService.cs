@@ -15,21 +15,42 @@ namespace PursuitHQ.API.Services
         private readonly HttpClient _http;
         private readonly AiOptions _options;
         private readonly ILogger<GeminiAiService> _logger;
+        private readonly AiCallGate _gate;
 
         public GeminiAiService(
-            HttpClient http, IOptions<AiOptions> options, ILogger<GeminiAiService> logger)
+            HttpClient http, IOptions<AiOptions> options, ILogger<GeminiAiService> logger,
+            AiCallGate gate)
         {
             _http = http;
             _options = options.Value;
             _logger = logger;
+            _gate = gate;
         }
 
         public bool IsConfigured => _options.IsConfigured;
 
         public async Task<string> CompleteAsync(
-            string prompt, string? model = null, CancellationToken ct = default)
+            AiPrompt prompt, AiCallSettings settings, CancellationToken ct = default)
         {
-            using var json = await SendAsync(prompt, model, useSearch: false, ct);
+            // Before anything is sent: no reserved credit, no call. See AiCallGate.
+            _gate.EnsureOpen();
+
+            using var json = await SendAsync(prompt.Input, settings, ct, systemInstruction: prompt.System);
+
+            _gate.Record(ReadUsage(json, settings.Model));
+
+            // "incomplete" means the model stopped at max_output_tokens, which
+            // counts thinking too. The text may be cut off mid-sentence or be
+            // empty altogether, so it is never used - the caller refunds.
+            if (IsIncomplete(json))
+            {
+                _logger.LogWarning(
+                    "Gemini stopped at the output cap ({Cap} tokens, model {Model}); the answer was discarded.",
+                    settings.MaxOutputTokens, settings.Model);
+
+                throw new AiIncompleteException();
+            }
+
             var text = ExtractText(json);
 
             if (string.IsNullOrWhiteSpace(text))
@@ -47,32 +68,34 @@ namespace PursuitHQ.API.Services
             return text;
         }
 
-        public async Task<string> CompleteAsync(
-            AiPrompt prompt, string? model = null, CancellationToken ct = default)
+        /// <summary>
+        /// The interaction's status. "incomplete" is what Gemini reports when
+        /// the output cap was reached before the answer finished.
+        /// </summary>
+        private static bool IsIncomplete(JsonDocument doc) =>
+            doc.RootElement.TryGetProperty("status", out var status)
+            && status.ValueKind == JsonValueKind.String
+            && string.Equals(status.GetString(), "incomplete", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Token counts from interaction.usage. Output does not include
+        /// thinking; both are billed at the output price.
+        /// </summary>
+        private static AiCallUsage ReadUsage(JsonDocument doc, string model)
         {
-            using var json = await SendAsync(
-                prompt.Input, model, useSearch: false, ct,
-                systemInstruction: prompt.System);
+            long Read(JsonElement usage, string name) =>
+                usage.TryGetProperty(name, out var v) && v.TryGetInt64(out var n) ? n : 0;
 
-            var text = ExtractText(json);
-
-            if (string.IsNullOrWhiteSpace(text))
+            if (!doc.RootElement.TryGetProperty("usage", out var u) || u.ValueKind != JsonValueKind.Object)
             {
-                var raw = json.RootElement.GetRawText();
-
-                _logger.LogWarning(
-                    "Gemini returned a success with no readable text. Raw response: {Raw}",
-                    raw.Length > 2000 ? raw[..2000] : raw);
+                return new AiCallUsage(model, 0, 0, 0);
             }
 
-            return text;
-        }
-
-        public async Task<GroundedResult> CompleteWithSearchAsync(
-            string prompt, string? model = null, CancellationToken ct = default)
-        {
-            using var json = await SendAsync(prompt, model, useSearch: true, ct);
-            return new GroundedResult(ExtractText(json), ExtractCitations(json));
+            return new AiCallUsage(
+                model,
+                Read(u, "total_input_tokens"),
+                Read(u, "total_output_tokens"),
+                Read(u, "total_thought_tokens"));
         }
 
         /// <summary>
@@ -97,7 +120,7 @@ namespace PursuitHQ.API.Services
             status is 500 or 502 or 503 or 504;
 
         private async Task<JsonDocument> SendAsync(
-            string prompt, string? model, bool useSearch, CancellationToken ct,
+            string prompt, AiCallSettings settings, CancellationToken ct,
             string? systemInstruction = null)
         {
             if (!IsConfigured)
@@ -108,7 +131,19 @@ namespace PursuitHQ.API.Services
 
             var payload = new Dictionary<string, object?>
             {
-                ["model"] = model ?? _options.SearchModel
+                ["model"] = settings.Model,
+
+                // The output cap and the thinking level, set on every call.
+                // Without a cap one request can produce up to the model's
+                // maximum (65,536 tokens) and bill for all of it. Thinking
+                // counts toward the cap, so it is pinned explicitly rather
+                // than left to a default that could use the whole budget
+                // thinking and return nothing.
+                ["generation_config"] = new Dictionary<string, object>
+                {
+                    ["max_output_tokens"] = settings.MaxOutputTokens,
+                    ["thinking_level"] = settings.ThinkingLevel
+                }
             };
 
             // The separation that makes prompt injection survivable.
@@ -126,11 +161,6 @@ namespace PursuitHQ.API.Services
             }
 
             payload["input"] = prompt;
-
-            if (useSearch)
-            {
-                payload["tools"] = new[] { new { type = "google_search" } };
-            }
 
             var serialized = JsonSerializer.Serialize(payload);
 
@@ -317,48 +347,6 @@ namespace PursuitHQ.API.Services
                 case JsonValueKind.Array:
                     foreach (var item in el.EnumerateArray()) CollectText(item, sb);
                     break;
-            }
-        }
-
-        /// <summary>
-        /// Collects url_citation annotations. These are the URLs the model
-        /// actually retrieved, which is why they are trustworthy in a way that
-        /// links written into the prose are not.
-        /// </summary>
-        private static List<Citation> ExtractCitations(JsonDocument doc)
-        {
-            var citations = new List<Citation>();
-            Walk(doc.RootElement);
-            return citations;
-
-            void Walk(JsonElement el)
-            {
-                switch (el.ValueKind)
-                {
-                    case JsonValueKind.Object:
-                        if (el.TryGetProperty("url", out var url) &&
-                            url.ValueKind == JsonValueKind.String)
-                        {
-                            var link = url.GetString();
-                            if (!string.IsNullOrWhiteSpace(link) &&
-                                link.StartsWith("http", StringComparison.OrdinalIgnoreCase) &&
-                                !citations.Any(c => c.Url == link))
-                            {
-                                var title = el.TryGetProperty("title", out var t)
-                                    ? t.GetString() ?? link
-                                    : link;
-
-                                citations.Add(new Citation(link, title));
-                            }
-                        }
-
-                        foreach (var prop in el.EnumerateObject()) Walk(prop.Value);
-                        break;
-
-                    case JsonValueKind.Array:
-                        foreach (var item in el.EnumerateArray()) Walk(item);
-                        break;
-                }
             }
         }
     }

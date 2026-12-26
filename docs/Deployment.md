@@ -72,7 +72,7 @@ The reads still cost compute even though they no longer write, so watch the Neon
 2. **An API key in a project without billing silently reverts to free-tier terms.** No error, no log line, no failed request — just different terms on somebody else's coursework. If you rotate the key or move projects, confirm billing is enabled on the *same* project.
 3. Paid-tier quotas are per-project and change. Check Google AI Studio, not this document.
 
-Cost control, in order: the per-user daily cap (`Ai:RequestsPerUserPerDay`, already built as `AiUsageLimiter`), truncating documents before sending, caching generated output, cheaper models for flashcards and quizzes, and a hard billing cap with the provider.
+Cost control, in order: per-feature AI credits (`EntitlementService`, `Plans` in `appsettings.json`), the free-tier monthly budget that pauses free AI when spent, an output-token cap on every call, truncating documents before sending, caching generated output, cheaper models for flashcards and quizzes, and a hard billing cap with the provider.
 
 **Upgrade path:** Azure for Students gives $100/year in credit, renewable while enrolled, no credit card. Because everything goes through `IAiService`, switching providers is a configuration change.
 
@@ -112,7 +112,7 @@ Set these on the host. Never commit them.
 | `Jwt__ExpiryMinutes` | `60`. Lowered from 480 because the token still lives in `localStorage` |
 | `Cors__AllowedOrigins` | Comma-separated: `https://yourdomain.com,https://www.yourdomain.com`. Indexed keys (`__0`, `__1`) also work |
 | `Ai__ApiKey` | Gemini key |
-| `Ai__RequestsPerUserPerDay` | e.g. `20` |
+| `Plans__...` | Optional. AI credit limits, per-call models and caps, and the free-tier monthly budget (`Plans__FreeMonthlyBudgetUsd`, default `15`). Defaults are in `appsettings.json`; see `Freemium.md` |
 | `Email__ApiKey` | Resend key |
 | `Email__FromAddress` | `noreply@send.yourdomain.com` — the Resend **subdomain**, see §10 |
 | `Email__AppUrl` | Public frontend URL — used for links inside emails |

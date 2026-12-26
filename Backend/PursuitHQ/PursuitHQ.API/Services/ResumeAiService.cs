@@ -16,14 +16,14 @@ namespace PursuitHQ.API.Services
         };
 
         private readonly IAiService _ai;
-        private readonly AiOptions _options;
+        private readonly PlanOptions _plans;
         private readonly ILogger<ResumeAiService> _logger;
 
         public ResumeAiService(
-            IAiService ai, IOptions<AiOptions> options, ILogger<ResumeAiService> logger)
+            IAiService ai, IOptions<PlanOptions> plans, ILogger<ResumeAiService> logger)
         {
             _ai = ai;
-            _options = options.Value;
+            _plans = plans.Value;
             _logger = logger;
         }
 
@@ -61,7 +61,7 @@ namespace PursuitHQ.API.Services
                 ? resumeText[..MaxResumeCharacters]
                 : resumeText;
 
-            var raw = await CallAsync(BuildParsePrompt(text), _options.ResumeModel, ct);
+            var raw = await CallAsync(BuildParsePrompt(text), AiCall.ResumeParse, ct);
             var json = ExtractJsonObject(raw);
 
             if (json is null)
@@ -159,7 +159,7 @@ namespace PursuitHQ.API.Services
                 ? jobDescription[..MaxJobDescriptionCharacters]
                 : jobDescription;
 
-            var raw = await CallAsync(BuildMatchPrompt(resume, posting), _options.ResumeModel, ct);
+            var raw = await CallAsync(BuildMatchPrompt(resume, posting), AiCall.JobMatch, ct);
             var json = ExtractJsonObject(raw);
 
             if (json is null)
@@ -316,7 +316,7 @@ namespace PursuitHQ.API.Services
         public async Task<ResumeReviewDto> ReviewAsync(
             ResumeContentDto resume, CancellationToken ct = default)
         {
-            var raw = await CallAsync(BuildReviewPrompt(resume), _options.ResumeModel, ct);
+            var raw = await CallAsync(BuildReviewPrompt(resume), AiCall.ResumeReview, ct);
             var json = ExtractJsonObject(raw);
 
             if (json is null)
@@ -406,12 +406,12 @@ namespace PursuitHQ.API.Services
 
         // ---------- plumbing ----------
 
-        private async Task<string> CallAsync(AiPrompt prompt, string model, CancellationToken ct)
+        private async Task<string> CallAsync(AiPrompt prompt, AiCall call, CancellationToken ct)
         {
             string raw;
             try
             {
-                raw = await _ai.CompleteAsync(prompt, model, ct);
+                raw = await _ai.CompleteAsync(prompt, _plans.CallFor(call), ct);
             }
             catch (TaskCanceledException) when (!ct.IsCancellationRequested)
             {

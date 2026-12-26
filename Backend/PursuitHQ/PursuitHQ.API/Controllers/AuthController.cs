@@ -148,7 +148,11 @@ namespace PursuitHQ.API.Controllers
             // After the account is fully set up, and deliberately not awaited on
             // the critical path in any meaningful sense - the notifier queues and
             // returns. Registration must not fail because email is having a bad day.
-            await _accountNotifier.AccountCreatedAsync(user.Email!, user.FirstName);
+            // The welcome email carries the verification link, so signing up
+            // sends one email rather than two - each counts against the email
+            // provider's daily allowance.
+            await _accountNotifier.AccountCreatedAsync(
+                user.Email!, user.FirstName, await VerificationUrlAsync(user));
 
             return Ok(BuildAuthResponse(user));
         }
@@ -388,9 +392,84 @@ namespace PursuitHQ.API.Controllers
             await _userManager.SetLockoutEndDateAsync(user, null);
             await _userManager.ResetAccessFailedCountAsync(user);
 
+            // Following a reset link proves the person can read that inbox,
+            // which is exactly what verification asks.
+            if (!user.EmailConfirmed)
+            {
+                user.EmailConfirmed = true;
+                await _userManager.UpdateAsync(user);
+            }
+
             _logger.LogInformation("Password reset completed for {Email}", dto.Email);
 
             return NoContent();
+        }
+
+        // ---------- email verification ----------
+
+        /// <summary>
+        /// Confirms an email address from the link in the welcome or
+        /// verification email.
+        ///
+        /// Anonymous, because the link may be opened on a phone that is not
+        /// signed in. An unknown user and a bad token get the same answer, so
+        /// this cannot be used to test which user ids exist. Confirming an
+        /// address that is already confirmed simply succeeds again.
+        /// </summary>
+        [HttpPost("confirm-email")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth")]
+        public async Task<IActionResult> ConfirmEmail(ConfirmEmailDto dto)
+        {
+            var invalid = new ApiErrorDto(
+                "InvalidVerificationLink",
+                "That verification link is not valid any more. Links last three days - sign in "
+                + "and send a new one from Settings.");
+
+            var user = await _userManager.FindByIdAsync(dto.UserId);
+            if (user is null) return BadRequest(invalid);
+
+            if (user.EmailConfirmed) return NoContent();
+
+            var result = await _userManager.ConfirmEmailAsync(user, dto.Token);
+            if (!result.Succeeded) return BadRequest(invalid);
+
+            return NoContent();
+        }
+
+        /// <summary>
+        /// Sends a fresh verification email to the signed-in student's own
+        /// address. Takes no address from the request, so it cannot be pointed
+        /// at anybody else's inbox. Rate limited to a few an hour.
+        /// </summary>
+        [HttpPost("resend-verification")]
+        [Authorize]
+        [EnableRateLimiting("verify-email")]
+        public async Task<IActionResult> ResendVerification()
+        {
+            var user = await GetCurrentUserAsync();
+            if (user is null) return Unauthorized();
+
+            if (user.EmailConfirmed) return NoContent();
+
+            await _accountNotifier.VerifyEmailAsync(
+                user.Email!, user.FirstName, await VerificationUrlAsync(user));
+
+            return NoContent();
+        }
+
+        /// <summary>
+        /// The link in a verification email. Carries the user id and the token,
+        /// never the email address, so the address does not end up in browser
+        /// history or server logs.
+        /// </summary>
+        private async Task<string> VerificationUrlAsync(ApplicationUser user)
+        {
+            var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+
+            return $"{_emailOptions.AppUrl.TrimEnd('/')}/verify-email"
+                   + $"?userId={Uri.EscapeDataString(user.Id)}"
+                   + $"&token={Uri.EscapeDataString(token)}";
         }
 
         /// <summary>Where the website lives, for building links back into it.</summary>
@@ -934,6 +1013,7 @@ namespace PursuitHQ.API.Controllers
             IsDiscoverable = user.IsDiscoverable,
             HasPhoto = !string.IsNullOrEmpty(user.PhotoPath),
             HasSeenTour = user.HasSeenTour,
+            EmailVerified = user.EmailConfirmed,
             CreatedAt = user.CreatedAt
         };
     }

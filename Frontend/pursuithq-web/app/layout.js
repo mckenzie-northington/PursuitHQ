@@ -3,6 +3,8 @@ import { AuthProvider } from "@/components/AuthProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import NavBar from "@/components/NavBar";
 import TourGuide from "@/components/TourGuide";
+import UpgradeModal from "@/components/UpgradeModal";
+import VerifyEmailBanner from "@/components/VerifyEmailBanner";
 import "./globals.css";
 
 /**
@@ -84,6 +86,7 @@ export default function RootLayout({ children }) {
         <ThemeProvider>
           <AuthProvider>
             <NavBar />
+            <VerifyEmailBanner />
             <main>{children}</main>
 
             {/* Inside AuthProvider, and outside <main>, so it survives moving
@@ -91,6 +94,10 @@ export default function RootLayout({ children }) {
                 navigates, and a card that unmounted on every route change
                 could not. */}
             <TourGuide />
+
+            {/* One for the whole app: lib/api.js announces every refused AI
+                credit, so pages with AI buttons need nothing of their own. */}
+            <UpgradeModal />
           </AuthProvider>
         </ThemeProvider>
       </body>

@@ -359,7 +359,7 @@ Fixed monthly costs that start when you charge money: see §9.
 
 | Phase | Package | Env vars (Render) |
 |---|---|---|
-| 1 | `Testcontainers.PostgreSql` in the **test project only** (needs Docker Desktop; Q7) | none new. Limits live in `appsettings.json` → `Plans`; overridable as `Plans__...` |
+| 1 | none. The Postgres race test runs only when `PURSUITHQ_TEST_POSTGRES` points at a disposable **local** database; otherwise SQLite covers it | none new. Limits live in `appsettings.json` → `Plans`; overridable as `Plans__...` (e.g. `Plans__FreeMonthlyBudgetUsd`, `Plans__Limits__StudyChat__ProLimit`, `Plans__Calls__StudyChat__Model`). **Remove from Render:** `Ai__RequestsPerUserPerDay`, `Ai__SearchModel`, `Ai__StudyToolModel`, `Ai__ResumeModel` — no longer read |
 | 2 | none | none |
 | 3 | none | none |
 | 4 | `Stripe.net` | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_MONTHLY_PRICE_ID`, `STRIPE_SEMESTER_PRICE_ID`, `Billing__Enabled` (default false), `Billing__AllowLiveKeys` (default false) |

@@ -23,7 +23,7 @@ namespace PursuitHQ.API.Controllers
         private readonly IFileStorageService _storage;
         private readonly ITextExtractionService _textExtraction;
         private readonly IStudyToolAiService _studyTools;
-        private readonly IAiUsageLimiter _limiter;
+        private readonly IEntitlementService _entitlements;
         private readonly ILogger<FlashcardDecksController> _logger;
 
         public FlashcardDecksController(
@@ -31,26 +31,28 @@ namespace PursuitHQ.API.Controllers
             IFileStorageService storage,
             ITextExtractionService textExtraction,
             IStudyToolAiService studyTools,
-            IAiUsageLimiter limiter,
+            IEntitlementService entitlements,
             ILogger<FlashcardDecksController> logger)
         {
             _db = db;
             _storage = storage;
             _textExtraction = textExtraction;
             _studyTools = studyTools;
-            _limiter = limiter;
+            _entitlements = entitlements;
             _logger = logger;
         }
 
         /// <summary>
-        /// Whether AI generation is available, and how much of today's
-        /// allowance is left. The UI asks this so it can explain a disabled
-        /// button instead of failing after the student clicks it.
+        /// Whether AI generation is available, and how many study-tool
+        /// credits are left. The UI asks this so it can explain a disabled
+        /// button instead of failing after the student clicks it. Every
+        /// feature's credits are at GET /api/usage.
         /// </summary>
         [HttpGet("ai-status")]
-        public ActionResult<object> GetAiStatus()
+        public async Task<ActionResult<object>> GetAiStatus(CancellationToken ct)
         {
-            var usage = _limiter.Peek(CurrentUserId);
+            var summary = await _entitlements.GetUsageAsync(CurrentUserId, ct);
+            var usage = summary.Features.First(f => f.Feature == AiFeature.StudyTools);
 
             return Ok(new
             {
@@ -129,14 +131,6 @@ namespace PursuitHQ.API.Controllers
                     "Pick exactly one source: either an uploaded file or a note."));
             }
 
-            var usage = _limiter.Peek(CurrentUserId);
-            if (usage.Exceeded)
-            {
-                return StatusCode(429, new ApiErrorDto(
-                    "DailyLimitReached",
-                    $"You have used all {usage.Limit} AI requests for today. The count resets at midnight."));
-            }
-
             var owns = await _db.Courses
                 .AnyAsync(c => c.Id == dto.CourseId && c.UserId == CurrentUserId, ct);
 
@@ -151,57 +145,73 @@ namespace PursuitHQ.API.Controllers
 
             var count = Math.Clamp(dto.Count, MinCards, MaxCards);
 
-            // Counted before the call, not after: the request is what spends
-            // the upstream quota, whether or not the answer turns out usable.
-            _limiter.Consume(CurrentUserId);
+            // Reserved only now, after everything that can be checked without
+            // the AI has passed, so a bad request never costs a credit. Taken
+            // atomically before the call; given back in the finally below
+            // unless the deck was actually saved.
+            var credit = await _entitlements.ReserveAsync(CurrentUserId, AiFeature.StudyTools, ct);
+            if (!credit.Granted) return CreditDenied(credit);
 
-            List<GeneratedFlashcard> generated;
             try
             {
-                generated = await _studyTools.GenerateFlashcardsAsync(
-                    source.Text!, source.Name!, count, ct);
+                List<GeneratedFlashcard> generated;
+                try
+                {
+                    generated = await _studyTools.GenerateFlashcardsAsync(
+                        source.Text!, source.Name!, count, ct);
+                }
+                catch (StudyToolException ex)
+                {
+                    return StatusCode(502, new ApiErrorDto("GenerationFailed", ex.Message));
+                }
+                catch (HttpRequestException ex)
+                {
+                    _logger.LogWarning(ex, "AI provider call failed");
+
+                    // GeminiAiService passes the provider's own explanation through,
+                    // which is far more useful than "something went wrong".
+                    return StatusCode(502, new ApiErrorDto("AiUnavailable", ex.Message));
+                }
+
+                var deck = new FlashcardDeck
+                {
+                    UserId = CurrentUserId,
+                    CourseId = dto.CourseId,
+                    SourceMaterialId = dto.SourceMaterialId,
+                    SourceNoteId = dto.SourceNoteId,
+                    Title = string.IsNullOrWhiteSpace(dto.Title) ? source.Name! : dto.Title.Trim(),
+                    IsAiGenerated = true,
+                    CreatedAt = DateTime.UtcNow,
+                    Flashcards = generated
+                        .Select((card, index) => new Flashcard
+                        {
+                            Front = card.Front,
+                            Back = card.Back,
+                            Order = index
+                        })
+                        .ToList()
+                };
+
+                _db.FlashcardDecks.Add(deck);
+                await _db.SaveChangesAsync(ct);
+
+                // Saved: the student has what they paid for.
+                await _entitlements.CompleteAsync(credit);
+
+                await _db.Entry(deck).Reference(d => d.Course).LoadAsync(ct);
+
+                var result = ToDto(deck);
+                result.SourceName = source.Name;
+
+                return CreatedAtAction(nameof(GetDeck), new { id = deck.Id }, result);
             }
-            catch (StudyToolException ex)
+            finally
             {
-                return StatusCode(502, new ApiErrorDto("GenerationFailed", ex.Message));
+                // No-op once completed. Otherwise - an AI failure, an unusable
+                // answer, a database error, a cancelled request - the credit
+                // goes back.
+                await _entitlements.RefundAsync(credit);
             }
-            catch (HttpRequestException ex)
-            {
-                _logger.LogWarning(ex, "AI provider call failed");
-
-                // GeminiAiService passes the provider's own explanation through,
-                // which is far more useful than "something went wrong".
-                return StatusCode(502, new ApiErrorDto("AiUnavailable", ex.Message));
-            }
-
-            var deck = new FlashcardDeck
-            {
-                UserId = CurrentUserId,
-                CourseId = dto.CourseId,
-                SourceMaterialId = dto.SourceMaterialId,
-                SourceNoteId = dto.SourceNoteId,
-                Title = string.IsNullOrWhiteSpace(dto.Title) ? source.Name! : dto.Title.Trim(),
-                IsAiGenerated = true,
-                CreatedAt = DateTime.UtcNow,
-                Flashcards = generated
-                    .Select((card, index) => new Flashcard
-                    {
-                        Front = card.Front,
-                        Back = card.Back,
-                        Order = index
-                    })
-                    .ToList()
-            };
-
-            _db.FlashcardDecks.Add(deck);
-            await _db.SaveChangesAsync(ct);
-
-            await _db.Entry(deck).Reference(d => d.Course).LoadAsync(ct);
-
-            var result = ToDto(deck);
-            result.SourceName = source.Name;
-
-            return CreatedAtAction(nameof(GetDeck), new { id = deck.Id }, result);
         }
 
         [HttpPut("{id:int}")]

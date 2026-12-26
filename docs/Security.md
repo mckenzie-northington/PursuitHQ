@@ -150,7 +150,7 @@ Uploads are the highest-risk surface in the app.
 | Swagger | Development-only |
 | Input validation | Data annotations on DTOs; invalid input returns 400 with field-level detail |
 | SQL injection | Prevented by EF Core parameterisation; no string-concatenated SQL |
-| AI rate limiting | **Built** — per-user daily cap via `AiUsageLimiter` (`Ai:RequestsPerUserPerDay`) |
+| AI rate limiting | **Built** — per-feature credits via `EntitlementService` (atomic, refunded on failure), a free-tier monthly spend cap, verified email required, plus the `ai` request rate limit |
 | Email lookup limiting | **Built** — 20 per hour per user |
 | General rate limiting | **Built** — 300 requests/minute, counted per signed-in user and per IP for anonymous requests |
 | Auth rate limiting | **Built** — 20 attempts per 15 minutes per IP on login, registration, forgot-password and reset-password (`"auth"` policy) |

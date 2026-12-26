@@ -20,7 +20,7 @@ namespace PursuitHQ.API.Controllers
         private readonly IFileStorageService _storage;
         private readonly ITextExtractionService _textExtraction;
         private readonly IStudyChatService _chat;
-        private readonly IAiUsageLimiter _limiter;
+        private readonly IEntitlementService _entitlements;
         private readonly ILogger<StudyController> _logger;
 
         public StudyController(
@@ -28,14 +28,14 @@ namespace PursuitHQ.API.Controllers
             IFileStorageService storage,
             ITextExtractionService textExtraction,
             IStudyChatService chat,
-            IAiUsageLimiter limiter,
+            IEntitlementService entitlements,
             ILogger<StudyController> logger)
         {
             _db = db;
             _storage = storage;
             _textExtraction = textExtraction;
             _chat = chat;
-            _limiter = limiter;
+            _entitlements = entitlements;
             _logger = logger;
         }
 
@@ -201,14 +201,6 @@ namespace PursuitHQ.API.Controllers
             var conversation = await LoadAsync(id);
             if (conversation is null) return NotFound(ConversationNotFound());
 
-            var usage = _limiter.Peek(CurrentUserId);
-            if (usage.Exceeded)
-            {
-                return StatusCode(429, new ApiErrorDto(
-                    "DailyLimitReached",
-                    $"You have used all {usage.Limit} AI requests for today. The count resets at midnight."));
-            }
-
             var question = dto.Question.Trim();
 
             var history = conversation.Messages
@@ -219,62 +211,103 @@ namespace PursuitHQ.API.Controllers
 
             var sourceText = await BuildSourceTextAsync(conversation, ct);
 
-            _limiter.Consume(CurrentUserId);
+            var credit = await _entitlements.ReserveAsync(CurrentUserId, AiFeature.StudyChat, ct);
+            if (!credit.Granted) return CreditDenied(credit);
 
-            StudyChatReply reply;
+            // A study guide or practice test made in chat costs a study-tool
+            // credit on top of the message, because it is the same work the
+            // study tools do. Only offered when one is left, so the model is
+            // never asked for something the student cannot have.
+            var allowArtifacts = await _entitlements.HasCreditAsync(
+                CurrentUserId, AiFeature.StudyTools, ct);
+
+            AiReservation? artifactCredit = null;
+
             try
             {
-                reply = await _chat.AskAsync(
-                    new StudyChatRequest(question, conversation.Course?.Name ?? "this course",
-                        sourceText, history),
-                    ct);
+                StudyChatReply reply;
+                try
+                {
+                    reply = await _chat.AskAsync(
+                        new StudyChatRequest(question, conversation.Course?.Name ?? "this course",
+                            sourceText, history, allowArtifacts),
+                        ct);
+                }
+                catch (StudyToolException ex)
+                {
+                    return StatusCode(502, new ApiErrorDto("GenerationFailed", ex.Message));
+                }
+                catch (HttpRequestException ex)
+                {
+                    _logger.LogWarning(ex, "Study chat call failed");
+                    return StatusCode(502, new ApiErrorDto("AiUnavailable", ex.Message));
+                }
+
+                if (reply.Artifact is not null)
+                {
+                    artifactCredit = await _entitlements.ReserveAsync(
+                        CurrentUserId, AiFeature.StudyTools, ct);
+
+                    if (!artifactCredit.Granted)
+                    {
+                        // The last study-tool credit went to another request in
+                        // the meantime. Keep the answer, drop what cannot be paid
+                        // for, and say so.
+                        reply = reply with
+                        {
+                            Artifact = null,
+                            Text = reply.Text + "\n\n_This would have been saved as a study guide or "
+                                   + "practice test, but you have no study tool credits left._"
+                        };
+                    }
+                }
+
+                var now = DateTime.UtcNow;
+
+                var userMessage = new StudyMessage
+                {
+                    ConversationId = conversation.Id,
+                    Role = StudyMessageRole.User,
+                    Content = question,
+                    CreatedAt = now
+                };
+
+                var assistantMessage = new StudyMessage
+                {
+                    ConversationId = conversation.Id,
+                    Role = StudyMessageRole.Assistant,
+                    Content = reply.Text,
+                    ArtifactKind = reply.Artifact?.Kind ?? StudyArtifactKind.None,
+                    ArtifactTitle = reply.Artifact?.Title,
+                    ArtifactContent = reply.Artifact?.Content,
+                    // A tick later, so ordering by CreatedAt always puts the answer
+                    // after the question even when both are written in the same
+                    // millisecond.
+                    CreatedAt = now.AddMilliseconds(1)
+                };
+
+                _db.StudyMessages.AddRange(userMessage, assistantMessage);
+
+                // The first question makes a better title than "Study session".
+                if (conversation.Messages.Count == 0 && conversation.Title == "Study session")
+                {
+                    conversation.Title = question.Length <= 60 ? question : question[..57] + "...";
+                }
+
+                conversation.UpdatedAt = DateTime.UtcNow;
+                await _db.SaveChangesAsync(ct);
+
+                if (artifactCredit is not null) await _entitlements.CompleteAsync(artifactCredit);
+                await _entitlements.CompleteAsync(credit);
+
+                return Ok(ToDto(assistantMessage));
             }
-            catch (StudyToolException ex)
+            finally
             {
-                return StatusCode(502, new ApiErrorDto("GenerationFailed", ex.Message));
+                // No-ops once completed. Otherwise both credits go back.
+                if (artifactCredit is not null) await _entitlements.RefundAsync(artifactCredit);
+                await _entitlements.RefundAsync(credit);
             }
-            catch (HttpRequestException ex)
-            {
-                _logger.LogWarning(ex, "Study chat call failed");
-                return StatusCode(502, new ApiErrorDto("AiUnavailable", ex.Message));
-            }
-
-            var now = DateTime.UtcNow;
-
-            var userMessage = new StudyMessage
-            {
-                ConversationId = conversation.Id,
-                Role = StudyMessageRole.User,
-                Content = question,
-                CreatedAt = now
-            };
-
-            var assistantMessage = new StudyMessage
-            {
-                ConversationId = conversation.Id,
-                Role = StudyMessageRole.Assistant,
-                Content = reply.Text,
-                ArtifactKind = reply.Artifact?.Kind ?? StudyArtifactKind.None,
-                ArtifactTitle = reply.Artifact?.Title,
-                ArtifactContent = reply.Artifact?.Content,
-                // A tick later, so ordering by CreatedAt always puts the answer
-                // after the question even when both are written in the same
-                // millisecond.
-                CreatedAt = now.AddMilliseconds(1)
-            };
-
-            _db.StudyMessages.AddRange(userMessage, assistantMessage);
-
-            // The first question makes a better title than "Study session".
-            if (conversation.Messages.Count == 0 && conversation.Title == "Study session")
-            {
-                conversation.Title = question.Length <= 60 ? question : question[..57] + "...";
-            }
-
-            conversation.UpdatedAt = DateTime.UtcNow;
-            await _db.SaveChangesAsync(ct);
-
-            return Ok(ToDto(assistantMessage));
         }
 
         // ---------- saving what the chat produced ----------

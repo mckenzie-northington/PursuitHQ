@@ -64,6 +64,37 @@ export function clearSession() {
 
 // --- the request helper ----------------------------------------------------
 
+// --- AI credit events -------------------------------------------------------
+// The API answers a refused AI credit the same way from every endpoint (see
+// AiLimitErrorDto). Announcing it here, once, lets one global UpgradeModal
+// handle it, instead of every page that has an AI button needing its own copy.
+
+const AI_LIMIT_CODES = ["LimitReached", "FreeTierPaused", "EmailNotVerified"];
+
+// Requests that can spend an AI credit. After one succeeds, the remaining
+// counts shown beside AI features are refreshed.
+const AI_SPEND_PATH =
+  /\/(generate|ask|match|import|review|attempts)$/;
+
+/**
+ * Opens the upgrade window. Exported for the one endpoint that reports a
+ * refused credit inside a successful response (the resume review, which still
+ * returns its free format check).
+ */
+export function announceAiLimit(data) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("pursuithq:ai-limit", { detail: data }));
+}
+
+function announceUsageChanged() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("pursuithq:usage-changed"));
+}
+
+function isAiLimit(data) {
+  return Boolean(data && AI_LIMIT_CODES.includes(data.error));
+}
+
 export class ApiError extends Error {
   /**
    * `code` is the API's short machine-readable name for what went wrong
@@ -127,10 +158,14 @@ async function request(path, { method = "GET", body, signingIn = false } = {}) {
   }
 
   if (!res.ok) {
+    if (isAiLimit(data)) announceAiLimit(data);
+
     // The API returns { error, message, details } - see docs/ApiDesign.md
     const message = data?.message || `Request failed (${res.status})`;
     throw new ApiError(message, res.status, data?.details, data?.error);
   }
+
+  if (method !== "GET" && AI_SPEND_PATH.test(path)) announceUsageChanged();
 
   return data;
 }
@@ -164,8 +199,12 @@ async function upload(path, formData) {
   }
 
   if (!res.ok) {
-    throw new ApiError(data?.message || `Upload failed (${res.status})`, res.status, data?.details);
+    if (isAiLimit(data)) announceAiLimit(data);
+    throw new ApiError(
+      data?.message || `Upload failed (${res.status})`, res.status, data?.details, data?.error);
   }
+
+  if (AI_SPEND_PATH.test(path)) announceUsageChanged();
 
   return data;
 }
@@ -231,6 +270,11 @@ export const api = {
 };
 
 // --- feature helpers -------------------------------------------------------
+
+/** The signed-in student's plan and AI credits. See lib/useUsage.js. */
+export const usage = {
+  get: () => api.get("/api/usage"),
+};
 
 export const students = {
   /** Only lists people who have opted in; under two characters returns nothing. */
@@ -407,6 +451,9 @@ export const auth = {
 
   /** Always succeeds, whether or not the email has an account. */
   forgotPassword: (email) => api.post("/api/auth/forgot-password", { email }),
+  confirmEmail: (userId, token) =>
+    api.postSignIn("/api/auth/confirm-email", { userId, token }),
+  resendVerification: () => api.post("/api/auth/resend-verification", {}),
   resetPassword: (data) => api.post("/api/auth/reset-password", data),
 };
 

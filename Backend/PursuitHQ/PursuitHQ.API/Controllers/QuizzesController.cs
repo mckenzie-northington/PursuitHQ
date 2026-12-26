@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using PursuitHQ.API.Data;
 using PursuitHQ.API.DTOs;
 using PursuitHQ.API.DTOs.Quizzes;
@@ -24,7 +25,8 @@ namespace PursuitHQ.API.Controllers
         private readonly IFileStorageService _storage;
         private readonly ITextExtractionService _textExtraction;
         private readonly IStudyToolAiService _studyTools;
-        private readonly IAiUsageLimiter _limiter;
+        private readonly IEntitlementService _entitlements;
+        private readonly PlanOptions _plans;
         private readonly ILogger<QuizzesController> _logger;
 
         public QuizzesController(
@@ -32,14 +34,16 @@ namespace PursuitHQ.API.Controllers
             IFileStorageService storage,
             ITextExtractionService textExtraction,
             IStudyToolAiService studyTools,
-            IAiUsageLimiter limiter,
+            IEntitlementService entitlements,
+            IOptions<PlanOptions> plans,
             ILogger<QuizzesController> logger)
         {
             _db = db;
             _storage = storage;
             _textExtraction = textExtraction;
             _studyTools = studyTools;
-            _limiter = limiter;
+            _entitlements = entitlements;
+            _plans = plans.Value;
             _logger = logger;
         }
 
@@ -131,14 +135,6 @@ namespace PursuitHQ.API.Controllers
                     "InvalidSource", "Pick exactly one source: either an uploaded file or a note."));
             }
 
-            var usage = _limiter.Peek(CurrentUserId);
-            if (usage.Exceeded)
-            {
-                return StatusCode(429, new ApiErrorDto(
-                    "DailyLimitReached",
-                    $"You have used all {usage.Limit} AI requests for today. The count resets at midnight."));
-            }
-
             if (!await _db.Courses.AnyAsync(c => c.Id == dto.CourseId && c.UserId == CurrentUserId, ct))
             {
                 return NotFound(new ApiErrorDto(
@@ -148,42 +144,54 @@ namespace PursuitHQ.API.Controllers
             var source = await ResolveSourceAsync(dto, ct);
             if (source.Error is not null) return source.Error;
 
-            _limiter.Consume(CurrentUserId);
+            // Reserved after every check that needs no AI, so a bad request
+            // costs nothing. Given back in the finally unless the test is saved.
+            var credit = await _entitlements.ReserveAsync(CurrentUserId, AiFeature.StudyTools, ct);
+            if (!credit.Granted) return CreditDenied(credit);
 
-            GeneratedTest generated;
             try
             {
-                generated = await _studyTools.GenerateTestAsync(
-                    source.Text!, source.Name!,
-                    Math.Clamp(dto.Count, MinQuestions, MaxQuestions), dto.Style, ct);
-            }
-            catch (StudyToolException ex)
-            {
-                return StatusCode(502, new ApiErrorDto("GenerationFailed", ex.Message));
-            }
-            catch (HttpRequestException ex)
-            {
-                _logger.LogWarning(ex, "AI provider call failed");
-                return StatusCode(502, new ApiErrorDto("AiUnavailable", ex.Message));
-            }
+                GeneratedTest generated;
+                try
+                {
+                    generated = await _studyTools.GenerateTestAsync(
+                        source.Text!, source.Name!,
+                        Math.Clamp(dto.Count, MinQuestions, MaxQuestions), dto.Style, ct);
+                }
+                catch (StudyToolException ex)
+                {
+                    return StatusCode(502, new ApiErrorDto("GenerationFailed", ex.Message));
+                }
+                catch (HttpRequestException ex)
+                {
+                    _logger.LogWarning(ex, "AI provider call failed");
+                    return StatusCode(502, new ApiErrorDto("AiUnavailable", ex.Message));
+                }
 
-            var quiz = new Quiz
+                var quiz = new Quiz
+                {
+                    UserId = CurrentUserId,
+                    CourseId = dto.CourseId,
+                    SourceMaterialId = dto.SourceMaterialId,
+                    SourceNoteId = dto.SourceNoteId,
+                    Title = string.IsNullOrWhiteSpace(dto.Title) ? generated.Title : dto.Title.Trim(),
+                    IsAiGenerated = true,
+                    CreatedAt = DateTime.UtcNow,
+                    Questions = BuildQuestions(generated.Questions)
+                };
+
+                _db.Quizzes.Add(quiz);
+                await _db.SaveChangesAsync(ct);
+                await _entitlements.CompleteAsync(credit);
+
+                return CreatedAtAction(
+                    nameof(GetQuiz), new { id = quiz.Id }, await BuildQuizDtoAsync(quiz.Id));
+            }
+            finally
             {
-                UserId = CurrentUserId,
-                CourseId = dto.CourseId,
-                SourceMaterialId = dto.SourceMaterialId,
-                SourceNoteId = dto.SourceNoteId,
-                Title = string.IsNullOrWhiteSpace(dto.Title) ? generated.Title : dto.Title.Trim(),
-                IsAiGenerated = true,
-                CreatedAt = DateTime.UtcNow,
-                Questions = BuildQuestions(generated.Questions)
-            };
-
-            _db.Quizzes.Add(quiz);
-            await _db.SaveChangesAsync(ct);
-
-            return CreatedAtAction(
-                nameof(GetQuiz), new { id = quiz.Id }, await BuildQuizDtoAsync(quiz.Id));
+                // No-op once completed; otherwise the credit goes back.
+                await _entitlements.RefundAsync(credit);
+            }
         }
 
         [HttpDelete("{id:int}")]
@@ -269,26 +277,42 @@ namespace PursuitHQ.API.Controllers
 
             if (toGrade.Count > 0)
             {
-                var usage = _limiter.Peek(CurrentUserId);
+                // Grading is included in the test's credit rather than costing
+                // one of its own, and this per-test count is what bounds it.
+                // One atomic statement: take a graded submission only while
+                // the test has one left, so two submissions sent at once
+                // cannot both take the last.
+                var max = _plans.MaxGradedSubmissionsPerTest;
+                var took = await _db.Quizzes
+                    .Where(q => q.Id == quiz.Id && q.UserId == CurrentUserId
+                                && q.GradedSubmissionCount < max)
+                    .ExecuteUpdateAsync(s => s.SetProperty(
+                        q => q.GradedSubmissionCount, q => q.GradedSubmissionCount + 1), ct);
 
-                if (usage.Exceeded)
+                string? notGraded = null;
+                AiReservation? credit = null;
+
+                if (took == 0)
                 {
-                    // Out of allowance: the test is still marked and returned,
-                    // with the written answers flagged rather than the whole
-                    // submission thrown away.
-                    foreach (var item in toGrade)
-                    {
-                        var result = results.First(r => r.QuestionId == item.Index);
-                        result.IsCorrect = false;
-                        result.Feedback =
-                            "Not graded - you have used all your AI requests for today. Compare "
-                            + "your answer with the model answer yourself.";
-                    }
+                    notGraded =
+                        $"Not graded - AI grading is included for {max} submissions of each test, "
+                        + "and this test has used them. Compare your answer with the model answer "
+                        + "yourself.";
                 }
                 else
                 {
-                    _limiter.Consume(CurrentUserId);
+                    credit = await _entitlements.ReserveIncludedAsync(
+                        CurrentUserId, AiFeature.StudyTools, ct);
 
+                    if (!credit.Granted)
+                    {
+                        await ReturnGradedSubmissionAsync(quiz.Id);
+                        notGraded = "Not graded - " + AiLimitErrorDto.From(credit).Message;
+                    }
+                }
+
+                if (notGraded is null && credit is not null)
+                {
                     try
                     {
                         foreach (var grade in await _studyTools.GradeWrittenAnswersAsync(toGrade, ct))
@@ -297,19 +321,38 @@ namespace PursuitHQ.API.Controllers
                             result.IsCorrect = grade.Correct;
                             result.Feedback = grade.Feedback;
                         }
+
+                        await _entitlements.CompleteAsync(credit);
                     }
                     catch (Exception ex) when (ex is StudyToolException or HttpRequestException)
                     {
                         _logger.LogWarning(ex, "Grading written answers failed");
 
-                        foreach (var item in toGrade)
-                        {
-                            var result = results.First(r => r.QuestionId == item.Index);
-                            result.IsCorrect = false;
-                            result.Feedback =
-                                "Could not be graded automatically just now. Compare your answer "
-                                + "with the model answer yourself.";
-                        }
+                        // A failed grading does not use up one of the test's
+                        // graded submissions.
+                        await _entitlements.RefundAsync(credit);
+                        await ReturnGradedSubmissionAsync(quiz.Id);
+
+                        notGraded =
+                            "Could not be graded automatically just now. Compare your answer "
+                            + "with the model answer yourself.";
+                    }
+                    finally
+                    {
+                        // Closes the AI gate if anything else went wrong.
+                        await _entitlements.RefundAsync(credit);
+                    }
+                }
+
+                if (notGraded is not null)
+                {
+                    // The test is still marked and returned, with the written
+                    // answers flagged rather than the whole submission lost.
+                    foreach (var item in toGrade)
+                    {
+                        var result = results.First(r => r.QuestionId == item.Index);
+                        result.IsCorrect = false;
+                        result.Feedback = notGraded;
                     }
                 }
             }
@@ -412,6 +455,16 @@ namespace PursuitHQ.API.Controllers
         }
 
         private record SourceText(string? Text, string? Name, ActionResult? Error);
+
+        /// <summary>
+        /// Gives back one graded submission after grading failed or was
+        /// refused. CancellationToken.None so a closed tab still gets it back.
+        /// </summary>
+        private Task ReturnGradedSubmissionAsync(int quizId) =>
+            _db.Quizzes
+                .Where(q => q.Id == quizId && q.UserId == CurrentUserId && q.GradedSubmissionCount > 0)
+                .ExecuteUpdateAsync(s => s.SetProperty(
+                    q => q.GradedSubmissionCount, q => q.GradedSubmissionCount - 1), CancellationToken.None);
 
         private async Task<SourceText> ResolveSourceAsync(GenerateQuizDto dto, CancellationToken ct)
         {

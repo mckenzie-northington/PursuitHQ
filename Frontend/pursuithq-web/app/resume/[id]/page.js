@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { resumes as resumesApi, savedJobs as savedJobsApi } from "@/lib/api";
+import { resumes as resumesApi, savedJobs as savedJobsApi, announceAiLimit } from "@/lib/api";
+import UsageBadge from "@/components/UsageBadge";
 import { useAuth } from "@/components/AuthProvider";
 import FormatBar from "@/components/resume/FormatBar";
 import { styleVars, normaliseStyle } from "@/lib/resumeFonts";
@@ -171,7 +172,12 @@ export default function ResumeEditorPage() {
       // Saved first, so the review is of what is on screen rather than of
       // whatever was last written to the database.
       if (dirty) await save();
-      setReview(await resumesApi.review(resumeId));
+      const result = await resumesApi.review(resumeId);
+      setReview(result);
+
+      // Out of credits still returns the free format check, with the reason
+      // the written review is missing attached.
+      if (result?.creditLimit) announceAiLimit(result.creditLimit);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -284,6 +290,10 @@ export default function ResumeEditorPage() {
       setMatch(result);
     } catch (err) {
       setMatchError(err.message);
+
+      // A link that could not be read used no credit. Switch straight to the
+      // paste box, so the next step is obvious rather than another link.
+      if (err.code === "PageUnreadable") setMatchMode("paste");
     } finally {
       setMatching(false);
     }
@@ -338,6 +348,9 @@ export default function ResumeEditorPage() {
             >
               {reviewing ? "Checking..." : "Check my resume"}
             </button>
+            {/* The written part of the check uses a resume AI credit; the
+                format check is free. */}
+            <UsageBadge feature="ResumeAi" className="hidden lg:inline-flex" />
             <button
               onClick={() => window.print()}
               className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
@@ -1495,6 +1508,7 @@ function MatchPanel({
           >
             {busy ? "Comparing..." : match ? "Score again" : "Score my resume"}
           </button>
+          {!busy && <UsageBadge feature="JobMatch" />}
 
           {/*
             Edit the box and press Score again to re-run against the changes.

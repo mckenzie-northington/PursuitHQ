@@ -41,9 +41,17 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     options.Lockout.AllowedForNewUsers = true;
     options.Lockout.MaxFailedAccessAttempts = 5;
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+
+    // Verification links get their own provider so they can last three days
+    // while password reset links keep their one hour. See
+    // EmailConfirmationTokenProvider.
+    options.Tokens.EmailConfirmationTokenProvider =
+        EmailConfirmationTokenProvider<ApplicationUser>.ProviderName;
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()
-.AddDefaultTokenProviders();
+.AddDefaultTokenProviders()
+.AddTokenProvider<EmailConfirmationTokenProvider<ApplicationUser>>(
+    EmailConfirmationTokenProvider<ApplicationUser>.ProviderName);
 
 // Password reset links expire after an hour. Identity's default is a day,
 // which is a long time for a link that can take over an account - and if it
@@ -220,10 +228,17 @@ builder.Services.AddScoped<INotificationService, NotificationService>();
 // change, because none of it lives in the timer.
 builder.Services.AddHostedService<ReminderBackgroundService>();
 
-// Singleton so the daily counts survive between requests. In-memory, so they
-// do not survive a restart and would not be shared across instances - fine for
-// a soft guard against runaway loops, not a billing control.
-builder.Services.AddSingleton<IAiUsageLimiter, AiUsageLimiter>();
+// Plans and AI credits. Limits, models and output caps all come from the
+// "Plans" section. Credits are counted in the database, atomically, so they
+// survive restarts and would hold across more than one instance.
+//
+// AiCallGate is per request: EntitlementService opens it when a credit is
+// reserved, and GeminiAiService refuses to call the model while it is closed.
+builder.Services.Configure<PlanOptions>(
+    builder.Configuration.GetSection(PlanOptions.SectionName));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<AiCallGate>();
+builder.Services.AddScoped<IEntitlementService, EntitlementService>();
 
 // ---------------------------------------------------------------------------
 // Controllers and Swagger
@@ -331,22 +346,33 @@ builder.Services.AddRateLimiter(options =>
     // take seconds rather than milliseconds, so they get their own ceiling
     // instead of sharing the generous global one tuned for message polling.
     //
-    // Read this honestly. It is a burst guard, not a bill guard. It lives in
-    // this process's memory, so a restart clears it and a second instance
-    // would allow the full limit again, and it counts per user, so it says
-    // nothing about what every user together can spend. Three controls stack
-    // here and only the last one actually bounds the bill:
+    // A burst guard, not a bill guard: it lives in this process's memory and
+    // stops one person hammering the endpoint. Four controls stack:
     //
-    //   this limiter          - stops one person hammering the endpoint
-    //   AiUsageLimiter        - a courtesy daily cap, also in memory
-    //   Google Cloud quota    - the requests-per-day ceiling on the
-    //                           Generative Language API, which is the only
-    //                           one Google enforces and the only one that
-    //                           survives a restart
+    //   this limiter          - burst protection per user
+    //   EntitlementService    - monthly / one-time credits per student, in
+    //                           the database, atomic
+    //   FreeMonthlyBudgetUsd  - a ceiling on what all free users together
+    //                           can spend in a month
+    //   Google Cloud quota    - the provider's own ceiling, and the only one
+    //                           that holds if everything above is wrong
     //
     // The window is deliberately short. A student who has genuinely run out
-    // of AI for the day should be told so by the daily cap, with a real
-    // message - not left guessing at a 429.
+    // of credits is told so by EntitlementService, with a real message - not
+    // left guessing at a 429.
+    // Resending the verification email, by user. Each one is a real email
+    // against the provider's daily allowance, so a handful an hour is plenty.
+    options.AddPolicy("verify-email", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? context.Connection.RemoteIpAddress?.ToString()
+                ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 3,
+                Window = TimeSpan.FromHours(1)
+            }));
+
     options.AddPolicy("ai", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirstValue(ClaimTypes.NameIdentifier)

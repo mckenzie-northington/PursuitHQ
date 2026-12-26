@@ -19,14 +19,14 @@ namespace PursuitHQ.API.Services
         private const int MaxBackLength = 800;
 
         private readonly IAiService _ai;
-        private readonly AiOptions _options;
+        private readonly PlanOptions _plans;
         private readonly ILogger<StudyToolAiService> _logger;
 
         public StudyToolAiService(
-            IAiService ai, IOptions<AiOptions> options, ILogger<StudyToolAiService> logger)
+            IAiService ai, IOptions<PlanOptions> plans, ILogger<StudyToolAiService> logger)
         {
             _ai = ai;
-            _options = options.Value;
+            _plans = plans.Value;
             _logger = logger;
         }
 
@@ -69,7 +69,7 @@ namespace PursuitHQ.API.Services
             string raw;
             try
             {
-                raw = await _ai.CompleteAsync(prompt, _options.StudyToolModel, ct);
+                raw = await _ai.CompleteAsync(prompt, _plans.CallFor(AiCall.Flashcards), ct);
             }
             catch (TaskCanceledException) when (!ct.IsCancellationRequested)
             {
@@ -216,7 +216,8 @@ namespace PursuitHQ.API.Services
                 ? sourceText[..MaxSourceCharacters]
                 : sourceText;
 
-            var raw = await CallAsync(BuildTestPrompt(trimmed, topic, count, styleRequest), ct);
+            var raw = await CallAsync(
+                BuildTestPrompt(trimmed, topic, count, styleRequest), AiCall.PracticeTest, ct);
             var questions = ParseQuestions(raw);
 
             if (questions.Count == 0)
@@ -238,7 +239,7 @@ namespace PursuitHQ.API.Services
         {
             if (answers.Count == 0) return Array.Empty<GradedAnswer>();
 
-            var raw = await CallAsync(BuildGradingPrompt(answers), ct);
+            var raw = await CallAsync(BuildGradingPrompt(answers), AiCall.Grading, ct);
             var graded = ParseGrades(raw);
 
             // Anything the model failed to return a verdict for is marked
@@ -534,12 +535,12 @@ namespace PursuitHQ.API.Services
         /// material kept in separate positions, and the timeout turned into
         /// plain English.
         /// </summary>
-        private async Task<string> CallAsync(AiPrompt prompt, CancellationToken ct)
+        private async Task<string> CallAsync(AiPrompt prompt, AiCall call, CancellationToken ct)
         {
             string raw;
             try
             {
-                raw = await _ai.CompleteAsync(prompt, _options.StudyToolModel, ct);
+                raw = await _ai.CompleteAsync(prompt, _plans.CallFor(call), ct);
             }
             catch (TaskCanceledException) when (!ct.IsCancellationRequested)
             {

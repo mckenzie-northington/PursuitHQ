@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import AiNotice from "@/components/AiNotice";
+import UsageBadge from "@/components/UsageBadge";
 
 // The API clamps to this range, so the input says the same thing rather than
 // letting someone type 500 and quietly get 40.
@@ -86,7 +87,6 @@ export default function CourseFlashcardsPage() {
       });
 
       setDecks((current) => [deck, ...current]);
-      setAi((current) => (current ? { ...current, remaining: current.remaining - 1 } : current));
       setSource("");
     } catch (err) {
       setError(err.message);
@@ -112,8 +112,9 @@ export default function CourseFlashcardsPage() {
 
   const noSources = sources.length === 0;
   const aiOff = ai && !ai.configured;
-  const outOfRequests = ai && ai.remaining <= 0;
-  const canGenerate = !noSources && !aiOff && !outOfRequests && source && !generating;
+  // Not disabled when credits run out: the click reaches the API, which says
+  // why, and the upgrade window explains the rest.
+  const canGenerate = !noSources && !aiOff && source && !generating;
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-10">
@@ -126,11 +127,7 @@ export default function CourseFlashcardsPage() {
           <h1 className="font-serif text-3xl font-medium tracking-tight">Flashcards</h1>
           <p className="mt-1 text-sm text-slate-600">
             {course?.name}
-            {ai?.configured && (
-              <span className="text-slate-400">
-                {" "}· {ai.remaining} of {ai.limit} AI requests left today
-              </span>
-            )}
+
           </p>
         </div>
         <Link
@@ -211,13 +208,7 @@ export default function CourseFlashcardsPage() {
               </p>
             )}
 
-            {outOfRequests && !aiOff && (
-              <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                You have used all {ai.limit} AI requests for today. The count resets at midnight.
-              </p>
-            )}
-
-            <div className="mt-4 flex items-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center gap-3">
               <button
                 type="submit"
                 disabled={!canGenerate}
@@ -225,6 +216,7 @@ export default function CourseFlashcardsPage() {
               >
                 {generating ? "Writing cards..." : "Generate flashcards"}
               </button>
+              {!aiOff && !generating && <UsageBadge feature="StudyTools" />}
               {generating && (
                 <span className="text-sm text-slate-500">
                   Reading the document — this takes up to a minute.

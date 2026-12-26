@@ -111,6 +111,12 @@ namespace PursuitHQ.API.Models
         /// </summary>
         public DateTime? PlanExpiresAtUtc { get; set; }
 
+        /// <summary>
+        /// A monthly plan that has been cancelled but still runs to
+        /// PlanExpiresAtUtc. Shown as "ends on ..." rather than "renews on ...".
+        /// </summary>
+        public bool PlanCancelAtPeriodEnd { get; set; }
+
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

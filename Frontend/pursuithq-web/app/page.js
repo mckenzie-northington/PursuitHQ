@@ -462,6 +462,8 @@ export default function Landing() {
           <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-500">
             <Link href="/privacy" className="transition hover:text-slate-900">Privacy</Link>
             <Link href="/terms" className="transition hover:text-slate-900">Terms</Link>
+            <Link href="/pricing" className="transition hover:text-slate-900">Pricing</Link>
+            <Link href="/refunds" className="transition hover:text-slate-900">Refunds</Link>
             <Link href="/support" className="transition hover:text-slate-900">Report a problem</Link>
             <Link href="/login" className="transition hover:text-slate-900">Sign in</Link>
           </nav>

@@ -1,0 +1,244 @@
+using Stripe;
+
+namespace PursuitHQ.API.Services
+{
+    /// <summary>A subscription as Stripe reports it now. Only what billing needs.</summary>
+    public sealed record StripeSubscriptionState(
+        string Id,
+        string CustomerId,
+        string Status,
+        string? PriceId,
+        DateTime? CurrentPeriodEndUtc,
+        bool Cancelling,
+        DateTime? EndedAtUtc,
+        string? UserId);
+
+    /// <summary>A Checkout Session as Stripe reports it now.</summary>
+    public sealed record StripeCheckoutState(
+        string Id,
+        string Mode,
+        string Status,
+        string PaymentStatus,
+        string? CustomerId,
+        string? SubscriptionId,
+        string? ClientReferenceId,
+        string? PriceId);
+
+    public sealed record CheckoutRequest(
+        string CustomerId,
+        string UserId,
+        string PriceId,
+        bool IsSubscription,
+        string Plan,
+        string SuccessUrl,
+        string CancelUrl,
+        BillingTaxMode TaxMode);
+
+    /// <summary>
+    /// Every call PursuitHQ makes to Stripe, behind one interface so tests can
+    /// stand in for Stripe without a network or a key.
+    ///
+    /// Webhook handling never trusts the event body for state: it takes the id
+    /// from the event and asks Stripe here for the object as it is now. That
+    /// makes out-of-order and repeated events harmless, and does not depend on
+    /// the event payload matching this library's API version.
+    /// </summary>
+    public interface IStripeGateway
+    {
+        Task<string> CreateCustomerAsync(string userId, string email, string name, CancellationToken ct);
+
+        /// <summary>The URL of the hosted checkout page.</summary>
+        Task<string> CreateCheckoutAsync(CheckoutRequest request, CancellationToken ct);
+
+        /// <summary>The URL of the customer portal (cards, invoices, cancelling).</summary>
+        Task<string> CreatePortalAsync(string customerId, string returnUrl, CancellationToken ct);
+
+        /// <summary>Null when Stripe has no such subscription.</summary>
+        Task<StripeSubscriptionState?> GetSubscriptionAsync(string subscriptionId, CancellationToken ct);
+
+        /// <summary>Null when Stripe has no such session.</summary>
+        Task<StripeCheckoutState?> GetCheckoutAsync(string sessionId, CancellationToken ct);
+
+        /// <summary>Ends a subscription now, with no further charges.</summary>
+        Task CancelSubscriptionNowAsync(string subscriptionId, CancellationToken ct);
+    }
+
+    public sealed class StripeGateway : IStripeGateway
+    {
+        private readonly StripeClient _client;
+
+        public StripeGateway(BillingOptions options)
+        {
+            // The API version is the one this Stripe.net release is pinned to
+            // (StripeConfiguration.ApiVersion); it is not set here on purpose,
+            // so the code and the version it was written against move together.
+            _client = new StripeClient(options.SecretKey);
+        }
+
+        public async Task<string> CreateCustomerAsync(string userId, string email, string name, CancellationToken ct)
+        {
+            var customer = await new CustomerService(_client).CreateAsync(new CustomerCreateOptions
+            {
+                Email = email,
+                Name = name,
+                Metadata = new Dictionary<string, string> { ["userId"] = userId }
+            },
+            // One customer per user even if two checkouts start at once.
+            new RequestOptions { IdempotencyKey = $"customer-{userId}" },
+            ct);
+
+            return customer.Id;
+        }
+
+        public async Task<string> CreateCheckoutAsync(CheckoutRequest request, CancellationToken ct)
+        {
+            var metadata = new Dictionary<string, string>
+            {
+                ["userId"] = request.UserId,
+                ["plan"] = request.Plan
+            };
+
+            var options = new Stripe.Checkout.SessionCreateOptions
+            {
+                Mode = request.IsSubscription ? "subscription" : "payment",
+                Customer = request.CustomerId,
+                ClientReferenceId = request.UserId,
+                LineItems = new List<Stripe.Checkout.SessionLineItemOptions>
+                {
+                    new() { Price = request.PriceId, Quantity = 1 }
+                },
+                Metadata = metadata,
+                SuccessUrl = request.SuccessUrl,
+                CancelUrl = request.CancelUrl,
+                BillingAddressCollection = "auto"
+            };
+
+            if (request.IsSubscription)
+            {
+                // On the subscription itself, so every later subscription
+                // event can be tied back to the user without the session.
+                options.SubscriptionData = new Stripe.Checkout.SessionSubscriptionDataOptions
+                {
+                    Metadata = new Dictionary<string, string>(metadata)
+                };
+            }
+            else
+            {
+                options.PaymentIntentData = new Stripe.Checkout.SessionPaymentIntentDataOptions
+                {
+                    Metadata = new Dictionary<string, string>(metadata)
+                };
+            }
+
+            switch (request.TaxMode)
+            {
+                case BillingTaxMode.StripeTax:
+                    options.AutomaticTax = new Stripe.Checkout.SessionAutomaticTaxOptions { Enabled = true };
+                    // Automatic tax needs an address; let checkout save the
+                    // one typed in onto the existing customer.
+                    options.CustomerUpdate = new Stripe.Checkout.SessionCustomerUpdateOptions
+                    {
+                        Address = "auto",
+                        Name = "auto"
+                    };
+                    break;
+
+                case BillingTaxMode.ManagedPayments:
+                    options.ManagedPayments = new Stripe.Checkout.SessionManagedPaymentsOptions { Enabled = true };
+                    break;
+            }
+
+            var session = await new Stripe.Checkout.SessionService(_client).CreateAsync(options, null, ct);
+            return session.Url;
+        }
+
+        public async Task<string> CreatePortalAsync(string customerId, string returnUrl, CancellationToken ct)
+        {
+            var session = await new Stripe.BillingPortal.SessionService(_client).CreateAsync(
+                new Stripe.BillingPortal.SessionCreateOptions { Customer = customerId, ReturnUrl = returnUrl },
+                null, ct);
+
+            return session.Url;
+        }
+
+        public async Task<StripeSubscriptionState?> GetSubscriptionAsync(string subscriptionId, CancellationToken ct)
+        {
+            Subscription sub;
+            try
+            {
+                sub = await new SubscriptionService(_client).GetAsync(subscriptionId, null, null, ct);
+            }
+            catch (StripeException e) when (e.StripeError?.Code == "resource_missing")
+            {
+                return null;
+            }
+
+            var item = sub.Items?.Data?.FirstOrDefault();
+            sub.Metadata.TryGetValue("userId", out var userId);
+
+            return new StripeSubscriptionState(
+                sub.Id,
+                sub.CustomerId,
+                sub.Status,
+                item?.Price?.Id,
+                item is null ? null : AsUtc(item.CurrentPeriodEnd),
+                sub.CancelAtPeriodEnd || sub.CancelAt is not null,
+                sub.EndedAt is { } ended ? AsUtc(ended) : null,
+                userId);
+        }
+
+        public async Task<StripeCheckoutState?> GetCheckoutAsync(string sessionId, CancellationToken ct)
+        {
+            Stripe.Checkout.Session session;
+            try
+            {
+                session = await new Stripe.Checkout.SessionService(_client).GetAsync(
+                    sessionId,
+                    new Stripe.Checkout.SessionGetOptions { Expand = new List<string> { "line_items" } },
+                    null, ct);
+            }
+            catch (StripeException e) when (e.StripeError?.Code == "resource_missing")
+            {
+                return null;
+            }
+
+            return new StripeCheckoutState(
+                session.Id,
+                session.Mode,
+                session.Status,
+                session.PaymentStatus,
+                session.CustomerId,
+                session.SubscriptionId,
+                session.ClientReferenceId,
+                session.LineItems?.Data?.FirstOrDefault()?.Price?.Id);
+        }
+
+        public Task CancelSubscriptionNowAsync(string subscriptionId, CancellationToken ct) =>
+            new SubscriptionService(_client).CancelAsync(subscriptionId, null, null, ct);
+
+        // Stripe.net hands back UTC already; stamped so it is never mistaken
+        // for a wall-clock time.
+        private static DateTime AsUtc(DateTime value) =>
+            value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
+    }
+}
+
+namespace PursuitHQ.API.Services
+{
+    /// <summary>
+    /// Used while Billing:Enabled is off. BillingService checks the flag
+    /// first, so reaching this is a bug - hence the exception, not a quiet
+    /// default.
+    /// </summary>
+    public sealed class DisabledStripeGateway : IStripeGateway
+    {
+        private static InvalidOperationException Off() => new("Billing is disabled; Stripe was called anyway.");
+
+        public Task<string> CreateCustomerAsync(string userId, string email, string name, CancellationToken ct) => throw Off();
+        public Task<string> CreateCheckoutAsync(CheckoutRequest request, CancellationToken ct) => throw Off();
+        public Task<string> CreatePortalAsync(string customerId, string returnUrl, CancellationToken ct) => throw Off();
+        public Task<StripeSubscriptionState?> GetSubscriptionAsync(string subscriptionId, CancellationToken ct) => throw Off();
+        public Task<StripeCheckoutState?> GetCheckoutAsync(string sessionId, CancellationToken ct) => throw Off();
+        public Task CancelSubscriptionNowAsync(string subscriptionId, CancellationToken ct) => throw Off();
+    }
+}

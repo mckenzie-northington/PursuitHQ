@@ -12,7 +12,7 @@ first proposed in §6.
 
 | Topic | Decision |
 |---|---|
-| Plans | Free $0. Student Pro **$7/month**, or **$24 once** for a 120-day Semester Pass. Both **plus tax** |
+| Plans | Free $0. Student Pro **$7/month**, or **$25 once** for a 120-day Semester Pass. Both **plus tax** |
 | Always free | Courses, calendar, assignments, group chats |
 | Auth | Keep the custom JWT + 2FA. No third-party auth provider |
 | Free AI | **One-time starter credits per account** (never reset), except syllabus imports (monthly) |
@@ -391,6 +391,23 @@ Fixed monthly costs that start when you charge money: see §9.
   limiting), `AuthController` (cancel the subscription before deleting an
   account), `UpgradeModal.js`
 - Tests: `StripeWebhookTests.cs`
+- As built: see [Billing.md](Billing.md) for setup and testing.
+  - Stripe.net 53.3.0, pinned to API version `2026-12-16.endive`.
+  - Additive migration `AddStripeBilling`: `AspNetUsers.PlanCancelAtPeriodEnd`
+    (default false), table `ProcessedStripeEvents`, index on
+    `AspNetUsers.StripeCustomerId`.
+  - Off by default (`Billing:Enabled=false`): pricing shows "coming soon",
+    billing endpoints return 503, the webhook returns 404.
+  - Webhook events are verified, then used only for ids: every object is
+    fetched fresh from Stripe. Each event is handled once
+    (`ProcessedStripeEvents`); a Semester Pass checkout is granted once even
+    when both the webhook and the success page bring it.
+  - Checkout needs a verified email, refuses paying twice for the same time,
+    and lets a second Semester Pass add 120 days to the first.
+  - Account deletion cancels a running subscription first, and stops if that
+    fails.
+  - Refunds are not automated: a refunded Semester Pass is ended by hand
+    (see Billing.md).
 
 **Phase 5 — launch readiness**
 - `app/messages/page.js`, `lib/useUnread.js` (idle back-off)

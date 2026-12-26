@@ -5,19 +5,44 @@
 // is verified, and every AI feature's credits with when they come back.
 // ---------------------------------------------------------------------------
 
-import { useState } from "react";
-import { auth } from "@/lib/api";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { auth, billing as billingApi } from "@/lib/api";
 import { formatResetDate, useUsage } from "@/lib/useUsage";
+import { PLAN_NAMES } from "@/lib/plans";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/support";
 
-const PLAN_NAMES = {
-  free: "Free",
-  pro_monthly: "Student Pro (monthly)",
-  semester_pass: "Student Pro (Semester Pass)",
-};
+const longDate = (iso) =>
+  new Date(iso).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
 
 export default function PlanCredits({ card }) {
   const { usage, loading, error } = useUsage();
   const [resend, setResend] = useState({ busy: false, message: "" });
+  const [billing, setBilling] = useState(null);
+  const [portal, setPortal] = useState({ busy: false, error: "" });
+
+  useEffect(() => {
+    let active = true;
+    billingApi
+      .status()
+      .then((result) => active && setBilling(result))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function openPortal() {
+    setPortal({ busy: true, error: "" });
+
+    try {
+      const { url } = await billingApi.portal();
+      // Stripe's customer portal: cards, invoices, cancelling.
+      window.location.assign(url);
+    } catch (err) {
+      setPortal({ busy: false, error: err.message });
+    }
+  }
 
   async function sendVerification() {
     setResend({ busy: true, message: "" });
@@ -43,10 +68,50 @@ export default function PlanCredits({ card }) {
           <p className="mt-1 text-sm text-slate-600">
             You are on <span className="font-medium text-slate-900">{PLAN_NAMES[usage.plan] ?? "Free"}</span>
             {usage.isPro && usage.planExpiresAtUtc && (
-              <> until {new Date(usage.planExpiresAtUtc).toLocaleDateString()}</>
+              <>
+                {usage.plan === "pro_monthly" && !billing?.cancelAtPeriodEnd ? ", renewing " : " until "}
+                {longDate(usage.planExpiresAtUtc)}
+              </>
             )}
             . Courses, calendar, assignments and group chats are free on every plan.
           </p>
+
+          {billing?.pastDue && (
+            <p className="mt-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              Your last payment didn&apos;t go through. Stripe will try again; update your card in
+              Manage billing to keep Student Pro.
+            </p>
+          )}
+
+          {billing?.cancelAtPeriodEnd && usage.planExpiresAtUtc && (
+            <p className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+              Your subscription is cancelled and won&apos;t renew. Student Pro stays on until{" "}
+              {longDate(usage.planExpiresAtUtc)}.
+            </p>
+          )}
+
+          {(billing?.canManage || (billing?.enabled && !usage.isPro)) && (
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              {billing.enabled && !usage.isPro && (
+                <Link
+                  href="/pricing"
+                  className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700"
+                >
+                  Upgrade to Student Pro
+                </Link>
+              )}
+              {billing.canManage && (
+                <button
+                  onClick={openPortal}
+                  disabled={portal.busy}
+                  className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                >
+                  {portal.busy ? "Opening..." : "Manage billing"}
+                </button>
+              )}
+              {portal.error && <p className="text-sm text-red-700">{portal.error}</p>}
+            </div>
+          )}
 
           {!usage.emailVerified && (
             <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
@@ -89,9 +154,23 @@ export default function PlanCredits({ card }) {
             ))}
           </ul>
 
-          {!usage.isPro && (
+          {!usage.isPro && billing && !billing.enabled && (
             <p className="mt-4 text-sm text-slate-600">
               Student Pro, with far more AI every month, is coming soon.
+            </p>
+          )}
+
+          {billing?.enabled && (
+            <p className="mt-4 text-xs text-slate-500">
+              A problem with a payment, or want a refund? Email{" "}
+              <a href={supportMailto("Billing question")} className="font-medium text-indigo-600 hover:underline">
+                {SUPPORT_EMAIL}
+              </a>{" "}
+              with the email address on your account. See the{" "}
+              <Link href="/refunds" className="font-medium text-indigo-600 hover:underline">
+                refund policy
+              </Link>
+              .
             </p>
           )}
         </>

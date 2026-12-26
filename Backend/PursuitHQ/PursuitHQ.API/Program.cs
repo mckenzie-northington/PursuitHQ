@@ -242,6 +242,34 @@ builder.Services.AddScoped<AiCallGate>();
 builder.Services.AddScoped<IEntitlementService, EntitlementService>();
 
 // ---------------------------------------------------------------------------
+// Billing (Stripe)
+//
+// Off unless Billing__Enabled is true; the app runs without Stripe. When it
+// is on, a missing or wrong setting stops startup rather than surfacing as a
+// failed checkout later - and a live key is refused unless
+// Billing__AllowLiveKeys is set on purpose. Only names are reported, never
+// values.
+// ---------------------------------------------------------------------------
+var billingOptions = BillingOptions.From(builder.Configuration);
+var billingProblems = billingOptions.Problems();
+if (billingProblems.Count > 0)
+{
+    throw new InvalidOperationException(
+        "Billing is enabled but not set up correctly:\n  - " + string.Join("\n  - ", billingProblems));
+}
+
+builder.Services.AddSingleton(billingOptions);
+if (billingOptions.Enabled)
+{
+    builder.Services.AddSingleton<IStripeGateway, StripeGateway>();
+}
+else
+{
+    builder.Services.AddSingleton<IStripeGateway, DisabledStripeGateway>();
+}
+builder.Services.AddScoped<IBillingService, BillingService>();
+
+// ---------------------------------------------------------------------------
 // Controllers and Swagger
 // ---------------------------------------------------------------------------
 builder.Services.AddControllers();
@@ -383,6 +411,19 @@ builder.Services.AddRateLimiter(options =>
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(10)
+            }));
+
+    // Starting checkout or opening the portal, by user. Each one is a Stripe
+    // API call; a person needs a handful, not dozens.
+    options.AddPolicy("billing", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? context.Connection.RemoteIpAddress?.ToString()
+                ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
                 Window = TimeSpan.FromMinutes(10)
             }));
 

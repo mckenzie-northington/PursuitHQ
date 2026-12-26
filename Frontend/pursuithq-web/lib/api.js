@@ -284,6 +284,17 @@ export const usage = {
   get: () => api.get("/api/usage"),
 };
 
+/**
+ * Student Pro. checkout and portal return { url } on Stripe's site; the
+ * plan itself only changes when Stripe confirms a payment.
+ */
+export const billing = {
+  status: () => api.get("/api/billing"),
+  checkout: (plan) => api.post("/api/billing/checkout", { plan }),
+  portal: () => api.post("/api/billing/portal", {}),
+  sync: (sessionId) => api.post("/api/billing/sync", { sessionId }),
+};
+
 export const students = {
   /** Only lists people who have opted in; under two characters returns nothing. */
   search: (q) => api.get(`/api/students/search?q=${encodeURIComponent(q)}`),

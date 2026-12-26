@@ -561,10 +561,22 @@ namespace PursuitHQ.API.Controllers
         [HttpDelete("me")]
         [Authorize]
         public async Task<IActionResult> DeleteMe(
-            [FromServices] IFileStorageService storage)
+            [FromServices] IFileStorageService storage,
+            [FromServices] IBillingService billing)
         {
             var user = await GetCurrentUserAsync();
             if (user is null) return Unauthorized();
+
+            // Before anything is removed: a subscription left running would
+            // keep charging a card for an account that no longer exists, and
+            // once the row is gone nothing here knows which subscription it
+            // was. If Stripe cannot be reached, nothing is deleted.
+            if (!await billing.CancelForAccountDeletionAsync(user, CancellationToken.None))
+            {
+                return StatusCode(502, new ApiErrorDto(
+                    "SubscriptionNotCancelled",
+                    "We couldn't cancel your Student Pro subscription, so your account hasn't been deleted yet. Try again in a few minutes, or cancel it in Manage billing first."));
+            }
 
             // Files first, while the rows that name them still exist. Deleting
             // the user first would cascade the rows away and leave every file

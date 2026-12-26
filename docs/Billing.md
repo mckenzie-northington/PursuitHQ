@@ -1,0 +1,105 @@
+# Billing (Stripe, test mode)
+
+Student Pro is sold through Stripe Checkout: **$7/month** (subscription) or
+**$25 once** for a 120-day Semester Pass, both plus tax. PursuitHQ never sees
+a card. Billing is **off by default**; nothing here runs until you turn it on.
+
+## How it fits together
+
+- `POST /api/billing/checkout` creates a Stripe Checkout Session and returns
+  its URL. The plan does **not** change here.
+- Stripe calls `POST /api/stripe/webhook`. The signature is checked, the
+  event's object is fetched fresh from Stripe, and the user's plan columns are
+  updated. Each event is applied once.
+- `/billing/success` calls `POST /api/billing/sync` with the session id, which
+  asks Stripe directly, so the upgrade shows even if the webhook is slow
+  (Render's free tier sleeps).
+- `POST /api/billing/portal` opens Stripe's customer portal: cards, invoices,
+  cancelling.
+- Deleting an account cancels a running subscription first. If Stripe can't be
+  reached, the account is not deleted.
+
+## One-time setup in the Stripe dashboard (test mode)
+
+Make sure the **Test mode** toggle is on for all of this.
+
+1. **Product and prices.** Product catalog → Add product "Student Pro".
+   - Price 1: $7.00, recurring, monthly. Copy its id (`price_...`).
+   - Price 2: $25.00, one-off. Copy its id (`price_...`).
+   - Set both prices to tax **exclusive**.
+2. **Tax.** Settings → Tax: add your origin address and turn on Stripe Tax.
+   Without this, checkout fails with `TaxMode` = `StripeTax`. If your account
+   is eligible for Managed Payments instead, set `Billing:TaxMode` to
+   `ManagedPayments`.
+3. **Customer portal.** Settings → Billing → Customer portal: turn on
+   cancelling subscriptions (at period end) and updating payment methods, then
+   save. The portal button fails until this is saved once.
+4. **API key.** Developers → API keys: the **secret** test key (`sk_test_...`).
+
+## Running it locally
+
+Secrets go in user-secrets, in
+`C:\Users\mcken\Desktop\Personal Projects\PursuitHQ\Backend\PursuitHQ\PursuitHQ.API`.
+Each command asks nothing back and prints nothing secret:
+
+```powershell
+dotnet user-secrets set STRIPE_SECRET_KEY "sk_test_..."
+dotnet user-secrets set STRIPE_MONTHLY_PRICE_ID "price_..."
+dotnet user-secrets set STRIPE_SEMESTER_PRICE_ID "price_..."
+dotnet user-secrets set Billing:Enabled true
+```
+
+The webhook secret comes from the Stripe CLI, which forwards test events to
+your machine:
+
+```powershell
+stripe login
+stripe listen --forward-to http://localhost:5051/api/stripe/webhook
+```
+
+`stripe listen` prints a `whsec_...` secret once at the start. Save it:
+
+```powershell
+dotnet user-secrets set STRIPE_WEBHOOK_SECRET "whsec_..."
+```
+
+Then restart the API and keep `stripe listen` running while testing.
+
+Test cards: `4242 4242 4242 4242` (works), `4000 0000 0000 0341` (attaches, then
+fails at the first renewal), any future date, any CVC, any postcode.
+
+## Production (Render), later
+
+Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_MONTHLY_PRICE_ID`,
+`STRIPE_SEMESTER_PRICE_ID` and `Billing__Enabled=true`. Add a webhook endpoint
+in the dashboard pointing at `https://<api>/api/stripe/webhook` with these
+events:
+
+- `checkout.session.completed`, `checkout.session.async_payment_succeeded`
+- `customer.subscription.created`, `.updated`, `.deleted`, `.paused`, `.resumed`
+- `invoice.paid`, `invoice.payment_failed`
+
+A live key (`sk_live_...`) stops the API at startup unless
+`Billing__AllowLiveKeys=true` is also set. Leave it unset until launch.
+
+If billing is on and a setting is missing or malformed, the API refuses to
+start and names the setting (never its value).
+
+## Refunds
+
+The policy students see is `/refunds` (`app/refunds/page.js`), summarised in
+the terms (section "Paid plans, cancelling and refunds"):
+
+- cancel any time; a monthly plan runs to the end of the paid month;
+- full refund within 7 days of a person's first purchase;
+- billing mistakes refunded whenever they happened;
+- everything else by email to the support address (`lib/support.js`).
+
+In the Stripe dashboard, Settings → Public details: set the support email and
+the support, terms and refund policy URLs, so Stripe's receipts and checkout
+point at them.
+
+Refunds are done in the Stripe dashboard. A refunded **monthly** plan: cancel
+the subscription there too; the webhook then ends Pro. A refunded **Semester
+Pass** is not ended automatically; until that is built, end it by setting the
+user's `PlanExpiresAtUtc` to now in the database.

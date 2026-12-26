@@ -7,8 +7,8 @@
 // an AI button needs its own copy of this. Dismissible, and it never blocks
 // anything else: the rest of PursuitHQ keeps working without credits.
 //
-// Until billing exists it says Pro is coming soon rather than linking to a
-// checkout that is not there.
+// Points to the pricing page, which says "coming soon" itself while billing
+// is switched off on the server.
 // ---------------------------------------------------------------------------
 
 import { useEffect, useState } from "react";
@@ -105,12 +105,19 @@ export default function UpgradeModal() {
             </div>
           ) : (
             <div className="rounded-md border border-indigo-200 bg-indigo-50 px-4 py-3">
-              <p className="text-sm font-medium text-indigo-900">Student Pro is coming soon</p>
+              <p className="text-sm font-medium text-indigo-900">Get more with Student Pro</p>
               <p className="mt-1 text-sm text-indigo-800">
-                Hundreds of AI study messages and dozens of study tools every month, for less
-                than a textbook. Your courses, calendar, assignments and group chats stay
-                free either way.
+                Hundreds of AI study messages and dozens of study tools every month, from $7 a
+                month or $25 for a semester. Your courses, calendar, assignments and group chats
+                stay free either way.
               </p>
+              <Link
+                href="/pricing"
+                onClick={close}
+                className="mt-3 inline-block rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700"
+              >
+                See Student Pro
+              </Link>
             </div>
           )}
 

@@ -57,6 +57,10 @@ export default function AuthShell({ title, subtitle, wide = false, children }) {
           <Link href="/terms" className="hover:text-[#eef3ef]">
             Terms
           </Link>
+          <span className="mx-2">·</span>
+          <Link href="/refunds" className="hover:text-[#eef3ef]">
+            Refunds
+          </Link>
         </p>
       </aside>
 

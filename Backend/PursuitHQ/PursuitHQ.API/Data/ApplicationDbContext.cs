@@ -79,6 +79,9 @@ namespace PursuitHQ.API.Data
         /// <summary>Estimated AI spend per UTC month, free and paid. No user ids.</summary>
         public DbSet<AiSpend> AiSpends => Set<AiSpend>();
 
+        /// <summary>Stripe events already handled. See ProcessedStripeEvent.</summary>
+        public DbSet<ProcessedStripeEvent> ProcessedStripeEvents => Set<ProcessedStripeEvent>();
+
         /// <summary>
         /// Every DateTime column is PostgreSQL "timestamp with time zone", and
         /// Npgsql refuses to write a DateTime whose Kind is Unspecified to one.
@@ -255,6 +258,17 @@ namespace PursuitHQ.API.Data
                     .HasForeignKey(c => c.UserId)
                     .OnDelete(DeleteBehavior.Cascade);
             });
+
+            builder.Entity<ProcessedStripeEvent>(e =>
+            {
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Id).HasMaxLength(255);
+                e.Property(x => x.Type).HasMaxLength(100);
+            });
+
+            // Webhooks find the user by their Stripe customer.
+            builder.Entity<ApplicationUser>()
+                .HasIndex(u => u.StripeCustomerId);
 
             builder.Entity<AiSpend>(e =>
             {

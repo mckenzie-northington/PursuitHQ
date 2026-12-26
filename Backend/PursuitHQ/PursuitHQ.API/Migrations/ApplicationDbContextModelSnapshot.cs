@@ -324,6 +324,9 @@ namespace PursuitHQ.API.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<bool>("PlanCancelAtPeriodEnd")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime?>("PlanExpiresAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -374,6 +377,8 @@ namespace PursuitHQ.API.Migrations
                     b.HasIndex("NormalizedUserName")
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
+
+                    b.HasIndex("StripeCustomerId");
 
                     b.ToTable("AspNetUsers", (string)null);
                 });
@@ -1234,6 +1239,25 @@ namespace PursuitHQ.API.Migrations
                         .IsUnique();
 
                     b.ToTable("NotificationPreferences");
+                });
+
+            modelBuilder.Entity("PursuitHQ.API.Models.ProcessedStripeEvent", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime>("ProcessedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ProcessedStripeEvents");
                 });
 
             modelBuilder.Entity("PursuitHQ.API.Models.Quiz", b =>

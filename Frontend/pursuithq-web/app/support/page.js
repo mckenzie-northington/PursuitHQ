@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { support as supportApi } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/support";
 
 /**
  * Where people say the app is broken.
@@ -158,6 +159,26 @@ export default function SupportPage() {
           </span>
         </div>
       </form>
+
+      <div className="mt-6 rounded-xl border border-slate-200 bg-white p-5">
+        <h2 className="font-medium text-slate-900">Billing and Student Pro</h2>
+        <p className="mt-2 text-sm text-slate-600">
+          For a refund, a charge you don&apos;t recognise, a payment that failed, or paying without
+          getting Student Pro, email{" "}
+          <a href={supportMailto("Billing question")} className="font-medium text-indigo-600 hover:underline">
+            {SUPPORT_EMAIL}
+          </a>{" "}
+          with the email address on your account. To change a card, see invoices or cancel, use{" "}
+          <Link href="/settings#plan" className="font-medium text-indigo-600 hover:underline">
+            Manage billing in Settings
+          </Link>
+          . See the{" "}
+          <Link href="/refunds" className="font-medium text-indigo-600 hover:underline">
+            refund and cancellation policy
+          </Link>
+          .
+        </p>
+      </div>
 
       <p className="mt-6 text-xs text-slate-500">
         Reporting another student for how they are behaving is a different thing -

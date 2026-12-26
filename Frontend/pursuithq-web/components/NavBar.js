@@ -8,6 +8,7 @@ import Avatar from "./Avatar";
 import ProfilePanel from "./ProfilePanel";
 import Wordmark from "./Wordmark";
 import { useUnread } from "@/lib/useUnread";
+import { useUsage } from "@/lib/useUsage";
 
 const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
@@ -27,6 +28,7 @@ const LINKS = [
  * than have the drawer be a subset of the app, it carries everything.
  */
 const DRAWER_EXTRAS = [
+  { href: "/pricing", label: "Student Pro" },
   { href: "/settings", label: "Settings" },
   { href: "/support", label: "Report a problem" },
 ];
@@ -40,6 +42,11 @@ export default function NavBar() {
   // Called unconditionally - hooks cannot sit behind the early return below,
   // and the hook itself does nothing until there is a signed-in user.
   const unread = useUnread();
+
+  // Shared with every credit badge, so this costs no extra request. Until it
+  // loads, and for anybody already on Pro, there is no upgrade button.
+  const { usage } = useUsage();
+  const showUpgrade = usage && !usage.isPro;
 
   // Navigating closes the drawer. Without this, tapping a link slides the panel
   // shut only if the destination happens to unmount it, and the app looks stuck.
@@ -107,6 +114,19 @@ export default function NavBar() {
           </div>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            {showUpgrade && (
+              <Link
+                href="/pricing"
+                className={`hidden rounded-md px-3 py-1.5 text-sm font-medium transition-colors sm:inline-block ${
+                  pathname === "/pricing"
+                    ? "bg-indigo-600 text-white"
+                    : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                }`}
+              >
+                Upgrade
+              </Link>
+            )}
+
             <Link
               href="/messages"
               title={waiting > 0 ? `${waiting} waiting` : "Messages"}

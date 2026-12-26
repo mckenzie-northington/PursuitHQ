@@ -52,7 +52,7 @@ export const metadata = {
     "The rules for using PursuitHQ, in plain English: who can join, what you may post, and what the app does not promise.",
 };
 
-const LAST_UPDATED = "29 October 2026";
+const LAST_UPDATED = "26 December 2026";
 
 const SECTIONS = [
   { id: "what", title: "What PursuitHQ is" },
@@ -65,6 +65,7 @@ const SECTIONS = [
   { id: "ai", title: "The AI features" },
   { id: "as-is", title: "This is provided as-is" },
   { id: "backups", title: "Keep your own copy" },
+  { id: "paid", title: "Paid plans, cancelling and refunds" },
   { id: "closing", title: "Closing your account" },
   { id: "copyright", title: "Copyright complaints" },
   { id: "disputes", title: "Disagreements, and how they get settled" },
@@ -329,6 +330,34 @@ export default function TermsPage() {
           </p>
         </Section>
 
+        <Section id="paid" number={n("paid")} title="Paid plans, cancelling and refunds">
+          <p>
+            Most of PursuitHQ is free. Student Pro, which adds more AI credits, costs $7 a month
+            or $25 for a 120-day Semester Pass, plus any sales tax. Payments are handled by
+            Stripe; PursuitHQ never sees your card.
+          </p>
+          <p>
+            A monthly plan renews every month until you cancel it, which you can do at any time
+            in Settings → Plan &amp; AI credits → Manage billing. It then runs to the end of the
+            month you paid for. A Semester Pass does not renew.
+          </p>
+          <p>
+            You can get a full refund within 7 days of your first purchase, and any billing
+            mistake is refunded whenever it happened. The{" "}
+            <a href="/refunds" className="font-medium text-indigo-600 hover:text-indigo-700">
+              Refund and cancellation policy
+            </a>{" "}
+            has the details. For anything about a payment, email{" "}
+            <a
+              href="mailto:support@pursuit-hq.com?subject=Billing%20question"
+              className="font-medium text-indigo-600 hover:text-indigo-700"
+            >
+              support@pursuit-hq.com
+            </a>
+            .
+          </p>
+        </Section>
+
         <Section id="closing" number={n("closing")} title="Closing your account">
           <p>
             You can delete your account at any time from Settings. Doing so
@@ -554,6 +583,10 @@ export default function TermsPage() {
         See also the{" "}
         <a href="/privacy" className="font-medium text-indigo-600 hover:text-indigo-700">
           Privacy Policy
+        </a>{" "}
+        and the{" "}
+        <a href="/refunds" className="font-medium text-indigo-600 hover:text-indigo-700">
+          Refund and cancellation policy
         </a>
         .
       </p>

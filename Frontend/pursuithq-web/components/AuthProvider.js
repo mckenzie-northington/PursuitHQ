@@ -41,6 +41,12 @@ const PUBLIC_ROUTES = [
   // The link in the welcome email. Often opened on a phone that is not
   // signed in, and verifying needs nothing but the link itself.
   "/verify-email",
+  // What Student Pro costs. Somebody deciding whether to sign up should be
+  // able to see the price first.
+  "/pricing",
+  // Read before buying, and by people who can no longer sign in to ask for
+  // a refund.
+  "/refunds",
 ];
 
 /**

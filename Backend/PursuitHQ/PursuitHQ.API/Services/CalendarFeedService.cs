@@ -204,6 +204,8 @@ namespace PursuitHQ.API.Services
                     a.CourseId,
                     a.Title,
                     a.DueDate,
+                    a.HasDueTime,
+                    a.Type,
                     a.Status,
                     CourseName = a.Course!.Name,
                     a.Course.ColorHex
@@ -215,14 +217,20 @@ namespace PursuitHQ.API.Services
                 Id = $"assignment-{a.Id}",
                 Type = CalendarItemType.Assignment,
                 Title = a.Title,
-                Subtitle = a.CourseName,
+                // "Calculus II · Exam", so an exam is not mistaken for homework
+                // at a glance. Plain assignments keep the course name alone.
+                Subtitle = a.Type == AssignmentType.Assignment
+                    ? a.CourseName
+                    : $"{a.CourseName} · {a.Type}",
                 Date = DateOnly.FromDateTime(a.DueDate),
                 // An assignment is not an appointment: it belongs in the
                 // all-day strip, not slotted into the 11pm row of the hour
                 // grid. The deadline time still rides along, because "due
                 // 11:59 PM" is worth reading.
                 IsAllDay = true,
-                StartTime = TimeOnly.FromDateTime(a.DueDate),
+                // Date-only deadlines carry no time: 11:59 PM would read as
+                // something the syllabus said.
+                StartTime = a.HasDueTime ? TimeOnly.FromDateTime(a.DueDate) : null,
                 EndTime = null,
                 ColorHex = a.ColorHex,
                 CourseId = a.CourseId,

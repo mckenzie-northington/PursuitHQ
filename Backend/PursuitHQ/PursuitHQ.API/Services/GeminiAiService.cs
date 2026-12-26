@@ -35,7 +35,8 @@ namespace PursuitHQ.API.Services
             // Before anything is sent: no reserved credit, no call. See AiCallGate.
             _gate.EnsureOpen();
 
-            using var json = await SendAsync(prompt.Input, settings, ct, systemInstruction: prompt.System);
+            using var json = await SendAsync(
+                prompt.Input, settings, ct, systemInstruction: prompt.System, responseSchema: prompt.ResponseSchema);
 
             _gate.Record(ReadUsage(json, settings.Model));
 
@@ -121,7 +122,7 @@ namespace PursuitHQ.API.Services
 
         private async Task<JsonDocument> SendAsync(
             string prompt, AiCallSettings settings, CancellationToken ct,
-            string? systemInstruction = null)
+            string? systemInstruction = null, object? responseSchema = null)
         {
             if (!IsConfigured)
             {
@@ -161,6 +162,19 @@ namespace PursuitHQ.API.Services
             }
 
             payload["input"] = prompt;
+
+            // Structured output: the answer comes back as JSON text matching
+            // this schema. Top level in the Interactions API, not inside
+            // generation_config.
+            if (responseSchema is not null)
+            {
+                payload["response_format"] = new Dictionary<string, object>
+                {
+                    ["type"] = "text",
+                    ["mime_type"] = "application/json",
+                    ["schema"] = responseSchema
+                };
+            }
 
             var serialized = JsonSerializer.Serialize(payload);
 

@@ -39,6 +39,8 @@ namespace PursuitHQ.API.DTOs.Dashboard
         public string? ColorHex { get; set; }
         public string Title { get; set; } = string.Empty;
         public DateTime DueDate { get; set; }
+        public bool HasDueTime { get; set; }
+        public AssignmentType Type { get; set; }
         public AssignmentStatus Status { get; set; }
         public bool IsOverdue { get; set; }
     }

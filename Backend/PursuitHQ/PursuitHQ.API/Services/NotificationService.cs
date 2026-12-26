@@ -187,13 +187,19 @@ namespace PursuitHQ.API.Services
                 var course = assignment.Course?.Name ?? "your course";
                 var when = Describe(assignment.DueDate - localNow);
 
+                // A date-only deadline (most syllabus imports) is stored at
+                // 23:59; saying "at 11:59 PM" would state a time nobody gave.
+                var dueLine = assignment.HasDueTime
+                    ? $"{assignment.DueDate:dddd, d MMMM} at {assignment.DueDate:h:mm tt}"
+                    : $"{assignment.DueDate:dddd, d MMMM}";
+
                 var html =
                     $"<p><strong>{Encode(assignment.Title)}</strong> ({Encode(course)}) is due {Encode(when)}.</p>"
-                    + $"<p style=\"color:#475569\">Due {assignment.DueDate:dddd, d MMMM} at {assignment.DueDate:h:mm tt}</p>";
+                    + $"<p style=\"color:#475569\">Due {dueLine}</p>";
 
                 var text =
                     $"{assignment.Title} ({course}) is due {when}.\n"
-                    + $"Due: {assignment.DueDate:dddd, d MMMM} at {assignment.DueDate:h:mm tt}";
+                    + $"Due: {dueLine}";
 
                 await SendOnceAsync(
                     recipient,

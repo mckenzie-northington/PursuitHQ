@@ -18,5 +18,11 @@ namespace PursuitHQ.API.DTOs.Assignments
 
         [MaxLength(20)]
         public string? Grade { get; set; }
+
+        // Optional, and left unchanged when omitted, so a client that does not
+        // know about them cannot reset an imported date-only exam to an
+        // assignment due at a specific minute just by editing its title.
+        public AssignmentType? Type { get; set; }
+        public bool? HasDueTime { get; set; }
     }
 }

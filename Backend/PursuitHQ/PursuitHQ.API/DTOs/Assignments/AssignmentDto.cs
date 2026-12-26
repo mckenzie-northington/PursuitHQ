@@ -10,6 +10,8 @@ namespace PursuitHQ.API.DTOs.Assignments
         public string Title { get; set; } = string.Empty;
         public string? Description { get; set; }
         public DateTime DueDate { get; set; }
+        public bool HasDueTime { get; set; }
+        public AssignmentType Type { get; set; }
         public AssignmentStatus Status { get; set; }
         public string? Grade { get; set; }
         public DateTime CreatedAt { get; set; }

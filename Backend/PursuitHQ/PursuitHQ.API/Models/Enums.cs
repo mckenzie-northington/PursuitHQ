@@ -7,6 +7,20 @@
         Completed = 2
     }
 
+    /// <summary>
+    /// What kind of work an assignment is. Existing rows, and anything added
+    /// without saying, are Assignment (0).
+    /// </summary>
+    public enum AssignmentType
+    {
+        Assignment = 0,
+        Exam = 1,
+        Quiz = 2,
+        Project = 3,
+        Reading = 4,
+        Other = 5
+    }
+
     public enum EventType
     {
         Work = 0,

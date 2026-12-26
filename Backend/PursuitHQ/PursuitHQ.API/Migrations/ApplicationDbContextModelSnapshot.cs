@@ -401,12 +401,18 @@ namespace PursuitHQ.API.Migrations
                     b.Property<string>("Grade")
                         .HasColumnType("text");
 
+                    b.Property<bool>("HasDueTime")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 

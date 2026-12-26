@@ -259,7 +259,7 @@ export default function CoursesPage() {
                 </div>
               </div>
 
-              <div className="flex shrink-0 gap-2">
+              <div className="flex shrink-0 flex-wrap gap-2">
                 <Link
                   href={`/courses/${course.id}/materials`}
                   className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
@@ -277,6 +277,12 @@ export default function CoursesPage() {
                   className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
                 >
                   Tests
+                </Link>
+                <Link
+                  href={`/courses/${course.id}/import`}
+                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+                >
+                  Import syllabus
                 </Link>
                 <button onClick={() => startEdit(course)} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
                   Edit

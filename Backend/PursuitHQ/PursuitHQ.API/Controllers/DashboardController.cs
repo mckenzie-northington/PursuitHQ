@@ -64,6 +64,8 @@ namespace PursuitHQ.API.Controllers
                     ColorHex = a.Course.ColorHex,
                     Title = a.Title,
                     DueDate = a.DueDate,
+                    HasDueTime = a.HasDueTime,
+                    Type = a.Type,
                     Status = a.Status,
                     IsOverdue = a.DueDate < now
                 })

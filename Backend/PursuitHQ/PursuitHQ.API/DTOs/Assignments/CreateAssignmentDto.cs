@@ -18,5 +18,10 @@ namespace PursuitHQ.API.DTOs.Assignments
         public DateTime DueDate { get; set; }
 
         public AssignmentStatus Status { get; set; } = AssignmentStatus.NotStarted;
+
+        public AssignmentType Type { get; set; } = AssignmentType.Assignment;
+
+        /// <summary>False for "due that day, no time given". See Assignment.HasDueTime.</summary>
+        public bool HasDueTime { get; set; } = true;
     }
 }

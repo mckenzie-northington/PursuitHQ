@@ -222,7 +222,7 @@ Proposed caps (visible output + thinking headroom, all in config):
 | Resume parse | 4,000 | 20,000 chars |
 | Resume review | 2,500 | resume JSON |
 | Job match | 2,000 | resume + 15,000 chars |
-| Syllabus import (Phase 2) | 6,000 | 40,000 chars |
+| Syllabus import (Phase 2) | 8,000 per part | 120,000 chars, read in parts of 25,000; a part whose answer is cut off is split and re-read; at most 10 calls per import |
 
 ---
 
@@ -317,6 +317,35 @@ Fixed monthly costs that start when you charge money: see §9.
   migration; the course page (entry point)
 - Reused: `TextExtractionService`, upload validation, `PromptFence`
 - Tests: `SyllabusImportTests.cs`
+- **As built:**
+  - `POST api/courses/{id}/syllabus/extract` (a course material id, or pasted
+    text) returns rows to review and saves nothing. `.../confirm` saves the kept
+    rows in one transaction.
+  - A new upload goes through the normal Materials upload (same checks and
+    storage), so the syllabus is also kept with the course's files.
+  - The model returns month, day and year separately (0 when not stated).
+    The server works out a missing year from the course's start/end dates, then
+    from a year in the semester name, and otherwise leaves the date for the
+    student. Nothing is invented.
+  - Gemini structured output: `AiPrompt.ResponseSchema`, sent as top-level
+    `response_format`. The server still validates every field.
+  - Q6 accepted: `Assignment.Type` and `Assignment.HasDueTime`. A date-only
+    item is stored at 23:59 that day and shown without a time on the
+    calendar, dashboard and reminder emails. Existing rows keep
+    `HasDueTime = true`.
+  - Imports are Assignment rows, so the calendar shows them; no CalendarEvent
+    rows are created. One "created" email per import, not one per row.
+  - Schedule filter (no AI): only lines with dates or deadline words, plus two
+    lines of context each side, are sent. It falls back to the whole syllabus
+    when it finds fewer than 3 dated lines or would keep 80% or more. The
+    review page says when it was used, with "Read the whole syllabus" (one
+    more import). Up to 400,000 characters are taken from a file before the
+    filter, and up to 120,000 are sent.
+  - Long syllabi: read in parts (see §5). Cost per import is about $0.01-0.03
+    for a normal syllabus (1-2 parts) and at most about $0.22 (10 calls at
+    the cap). The worst case for a Pro user doing all 20 imports that way is
+    about $4.40 a month; realistic use is well under $1. All of it is counted
+    against the free-tier budget when the user is free.
 
 **Phase 3 — group invite links**
 - New:

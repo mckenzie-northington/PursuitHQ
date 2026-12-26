@@ -193,7 +193,7 @@ export default function DashboardPage() {
                             {assignment.title}
                           </p>
                           <p className="truncate text-xs text-slate-500">
-                            {assignment.courseName} · {dueLabel(assignment.dueDate)}
+                            {assignment.courseName} · {dueLabel(assignment.dueDate, assignment.hasDueTime)}
                           </p>
                         </div>
                         {assignment.isOverdue && !done && (
@@ -354,17 +354,20 @@ function greeting() {
 }
 
 /** "Today, 11:59 PM", "Tomorrow", or "Thu" - relative reads faster than a date. */
-function dueLabel(value) {
+function dueLabel(value, hasTime = true) {
   const due = new Date(value);
 
   const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const days = Math.round((startOfDay(due) - startOfDay(new Date())) / 86400000);
 
-  const time = due.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  // A date-only deadline has no time to show: ", 11:59 PM" would be invented.
+  const time = hasTime === false
+    ? ""
+    : `, ${due.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
 
-  if (days === 0) return `due today, ${time}`;
-  if (days === 1) return `due tomorrow, ${time}`;
+  if (days === 0) return `due today${time}`;
+  if (days === 1) return `due tomorrow${time}`;
   if (days < 0) return `was due ${due.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
 
-  return `due ${due.toLocaleDateString(undefined, { weekday: "short" })}, ${time}`;
+  return `due ${due.toLocaleDateString(undefined, { weekday: "short" })}${time}`;
 }

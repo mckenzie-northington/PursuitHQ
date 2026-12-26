@@ -54,6 +54,14 @@ namespace PursuitHQ.API.Services
         /// is easier to reason about than two.
         /// </summary>
         public string Input { get; init; } = string.Empty;
+
+        /// <summary>
+        /// A JSON Schema the answer must follow (Gemini structured output), or
+        /// null for free text. Structured output makes the shape reliable, not
+        /// the content: the caller still validates every field, because a
+        /// well-formed answer can still hold a date that does not exist.
+        /// </summary>
+        public object? ResponseSchema { get; init; }
     }
 
     /// <summary>

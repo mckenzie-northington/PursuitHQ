@@ -9,7 +9,19 @@ import AssignmentCheckbox from "@/components/calendar/AssignmentCheckbox";
 // Matches the AssignmentStatus enum in the API.
 const STATUS = { 0: "Not started", 1: "In progress", 2: "Completed" };
 
-const BLANK = { courseId: "", title: "", description: "", dueDate: "", status: 0, grade: "" };
+// AssignmentType on the API. 0 is the default and is not labelled in the list.
+const TYPES = { 0: "Assignment", 1: "Exam", 2: "Quiz", 3: "Project", 4: "Reading", 5: "Other" };
+
+const BLANK = {
+  courseId: "",
+  title: "",
+  description: "",
+  dueDate: "",
+  status: 0,
+  grade: "",
+  type: 0,
+  hasTime: true,
+};
 
 /**
  * Turns what the API sends into what a datetime-local input wants.
@@ -118,9 +130,14 @@ export default function AssignmentsPage() {
       courseId: String(a.courseId ?? ""),
       title: a.title ?? "",
       description: a.description ?? "",
-      dueDate: toInputValue(a.dueDate),
+      // A date-only item edits as a date, not as 11:59 PM.
+      dueDate: a.hasDueTime === false
+        ? toInputValue(a.dueDate).slice(0, 10)
+        : toInputValue(a.dueDate),
       status: a.status ?? 0,
       grade: a.grade ?? "",
+      type: a.type ?? 0,
+      hasTime: a.hasDueTime !== false,
     });
     setShowForm(true);
     setError("");
@@ -140,11 +157,16 @@ export default function AssignmentsPage() {
     // Sent exactly as typed. Converting to UTC here would store a different
     // wall-clock time than the student picked, and an 11:59 PM deadline would
     // land on the next day in the calendar.
+    //
+    // With no time, the API stores the end of that day; any time sent is
+    // ignored, but a full value keeps the request shape the same either way.
     const payload = {
       title: form.title,
       description: form.description || null,
-      dueDate: form.dueDate,
+      dueDate: form.hasTime ? form.dueDate : `${form.dueDate.slice(0, 10)}T23:59`,
       status: Number(form.status),
+      type: Number(form.type),
+      hasDueTime: form.hasTime,
     };
 
     try {
@@ -275,7 +297,35 @@ export default function AssignmentsPage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700">Due date</label>
-              <input type="datetime-local" required value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} className={input} />
+              {form.hasTime ? (
+                <input type="datetime-local" required value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} className={input} />
+              ) : (
+                <input type="date" required value={form.dueDate.slice(0, 10)} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} className={input} />
+              )}
+              <label className="mt-1.5 flex items-center gap-2 text-xs text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={!form.hasTime}
+                  onChange={(e) => {
+                    const date = form.dueDate.slice(0, 10);
+                    setForm({
+                      ...form,
+                      hasTime: !e.target.checked,
+                      // Switching back to a time starts at 11:59 PM, the usual
+                      // deadline, rather than an empty box.
+                      dueDate: e.target.checked ? date : date ? `${date}T23:59` : "",
+                    });
+                  }}
+                  className="h-3.5 w-3.5 accent-indigo-600"
+                />
+                No set time - due by the end of the day
+              </label>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700">Type</label>
+              <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className={input}>
+                {Object.entries(TYPES).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+              </select>
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700">Status</label>
@@ -348,7 +398,11 @@ export default function AssignmentsPage() {
                       {a.title}
                     </p>
                     <p className="text-sm text-slate-500">
-                      {a.courseName} · due {dueDate.toLocaleString()}
+                      {a.courseName}
+                      {a.type ? ` · ${TYPES[a.type] ?? ""}` : ""} · due{" "}
+                      {a.hasDueTime === false
+                        ? dueDate.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })
+                        : dueDate.toLocaleString()}
                       {overdue && (
                         <span className="ml-2 font-medium text-red-600">
                           Overdue · {describeLate(dueDate, now)}

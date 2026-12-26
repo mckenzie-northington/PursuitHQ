@@ -74,7 +74,7 @@ const AI_LIMIT_CODES = ["LimitReached", "FreeTierPaused", "EmailNotVerified"];
 // Requests that can spend an AI credit. After one succeeds, the remaining
 // counts shown beside AI features are refreshed.
 const AI_SPEND_PATH =
-  /\/(generate|ask|match|import|review|attempts)$/;
+  /\/(generate|ask|match|import|review|attempts|extract)$/;
 
 /**
  * Opens the upgrade window. Exported for the one endpoint that reports a
@@ -93,6 +93,14 @@ function announceUsageChanged() {
 
 function isAiLimit(data) {
   return Boolean(data && AI_LIMIT_CODES.includes(data.error));
+}
+
+/**
+ * True for an ApiError that is a refused AI credit. The upgrade window has
+ * already explained it, so a page can skip showing the same message again.
+ */
+export function isAiLimitError(err) {
+  return Boolean(err && AI_LIMIT_CODES.includes(err.code));
 }
 
 export class ApiError extends Error {
@@ -468,6 +476,16 @@ export const courses = {
     create: (courseId, data) => api.post(`/api/courses/${courseId}/schedules`, data),
     remove: (courseId, id) => api.del(`/api/courses/${courseId}/schedules/${id}`),
   },
+};
+
+/**
+ * Syllabus import: extract reads and returns rows to review (saving nothing);
+ * confirm saves the rows kept.
+ */
+export const syllabus = {
+  /** @param {{sourceMaterialId?: number, text?: string}} source */
+  extract: (courseId, source) => api.post(`/api/courses/${courseId}/syllabus/extract`, source),
+  confirm: (courseId, items) => api.post(`/api/courses/${courseId}/syllabus/confirm`, { items }),
 };
 
 export const assignments = {

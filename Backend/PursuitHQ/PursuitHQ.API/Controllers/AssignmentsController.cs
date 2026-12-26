@@ -58,6 +58,8 @@ namespace PursuitHQ.API.Controllers
                     Title = a.Title,
                     Description = a.Description,
                     DueDate = a.DueDate,
+                    HasDueTime = a.HasDueTime,
+                    Type = a.Type,
                     Status = a.Status,
                     Grade = a.Grade,
                     CreatedAt = a.CreatedAt,
@@ -98,7 +100,9 @@ namespace PursuitHQ.API.Controllers
                 CourseId = dto.CourseId,
                 Title = dto.Title,
                 Description = dto.Description,
-                DueDate = dto.DueDate,
+                DueDate = dto.HasDueTime ? dto.DueDate : EndOfDay(dto.DueDate),
+                HasDueTime = dto.HasDueTime,
+                Type = dto.Type,
                 Status = dto.Status,
                 CreatedAt = DateTime.UtcNow
             };
@@ -110,7 +114,9 @@ namespace PursuitHQ.API.Controllers
 
             await _notifier.ItemCreatedAsync(
                 CurrentUserId, "assignment", assignment.Title,
-                $"{course.Name} - due {assignment.DueDate:dddd, d MMMM} at {assignment.DueDate:h:mm tt}");
+                assignment.HasDueTime
+                    ? $"{course.Name} - due {assignment.DueDate:dddd, d MMMM} at {assignment.DueDate:h:mm tt}"
+                    : $"{course.Name} - due {assignment.DueDate:dddd, d MMMM}");
 
             return CreatedAtAction(
                 nameof(GetAssignment),
@@ -127,9 +133,12 @@ namespace PursuitHQ.API.Controllers
 
             if (assignment is null) return NotFound(NotFoundError());
 
+            if (dto.Type is AssignmentType type) assignment.Type = type;
+            if (dto.HasDueTime is bool hasTime) assignment.HasDueTime = hasTime;
+
             assignment.Title = dto.Title;
             assignment.Description = dto.Description;
-            assignment.DueDate = dto.DueDate;
+            assignment.DueDate = assignment.HasDueTime ? dto.DueDate : EndOfDay(dto.DueDate);
             assignment.Status = dto.Status;
             assignment.Grade = dto.Grade;
 
@@ -182,6 +191,13 @@ namespace PursuitHQ.API.Controllers
         /// decide whose clock it is. That decision being invisible is what made
         /// this wrong in the first place.
         /// </summary>
+        /// <summary>
+        /// 23:59 on the given day: where a date-only deadline is stored. See
+        /// Assignment.HasDueTime. Wall-clock, like every due date.
+        /// </summary>
+        public static DateTime EndOfDay(DateTime date) =>
+            DateTime.SpecifyKind(date.Date.AddHours(23).AddMinutes(59), DateTimeKind.Unspecified);
+
         private static AssignmentDto ToDto(Assignment a, DateTime now) => new()
         {
             Id = a.Id,
@@ -190,6 +206,8 @@ namespace PursuitHQ.API.Controllers
             Title = a.Title,
             Description = a.Description,
             DueDate = a.DueDate,
+            HasDueTime = a.HasDueTime,
+            Type = a.Type,
             Status = a.Status,
             Grade = a.Grade,
             CreatedAt = a.CreatedAt,

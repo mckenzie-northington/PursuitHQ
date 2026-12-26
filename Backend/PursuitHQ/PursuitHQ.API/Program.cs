@@ -155,6 +155,7 @@ builder.Services.AddScoped<IConnectionService, ConnectionService>();
 builder.Services.AddScoped<IProfilePhotoService, ProfilePhotoService>();
 builder.Services.AddScoped<ICalendarFeedService, CalendarFeedService>();
 builder.Services.AddScoped<IResumeAiService, ResumeAiService>();
+builder.Services.AddScoped<ISyllabusAiService, SyllabusAiService>();
 
 // Reads a job posting from a URL so a resume can be scored against it. A typed
 // HttpClient for pooling and a hard timeout; redirects are followed by hand

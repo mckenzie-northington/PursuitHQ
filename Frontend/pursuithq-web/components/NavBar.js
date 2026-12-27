@@ -88,8 +88,8 @@ export default function NavBar() {
       {/* Sticky and slightly see-through, so the page scrolls under a frosted
           bar and the navigation is always one click away. */}
       <header className="nav-glass sticky top-0 z-40 border-b border-slate-200">
-        <div className="mx-auto flex h-15 max-w-6xl items-stretch justify-between gap-3 px-4 sm:px-6 md:h-18">
-          <div className="flex min-w-0 items-stretch gap-8">
+        <div className="mx-auto flex h-15 max-w-7xl items-stretch justify-between gap-3 px-4 sm:px-6 md:h-18">
+          <div className="flex min-w-0 items-stretch gap-6">
             <Link href="/dashboard" className="flex shrink-0 items-center">
               <Wordmark />
             </Link>
@@ -97,13 +97,16 @@ export default function NavBar() {
             {/* The active page is marked with a rule along the bottom edge of
                 the header rather than a filled pill: quieter, and it reads as
                 a tab you are on rather than a button you pressed. */}
-            <nav className="hidden items-stretch gap-1 lg:flex">
+            {/* Only from xl (1280px) up: seven links, Upgrade, messages, a first
+                name and Sign out need about 1,100px, and squeezed any tighter
+                the last link runs into Upgrade. Narrower screens get the menu. */}
+            <nav className="hidden items-stretch gap-0.5 xl:flex">
               {LINKS.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
                   aria-current={isActive(link.href) ? "page" : undefined}
-                  className={`relative flex items-center px-3 text-sm font-medium transition after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full ${
+                  className={`relative flex items-center whitespace-nowrap px-2.5 text-sm font-medium transition after:absolute after:inset-x-2.5 after:-bottom-px after:h-0.5 after:rounded-full ${
                     isActive(link.href)
                       ? "text-slate-900 after:bg-indigo-600"
                       : "text-slate-500 after:bg-transparent hover:text-slate-900"
@@ -119,7 +122,7 @@ export default function NavBar() {
             {showUpgrade && (
               <Link
                 href="/pricing"
-                className={`hidden rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors sm:inline-block ${
+                className={`hidden shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors sm:inline-block ${
                   pathname === "/pricing"
                     ? "bg-indigo-600 text-white"
                     : "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200 hover:bg-indigo-100"
@@ -161,7 +164,7 @@ export default function NavBar() {
             {/* Wide screens keep sign-out where it has always been. */}
             <button
               onClick={signOut}
-              className="ml-1 hidden border-l border-slate-200 py-1.5 pl-4 pr-1 text-sm font-medium text-slate-500 transition hover:text-slate-900 lg:block"
+              className="ml-1 hidden border-l border-slate-200 py-1.5 pl-4 pr-1 text-sm font-medium text-slate-500 transition hover:text-slate-900 xl:block"
             >
               Sign out
             </button>
@@ -171,7 +174,7 @@ export default function NavBar() {
               onClick={() => setMenuOpen(true)}
               aria-label="Open menu"
               aria-expanded={menuOpen}
-              className="rounded-md p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+              className="rounded-md p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:hidden"
             >
               <MenuIcon />
             </button>
@@ -187,7 +190,7 @@ export default function NavBar() {
           the right edge of the screen is a maddening bug to track down.
       ------------------------------------------------------------------ */}
       <div
-        className={`fixed inset-0 z-50 lg:hidden ${
+        className={`fixed inset-0 z-50 xl:hidden ${
           menuOpen ? "" : "pointer-events-none"
         }`}
         aria-hidden={!menuOpen}

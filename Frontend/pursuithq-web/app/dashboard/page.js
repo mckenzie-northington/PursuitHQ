@@ -85,6 +85,8 @@ export default function DashboardPage() {
 
   // In time order, all-day things first. The API sends them grouped by type,
   // which is fine for a list but wrong for something laid out as a timeline.
+  // Course id -> the course's color, for the swatch beside each assignment.
+  const courseColor = Object.fromEntries(data.courses.map((c) => [c.id, c.colorHex]));
   const schedule = [...data.todaysSchedule].sort((a, b) => startMinutes(a) - startMinutes(b));
 
   return (
@@ -105,9 +107,19 @@ export default function DashboardPage() {
 
         {!empty && (
           <dl className="flex gap-8">
-            <Stat label="Open assignments" value={data.counts.openAssignments} />
-            <Stat label="Overdue" value={data.counts.overdue} alert={data.counts.overdue > 0} />
-            <Stat label="Courses" value={data.counts.courses} />
+            <Stat label="Open assignments" value={data.counts.openAssignments} accent={["var(--color-indigo-500)"]} />
+            <Stat
+              label="Overdue"
+              value={data.counts.overdue}
+              alert={data.counts.overdue > 0}
+              accent={[data.counts.overdue > 0 ? "var(--color-red-500)" : "var(--color-slate-300)"]}
+            />
+            {/* The courses' own colors, side by side: the semester at a glance. */}
+            <Stat
+              label="Courses"
+              value={data.counts.courses}
+              accent={data.courses.length > 0 ? data.courses.map((c) => c.colorHex || "#9aa1ae") : ["var(--color-slate-300)"]}
+            />
           </dl>
         )}
       </header>
@@ -196,6 +208,11 @@ export default function DashboardPage() {
                             {assignment.title}
                           </p>
                           <p className="truncate text-xs text-slate-500">
+                            <span
+                              className="course-dot mr-1.5"
+                              style={{ "--course": courseColor[assignment.courseId] || "#9aa1ae" }}
+                              aria-hidden="true"
+                            />
                             {assignment.courseName} · {dueLabel(assignment.dueDate, assignment.hasDueTime)}
                           </p>
                         </div>
@@ -258,12 +275,13 @@ export default function DashboardPage() {
                   <li key={course.id}>
                     <Link
                       href={`/courses/${course.id}/materials`}
-                      className="relative flex items-center justify-between gap-3 overflow-hidden rounded-lg border border-slate-200 py-3 pl-5 pr-4 transition hover:border-slate-300 hover:bg-slate-50"
+                      className="course-tile relative flex items-center justify-between gap-3 overflow-hidden rounded-lg border border-slate-200 py-3 pl-5 pr-4 transition hover:border-slate-300"
+                      style={{ "--course": course.colorHex || "#9aa1ae" }}
                     >
                       {/* The course's own color, as a spine down the left edge. */}
                       <span
                         className="absolute inset-y-0 left-0 w-1"
-                        style={{ backgroundColor: course.colorHex || "#a39e93" }}
+                        style={{ backgroundColor: course.colorHex || "#9aa1ae" }}
                       />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-slate-900">
@@ -306,7 +324,12 @@ function Panel({ title, href, linkLabel, className = "", children }) {
 }
 
 /** A figure in the header. The label sits under the number but is read first. */
-function Stat({ label, value, alert = false }) {
+/**
+ * One number at the top of the dashboard. The short colored bar above it gives
+ * the row some color without boxing each number in a card: one segment for a
+ * single color, or one per course for the course count.
+ */
+function Stat({ label, value, alert = false, accent = [] }) {
   return (
     <div className="flex flex-col-reverse gap-1">
       <dt className="text-xs text-slate-500">{label}</dt>
@@ -315,6 +338,13 @@ function Stat({ label, value, alert = false }) {
       >
         {value}
       </dd>
+      {accent.length > 0 && (
+        <span className="mb-1.5 flex h-1 w-8 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+          {accent.map((color, i) => (
+            <span key={i} className="h-full flex-1" style={{ backgroundColor: color }} />
+          ))}
+        </span>
+      )}
     </div>
   );
 }

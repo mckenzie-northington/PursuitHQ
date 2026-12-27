@@ -18,7 +18,7 @@ export default function AuthShell({ title, subtitle, wide = false, children }) {
   return (
     <div className="grid min-h-screen grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <aside
-        className="relative hidden flex-col justify-between overflow-hidden bg-[#12382b] px-10 py-10 text-[#eef3ef] lg:flex xl:px-14"
+        className="relative hidden flex-col justify-between overflow-hidden bg-indigo-900 px-10 py-10 text-[#eef3ef] lg:flex xl:px-14"
         style={{
           // Faint ruled lines, like a page from a notebook.
           backgroundImage:

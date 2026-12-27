@@ -241,13 +241,17 @@ export default function CoursesPage() {
         )}
 
         {courses.map((course) => (
-          <div key={course.id} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+          <div
+            key={course.id}
+            className="course-card rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+            style={{ "--course": course.colorHex || "#9aa1ae" }}
+          >
             {/* Stacked until there is room for the title and all six buttons
                 side by side; otherwise the buttons squeeze the title into a
                 sliver. */}
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4">
               <div className="flex min-w-0 items-start gap-3">
-                <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: course.colorHex || "#a39e93" }} />
+                <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: course.colorHex || "#9aa1ae" }} />
                 <div className="min-w-0">
                   <h3 className="break-words font-medium text-slate-900">{course.name}</h3>
                   <p className="text-sm text-slate-500">

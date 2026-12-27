@@ -1,4 +1,4 @@
-import { IBM_Plex_Sans, Newsreader } from "next/font/google";
+import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
 import DateOfBirthPrompt from "@/components/DateOfBirthPrompt";
 import SiteFooter from "@/components/SiteFooter";
@@ -12,24 +12,24 @@ import "./globals.css";
 /**
  * The two typefaces, shared by the landing page and the app.
  *
- * Plex is the working font: everything you read and click. Newsreader is only
- * for headlines and the wordmark, which is what keeps the app from looking like
+ * DM Sans is the working font: everything you read and click. Bricolage
+ * Grotesque is only for headlines, big numbers and the wordmark - a display
+ * face with some character, which is what keeps the app from looking like
  * every other dashboard. globals.css maps these onto Tailwind's font-sans and
- * font-serif.
+ * font-serif (the name is historical: the headline face used to be a serif).
  *
  * next/font downloads them at build time and self-hosts them, so there is no
  * request to Google when somebody loads the site and no flash of fallback text.
  */
-const sans = IBM_Plex_Sans({
+const sans = DM_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-plex",
+  variable: "--font-body",
   display: "swap",
 });
 
-const serif = Newsreader({
+const display = Bricolage_Grotesque({
   subsets: ["latin"],
-  variable: "--font-newsreader",
+  variable: "--font-display",
   display: "swap",
 });
 
@@ -78,7 +78,7 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${sans.variable} ${serif.variable}`}
+      className={`${sans.variable} ${display.variable}`}
       suppressHydrationWarning
     >
       <head>

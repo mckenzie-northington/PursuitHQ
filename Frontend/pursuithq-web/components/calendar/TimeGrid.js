@@ -62,10 +62,11 @@ export default function TimeGrid({
         pageScroll ? "" : "overflow-hidden"
       }`}
     >
-      {/* Day headers */}
+      {/* Day headers. They stick just under the nav bar, which is itself
+          sticky and 3.75rem / 4.5rem tall. */}
       <div
         className={`flex border-b border-slate-200 bg-slate-50 ${
-          pageScroll ? "sticky top-0 z-20" : ""
+          pageScroll ? "sticky top-15 z-20 md:top-18" : ""
         }`}
       >
         <div className="w-16 shrink-0 border-r border-slate-200" />

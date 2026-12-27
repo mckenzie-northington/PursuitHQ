@@ -85,7 +85,9 @@ export default function NavBar() {
     <>
       {/* Fixed heights, not padding: the messages page sizes itself to the
           viewport minus exactly 3.75rem / 4.5rem, and has to agree with this. */}
-      <header className="border-b border-slate-200 bg-white">
+      {/* Sticky and slightly see-through, so the page scrolls under a frosted
+          bar and the navigation is always one click away. */}
+      <header className="nav-glass sticky top-0 z-40 border-b border-slate-200">
         <div className="mx-auto flex h-15 max-w-6xl items-stretch justify-between gap-3 px-4 sm:px-6 md:h-18">
           <div className="flex min-w-0 items-stretch gap-8">
             <Link href="/dashboard" className="flex shrink-0 items-center">
@@ -117,10 +119,10 @@ export default function NavBar() {
             {showUpgrade && (
               <Link
                 href="/pricing"
-                className={`hidden rounded-md px-3 py-1.5 text-sm font-medium transition-colors sm:inline-block ${
+                className={`hidden rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors sm:inline-block ${
                   pathname === "/pricing"
                     ? "bg-indigo-600 text-white"
-                    : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                    : "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200 hover:bg-indigo-100"
                 }`}
               >
                 Upgrade
@@ -150,7 +152,7 @@ export default function NavBar() {
             <button
               onClick={() => setPanelOpen(true)}
               title="Your profile"
-              className="flex items-center gap-2 rounded-md py-1 pl-1 pr-1 text-sm font-medium text-slate-700 transition hover:bg-slate-100 sm:pr-2.5"
+              className="flex items-center gap-2 rounded-full py-1 pl-1 pr-1 text-sm font-medium text-slate-700 transition hover:bg-slate-100 sm:pr-3"
             >
               <Avatar student={user} size={28} />
               <span className="hidden sm:inline">{user.firstName}</span>

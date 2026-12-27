@@ -29,7 +29,7 @@ import Wordmark from "@/components/Wordmark";
 import { SUPPORT_EMAIL } from "@/lib/support";
 
 // The green band. Matches the panel in AuthShell.
-const BAND = "#12382b";
+const BAND = "#0c442d";
 const BAND_INK = "#eef3ef";
 const BAND_INK_2 = "#b9cdc2";
 const BAND_LINE = "rgb(238 243 239 / 0.14)";
@@ -39,7 +39,7 @@ const BAND_ACCENT = "#a8dcc4";
 // it shows on paper and on charcoal without needing a dark-mode variant.
 const RULED = {
   backgroundImage:
-    "repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgb(120 115 106 / 0.13) 31px, rgb(120 115 106 / 0.13) 32px)",
+    "repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgb(105 112 128 / 0.12) 31px, rgb(105 112 128 / 0.12) 32px)",
 };
 
 const FEATURES = [
@@ -140,7 +140,7 @@ const PROMISES = [
 const PREVIEW_TODAY = [
   { time: "9 AM", title: "Operating Systems", detail: "Class · Room 214", color: "#0ea5e9" },
   { time: "11 AM", title: "Calculus II", detail: "Class · Hall B", color: "#f59e0b" },
-  { time: "2 PM", title: "Study group", detail: "Event · Library, 3rd floor", color: "#2b7e60" },
+  { time: "2 PM", title: "Study group", detail: "Event · Library, 3rd floor", color: "#1d9c62" },
 ];
 
 const PREVIEW_DUE = [

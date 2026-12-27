@@ -16,7 +16,7 @@ export default function Wordmark({ size = "md", inverted = false, className = ""
       <span
         className={`flex shrink-0 items-center justify-center rounded-[6px] ${
           big ? "h-8 w-8" : "h-7 w-7"
-        } ${inverted ? "bg-[#eef3ef] text-[#12382b]" : "bg-indigo-600 text-white"}`}
+        } ${inverted ? "bg-[#eef3ef] text-indigo-900" : "bg-indigo-600 text-white"}`}
         aria-hidden="true"
       >
         <svg

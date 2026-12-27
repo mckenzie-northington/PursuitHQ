@@ -234,6 +234,9 @@ export default function AssignmentsPage() {
     }
   }
 
+  // Course id -> the course's color, for the swatch beside each assignment.
+  const courseColor = Object.fromEntries(courses.map((c) => [c.id, c.colorHex]));
+
   if (loading || !ready) {
     return <div role="status" className="mx-auto max-w-5xl px-6 py-10 text-slate-500">Loading…</div>;
   }
@@ -400,6 +403,11 @@ export default function AssignmentsPage() {
                       {a.title}
                     </p>
                     <p className="text-sm text-slate-500">
+                      <span
+                        className="course-dot mr-1.5"
+                        style={{ "--course": courseColor[a.courseId] || "#9aa1ae" }}
+                        aria-hidden="true"
+                      />
                       {a.courseName}
                       {a.type ? ` · ${TYPES[a.type] ?? ""}` : ""} · due{" "}
                       {a.hasDueTime === false

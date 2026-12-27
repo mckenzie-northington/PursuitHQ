@@ -35,7 +35,7 @@ export default function StudentsPage() {
   }, [loading, user, refreshCount]);
 
   if (loading) {
-    return <div className="mx-auto max-w-3xl px-6 py-10 text-slate-500">Loading...</div>;
+    return <div role="status" className="mx-auto max-w-3xl px-6 py-10 text-slate-500">Loading…</div>;
   }
 
   return (
@@ -161,7 +161,7 @@ function FindStudents({ me }) {
       </p>
 
       {error && (
-        <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
         </p>
       )}
@@ -227,12 +227,12 @@ function Requests({ onChange }) {
     }
   }
 
-  if (!ready) return <p className="text-sm text-slate-500">Loading...</p>;
+  if (!ready) return <p role="status" className="text-sm text-slate-500">Loading…</p>;
 
   return (
     <div className="space-y-8">
       {error && (
-        <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
         </p>
       )}
@@ -325,11 +325,11 @@ function Connections() {
       .finally(() => setReady(true));
   }, []);
 
-  if (!ready) return <p className="text-sm text-slate-500">Loading...</p>;
+  if (!ready) return <p role="status" className="text-sm text-slate-500">Loading…</p>;
 
   if (error) {
     return (
-      <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+      <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
         {error}
       </p>
     );

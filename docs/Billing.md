@@ -7,7 +7,9 @@ a card. Billing is **off by default**; nothing here runs until you turn it on.
 ## How it fits together
 
 - `POST /api/billing/checkout` creates a Stripe Checkout Session and returns
-  its URL. The plan does **not** change here.
+  its URL. The plan does **not** change here. A monthly checkout needs
+  `agreedToAutoRenewal: true` (the pricing page's renewal checkbox); the time of
+  consent is saved in the Stripe metadata as `autoRenewConsentUtc`.
 - Stripe calls `POST /api/stripe/webhook`. The signature is checked, the
   event's object is fetched fresh from Stripe, and the user's plan columns are
   updated. Each event is applied once.
@@ -16,8 +18,35 @@ a card. Billing is **off by default**; nothing here runs until you turn it on.
   (Render's free tier sleeps).
 - `POST /api/billing/portal` opens Stripe's customer portal: cards, invoices,
   cancelling.
+- When a subscription or pass first reaches the account, `BillingEmails` sends a
+  confirmation: the price, that it renews monthly until cancelled (or that a
+  pass does not renew), how to cancel and the refund policy. It is sent once,
+  whether the webhook or the success page gets there first.
 - Deleting an account cancels a running subscription first. If Stripe can't be
   reached, the account is not deleted.
+
+## Legal requirements this covers
+
+PursuitHQ sells an automatically renewing subscription, which brings it under
+the federal Restore Online Shoppers' Confidence Act (ROSCA) and state automatic
+renewal laws, California's (Bus. & Prof. Code 17600-17606, amended July 2025)
+being the strictest. What each requirement maps to:
+
+| Requirement | Where |
+|---|---|
+| Renewal terms shown clearly, next to the request for consent | The checkbox text above the Subscribe button on `/pricing` |
+| Express consent to the renewal terms themselves | The checkbox, enforced by the API (`AutoRenewalConsentRequired`) |
+| Record of consent | `autoRenewConsentUtc` on the Stripe subscription metadata |
+| Acknowledgment the customer can keep, with terms, cancellation policy and how to cancel | The confirmation email (`BillingEmails`) |
+| Cancel online, the same way they signed up | Stripe Customer Portal, from Settings → Plan & AI credits |
+| Notice before a price change | Terms of Service: at least 30 days by email |
+| Annual reminder for plans of a year or more | Not needed: only monthly plans and a 120-day pass are sold. Needed if a yearly plan is ever added |
+| Refund policy published | `/refunds`, linked from checkout via Stripe's public details |
+| Sales tax | Stripe Managed Payments |
+
+**If you change a price,** change it in Stripe, `lib/plans.js`, the
+`BillingEmails` constants, the terms, the refund policy and this file together,
+and email existing subscribers at least 30 days before it applies to them.
 
 ## One-time setup in the Stripe dashboard (test mode)
 

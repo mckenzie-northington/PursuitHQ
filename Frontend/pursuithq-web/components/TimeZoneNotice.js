@@ -89,7 +89,7 @@ export default function TimeZoneNotice() {
         if you have actually moved.
       </p>
 
-      {error && <p className="mt-2 text-xs text-red-700">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
 
       <div className="mt-3 flex flex-wrap gap-2">
         <button

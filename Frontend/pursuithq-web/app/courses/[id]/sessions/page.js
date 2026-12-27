@@ -67,7 +67,7 @@ export default function CourseSessionsPage() {
   }
 
   if (loading || !ready) {
-    return <div className="mx-auto max-w-4xl px-6 py-10 text-slate-500">Loading...</div>;
+    return <div role="status" className="mx-auto max-w-4xl px-6 py-10 text-slate-500">Loading…</div>;
   }
 
   return (
@@ -98,7 +98,7 @@ export default function CourseSessionsPage() {
       </div>
 
       {error && (
-        <div className="mt-4 flex items-start justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div role="alert" className="mt-4 flex items-start justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           <span>{error}</span>
           <button onClick={() => setError("")} className="shrink-0 font-medium">
             Dismiss
@@ -123,7 +123,8 @@ export default function CourseSessionsPage() {
                     autoFocus
                     value={renameText}
                     onChange={(e) => setRenameText(e.target.value)}
-                    className="flex-1 rounded-md border border-indigo-400 px-3 py-1.5 text-sm outline-none"
+                    aria-label="Session name"
+                    className="flex-1 rounded-md border border-indigo-400 px-3 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                   />
                   <button
                     type="submit"

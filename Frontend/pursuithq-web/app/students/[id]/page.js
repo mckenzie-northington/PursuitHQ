@@ -77,7 +77,7 @@ export default function StudentProfilePage() {
   }
 
   if (loading || !ready) {
-    return <div className="mx-auto max-w-2xl px-6 py-10 text-slate-500">Loading...</div>;
+    return <div role="status" className="mx-auto max-w-2xl px-6 py-10 text-slate-500">Loading…</div>;
   }
 
   if (!student) {
@@ -113,7 +113,7 @@ export default function StudentProfilePage() {
       </Link>
 
       {error && (
-        <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
         </p>
       )}

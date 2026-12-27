@@ -33,7 +33,7 @@ export default function DeckPage() {
   }, [loading, user, load]);
 
   if (loading || !ready) {
-    return <div className="mx-auto max-w-3xl px-6 py-10 text-slate-500">Loading...</div>;
+    return <div role="status" className="mx-auto max-w-3xl px-6 py-10 text-slate-500">Loading…</div>;
   }
 
   if (!deck) {
@@ -83,7 +83,7 @@ export default function DeckPage() {
       </div>
 
       {error && (
-        <div className="mt-4 flex items-start justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div role="alert" className="mt-4 flex items-start justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           <span>{error}</span>
           <button onClick={() => setError("")} className="shrink-0 font-medium">
             Dismiss
@@ -203,7 +203,7 @@ function StudyMode({ deck, onError }) {
 
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-slate-200">
         <div
-          className="h-full rounded-full bg-indigo-600 transition-all"
+          className="h-full rounded-full bg-indigo-600 transition-[width] motion-reduce:transition-none"
           style={{ width: `${(position / order.length) * 100}%` }}
         />
       </div>

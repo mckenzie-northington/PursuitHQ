@@ -78,7 +78,21 @@ namespace PursuitHQ.API.Controllers
                 return BadRequest(new DTOs.ApiErrorDto("UnknownPlan", "Choose monthly or semester."));
             }
 
-            return Respond(await _billing.StartCheckoutAsync(CurrentUserId, plan.Value, ct));
+            // California's automatic renewal law (Bus. & Prof. Code 17602)
+            // wants consent to the renewal terms themselves, not just to the
+            // terms of service, so the pricing page asks for it with its own
+            // checkbox. Refused here too, so no other client can skip it.
+            if (plan == CheckoutPlan.Monthly && !dto.AgreedToAutoRenewal)
+            {
+                return BadRequest(new DTOs.ApiErrorDto("AutoRenewalConsentRequired",
+                    "Tick the box to agree that the monthly plan renews automatically until you cancel."));
+            }
+
+            // UTC like every billing timestamp: it is the moment of consent,
+            // agreed with Stripe, not a wall-clock time.
+            DateTime? consentedAtUtc = plan == CheckoutPlan.Monthly ? DateTime.UtcNow : null;
+
+            return Respond(await _billing.StartCheckoutAsync(CurrentUserId, plan.Value, ct, consentedAtUtc));
         }
 
         [HttpPost("portal")]
@@ -108,6 +122,12 @@ namespace PursuitHQ.API.Controllers
         /// <summary>"monthly" or "semester".</summary>
         [Required]
         public string Plan { get; set; } = string.Empty;
+
+        /// <summary>
+        /// The pricing page's "renews automatically until I cancel" checkbox.
+        /// Required for the monthly plan; a Semester Pass does not renew.
+        /// </summary>
+        public bool AgreedToAutoRenewal { get; set; }
     }
 
     public class SyncCheckoutDto

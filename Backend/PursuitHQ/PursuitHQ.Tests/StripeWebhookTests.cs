@@ -11,6 +11,7 @@ using Xunit;
 using PlanTier = PursuitHQ.API.Models.PlanTier;
 using SubscriptionStatus = PursuitHQ.API.Models.SubscriptionStatus;
 using BillingService = PursuitHQ.API.Services.BillingService;
+using ApiErrorDto = PursuitHQ.API.DTOs.ApiErrorDto;
 
 namespace PursuitHQ.Tests
 {
@@ -45,6 +46,7 @@ namespace PursuitHQ.Tests
         {
             public TestDb Fixture { get; } = new();
             public FakeStripe Stripe { get; } = new();
+            public FakeEmail Email { get; } = new();
 
             public Setup()
             {
@@ -60,7 +62,7 @@ namespace PursuitHQ.Tests
             }
 
             public BillingService Billing(BillingOptions? options = null) =>
-                new(Fixture.Db, Stripe, options ?? Options(), NullLogger<BillingService>.Instance) { UtcNow = Now };
+                new(Fixture.Db, Stripe, options ?? Options(), NullLogger<BillingService>.Instance, Email) { UtcNow = Now };
 
             public ApplicationUser User(string id)
             {
@@ -75,6 +77,12 @@ namespace PursuitHQ.Tests
             }
 
             public void Dispose() => Fixture.Dispose();
+        }
+
+        private sealed class FakeEmail : IEmailQueue
+        {
+            public List<EmailMessage> Sent { get; } = new();
+            public void Enqueue(EmailMessage message) => Sent.Add(message);
         }
 
         private sealed class FakeStripe : IStripeGateway
@@ -803,6 +811,87 @@ namespace PursuitHQ.Tests
 
             Assert.True(await s.Billing(Options(enabled: false)).CancelForAccountDeletionAsync(s.User(Alice), default));
             Assert.Empty(s.Stripe.Cancelled);
+        }
+
+        // ------------------------------------- consent and confirmations
+        //
+        // California's automatic renewal law: consent to the renewal terms
+        // themselves before a monthly checkout, and a confirmation afterwards
+        // that says how it renews and how to cancel.
+
+        private static BillingController CheckoutController(Setup s) =>
+            new BillingController(s.Billing(), s.Fixture.Db).AsUser(Alice);
+
+        [Fact]
+        public async Task A_monthly_checkout_needs_consent_to_automatic_renewal()
+        {
+            using var s = new Setup();
+
+            var result = await CheckoutController(s).Checkout(new StartCheckoutDto { Plan = "monthly" }, default);
+
+            var refused = Assert.IsType<BadRequestObjectResult>(result.Result);
+            Assert.Equal("AutoRenewalConsentRequired", Assert.IsType<ApiErrorDto>(refused.Value).Error);
+            Assert.Empty(s.Stripe.CheckoutRequests);
+        }
+
+        [Fact]
+        public async Task Consent_to_automatic_renewal_is_recorded_on_the_checkout()
+        {
+            using var s = new Setup();
+
+            await CheckoutController(s).Checkout(new StartCheckoutDto { Plan = "monthly", AgreedToAutoRenewal = true }, default);
+
+            Assert.NotNull(Assert.Single(s.Stripe.CheckoutRequests).AutoRenewConsentUtc);
+        }
+
+        [Fact]
+        public async Task A_semester_pass_needs_no_renewal_consent()
+        {
+            using var s = new Setup();
+
+            await CheckoutController(s).Checkout(new StartCheckoutDto { Plan = "semester" }, default);
+
+            Assert.Null(Assert.Single(s.Stripe.CheckoutRequests).AutoRenewConsentUtc);
+        }
+
+        [Fact]
+        public async Task A_new_subscription_sends_one_confirmation_with_the_renewal_terms()
+        {
+            using var s = new Setup();
+            s.Stripe.Subscriptions["sub_1"] = Sub("sub_1", "active");
+
+            await s.Billing().HandleEventAsync(Event("evt_1", "customer.subscription.created", "sub_1"), default);
+            await s.Billing().HandleEventAsync(Event("evt_2", "customer.subscription.updated", "sub_1"), default);
+
+            var mail = Assert.Single(s.Email.Sent);
+            Assert.Equal("alice@example.edu", mail.ToAddress);
+            Assert.Contains("renews every month until you cancel", mail.TextBody);
+            Assert.Contains("Manage billing", mail.TextBody);
+            Assert.Contains(BillingEmails.MonthlyPrice, mail.TextBody);
+        }
+
+        [Fact]
+        public async Task A_cancelled_subscription_sends_no_confirmation()
+        {
+            using var s = new Setup();
+            s.Stripe.Subscriptions["sub_1"] = Sub("sub_1", "incomplete_expired", endedAt: Now);
+
+            await s.Billing().HandleEventAsync(Event("evt_1", "customer.subscription.deleted", "sub_1"), default);
+
+            Assert.Empty(s.Email.Sent);
+        }
+
+        [Fact]
+        public async Task A_pass_sends_one_confirmation_saying_it_does_not_renew()
+        {
+            using var s = new Setup();
+            s.Stripe.Checkouts["cs_1"] = PassCheckout("cs_1");
+
+            await s.Billing().SyncCheckoutAsync(Alice, "cs_1", default);
+            await s.Billing().HandleEventAsync(Event("evt_1", "checkout.session.completed", "cs_1"), default);
+
+            var mail = Assert.Single(s.Email.Sent);
+            Assert.Contains("No automatic renewal", mail.TextBody);
         }
 
         // ---------------------------------------------------- startup check

@@ -288,7 +288,7 @@ export default function CalendarPage() {
   // --- render --------------------------------------------------------------
 
   if (loading || !ready) {
-    return <div className="mx-auto max-w-6xl px-6 py-10 text-slate-500">Loading...</div>;
+    return <div role="status" className="mx-auto max-w-6xl px-6 py-10 text-slate-500">Loading…</div>;
   }
 
   return (
@@ -352,7 +352,7 @@ export default function CalendarPage() {
       </div>
 
       {error && (
-        <div className="mt-4 flex items-start justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div role="alert" className="mt-4 flex items-start justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           <span>{error}</span>
           <button onClick={() => setError("")} className="shrink-0 font-medium">
             Dismiss
@@ -503,6 +503,15 @@ function DaySchedule({ dateStr, items, onItemClick, onToggleItem }) {
 function ItemDetail({ detail, onClose, onToggle, onEdit, onDelete }) {
   const { item, event } = detail;
 
+  // Escape closes it, as every other dialog in the app does.
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   const assignment = item.type === TYPE.ASSIGNMENT;
   const isEvent = item.type === TYPE.EVENT;
   const done = isDone(item);
@@ -521,7 +530,12 @@ function ItemDetail({ detail, onClose, onToggle, onEdit, onDelete }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
       <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
 
-      <div className="relative w-full max-w-sm rounded-xl border border-slate-200 bg-white shadow-xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={item.title}
+        className="relative w-full max-w-sm rounded-xl border border-slate-200 bg-white shadow-xl"
+      >
         <div className="h-1.5 rounded-t-xl" style={{ backgroundColor: colorOf(item) }} />
 
         <div className="px-5 py-4">

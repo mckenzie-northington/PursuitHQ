@@ -143,7 +143,7 @@ export default function RegisterPage() {
     <AuthShell title="Create your account" subtitle="Free for students. Takes about a minute." wide>
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
             <p>{error}</p>
             {details && (
               <ul className="mt-1 list-inside list-disc">

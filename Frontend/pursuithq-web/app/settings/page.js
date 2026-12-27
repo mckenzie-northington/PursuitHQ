@@ -346,7 +346,7 @@ export default function SettingsPage() {
   }
 
   if (loading || !ready || !profile) {
-    return <div className="mx-auto max-w-3xl px-6 py-10 text-slate-500">Loading...</div>;
+    return <div role="status" className="mx-auto max-w-3xl px-6 py-10 text-slate-500">Loading…</div>;
   }
 
   const field =
@@ -511,12 +511,12 @@ export default function SettingsPage() {
           </div>
 
           {profileError && (
-            <p className="sm:col-span-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p role="alert" className="sm:col-span-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
               {profileError}
             </p>
           )}
           {profileMessage && (
-            <p className="sm:col-span-2 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+            <p role="status" className="sm:col-span-2 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
               {profileMessage}
             </p>
           )}
@@ -541,13 +541,13 @@ export default function SettingsPage() {
         </p>
 
         {notifyError && (
-          <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
             {notifyError}
           </p>
         )}
 
         {!notify ? (
-          <p className="mt-4 text-sm text-slate-500">Loading...</p>
+          <p role="status" className="mt-4 text-sm text-slate-500">Loading…</p>
         ) : (
           <form onSubmit={saveNotifications} className="mt-4">
             {/*
@@ -711,7 +711,7 @@ export default function SettingsPage() {
             </p>
 
             {notifyMessage && (
-              <p className="mt-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+              <p role="status" className="mt-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
                 {notifyMessage}
               </p>
             )}
@@ -796,12 +796,12 @@ export default function SettingsPage() {
           </p>
 
           {passwordError && (
-            <p className="sm:col-span-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p role="alert" className="sm:col-span-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
               {passwordError}
             </p>
           )}
           {passwordMessage && (
-            <p className="sm:col-span-2 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+            <p role="status" className="sm:col-span-2 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
               {passwordMessage}
             </p>
           )}
@@ -870,7 +870,7 @@ export default function SettingsPage() {
             </label>
 
             {deleteError && (
-              <p className="mt-3 text-sm font-medium text-red-700">{deleteError}</p>
+              <p role="alert" className="mt-3 text-sm font-medium text-red-700">{deleteError}</p>
             )}
 
             <div className="mt-4 flex flex-wrap gap-3">
@@ -932,8 +932,8 @@ function Toggle({ label, hint, checked, onChange }) {
         }`}
       >
         <span
-          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
-            checked ? "left-[1.375rem]" : "left-0.5"
+          className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform motion-reduce:transition-none ${
+            checked ? "translate-x-5" : "translate-x-0"
           }`}
         />
       </button>

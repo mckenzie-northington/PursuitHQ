@@ -30,6 +30,14 @@ The central identity for every student account. Authentication (registration, lo
 | PhotoContentType | string? | |
 | TimeZone | string | IANA id, default `America/New_York`. See Section 4a — this is what "has it passed yet" is asked against |
 | SavedColors | string? | Comma-separated hex values, max length 500 |
+| DateOfBirth | DateOnly? | Asked at sign-up (16 or older) or once afterwards for older accounts. Kept even when under age, so the answer cannot be changed to get in |
+| TermsAcceptedAt | DateTime? | When the Terms and Privacy Policy were accepted at sign-up. UTC |
+| HasSeenTour | bool | First-run tour shown |
+| PlanTier | enum (`PlanTier`: Free, ProMonthly, SemesterPass) | Stored as int — append, never renumber |
+| SubscriptionStatus | enum (`SubscriptionStatus`) | None, Active, PastDue, Canceled, Expired |
+| PlanExpiresAtUtc | DateTime? | End of the paid period or the pass. **UTC**, unlike the wall-clock columns: it is an instant agreed with Stripe (Section 4a) |
+| PlanCancelAtPeriodEnd | bool | Cancelled in the portal, still paid up |
+| StripeCustomerId, StripeSubscriptionId | string? | Ids only. No card data is ever stored |
 | CreatedAt | DateTime | |
 
 Every other entity below that belongs to a specific student has a `UserId` (string) foreign key pointing at `ApplicationUser.Id`.
@@ -100,6 +108,8 @@ The calendar view is the union of four sources: `ClassSchedule` (recurring class
 | DueDate | DateTime | Indexed |
 | Status | enum (`AssignmentStatus`: NotStarted, InProgress, Completed) | |
 | Grade | string? | Free text on purpose, e.g. "94" or "A-"; filled in after grading |
+| Type | enum (`AssignmentType`) | Homework, exam, project and so on; set by syllabus import or by hand |
+| HasDueTime | bool | False when only a date is known, so the calendar shows it as all-day |
 | CreatedAt | DateTime | |
 
 ### MaterialFolder
@@ -643,6 +653,30 @@ and only for files it decoded and re-encoded itself — a content type from an
 upload is a claim, not a fact, and rendering an attacker's claim inline is how a
 chat becomes an XSS hole.
 
+### Plans, billing and AI usage *(added December 2026)*
+
+All timestamps here are **UTC** and end in `Utc`: they are instants agreed with
+Stripe or counted against monthly limits, not wall-clock times.
+
+| Table | Columns | Purpose |
+|---|---|---|
+| `AiUsageCounters` | Id, UserId, Feature, PeriodKey, Used, UpdatedAtUtc | AI credits used per student, feature and period. Incremented in one SQL statement, so two requests cannot both take the last credit. Unique on (UserId, Feature, PeriodKey) |
+| `AiSpends` | Id, PeriodKey (`yyyy-MM`), IsFreeTier, MicroUsd, Calls, UpdatedAtUtc | Estimated Gemini spend per month, split free and Pro, so free AI can pause at `Plans:FreeMonthlyBudgetUsd` |
+| `ProcessedStripeEvents` | Id (Stripe event id), Type, ProcessedAtUtc | Each webhook event is applied once |
+| `SemesterPassPurchases` | Id, UserId, CheckoutSessionId (unique), PaymentIntentId, DaysGranted, PurchasedAtUtc, RefundedAtUtc | One row per paid pass, so a refund takes back exactly that pass's days |
+
+Consent to automatic renewal is not a column: it is stored in Stripe, in the
+subscription's metadata as `autoRenewConsentUtc`, next to the payment it
+belongs to.
+
+### Report, AccountEvent, GroupInvite
+
+| Table | Columns | Purpose |
+|---|---|---|
+| `Reports` | Id, ReporterId, ReportedUserId, MessageId?, ConversationId?, MessageSnapshot?, Reason, Details?, Status, CreatedAt, ReviewedAt?, ReviewNotes? | A report of a user or message. The snapshot keeps the reported text even if it is later edited or deleted |
+| `AccountEvents` | Id, Kind, OccurredAt, AccountAgeDays? | Anonymous sign-up and deletion counts. No user id |
+| `GroupInvites` | Id, ConversationId, TokenHash, CreatedByUserId, CreatedAtUtc, ExpiresAtUtc, RevokedAtUtc?, UseCount | Shareable group links. Only a hash of the token is stored |
+
 ## 2. UML Class Diagrams
 
 The model is split across three diagrams so each stays readable. Together they cover every entity in Section 1.
@@ -1045,7 +1079,7 @@ Notice `UserId` never appears in either DTO — the controller reads the current
 | `StudyToolAiService` | Generates flashcards, quiz questions, and study guides from extracted text |
 | `IEmailService` / `ResendEmailService` | Sends reminder and digest emails |
 | `NotificationService` | Decides who is due a reminder, renders the email, records it in `Notification` |
-| `IAiService` / `GeminiAiService` | The one AI client the study, resume and chat services go through, with `IAiUsageLimiter` in front of it |
+| `IAiService` / `GeminiAiService` | The one AI client the study, resume and chat services go through, with `AiCallGate` and `EntitlementService` (monthly AI credits) in front of it |
 | `IStudyChatService` / `StudyChatService` | Runs the per-course study chat and the artifacts its replies produce |
 | `JobDescriptionFetcher` | Fetches a posting from a URL so it can be scored against a resume |
 | `JobSearchService` *(planned)* | Queries an external job-board API and maps results into search hits |

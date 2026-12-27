@@ -16,6 +16,9 @@ export default function PricingPage() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [canceled, setCanceled] = useState(false);
+  // California's automatic renewal law wants consent to the renewal terms
+  // themselves, next to the button - not folded into "I agree to the terms".
+  const [renewalAgreed, setRenewalAgreed] = useState(false);
 
   useEffect(() => {
     if (loading) return;
@@ -44,7 +47,7 @@ export default function PricingPage() {
     setError("");
 
     try {
-      const { url } = await billing.checkout(plan);
+      const { url } = await billing.checkout(plan, plan === "monthly" && renewalAgreed);
       // Stripe's hosted checkout, on Stripe's own site.
       window.location.assign(url);
     } catch (err) {
@@ -71,13 +74,13 @@ export default function PricingPage() {
       )}
 
       {error && (
-        <p className="mt-6 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="mt-6 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
         </p>
       )}
 
       {isPro && (
-        <p className="mt-6 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <p role="status" className="mt-6 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           You already have Student Pro.{" "}
           <Link href="/settings#plan" className="font-medium underline">
             See your plan
@@ -115,9 +118,33 @@ export default function PricingPage() {
                 Create a free account first
               </Link>
             ) : (
+              <>
+              {offer.plan === "monthly" ? (
+                <label className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={renewalAgreed}
+                    onChange={(e) => setRenewalAgreed(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600"
+                  />
+                  <span>
+                    I agree that Student Pro is {PRO_MONTHLY.price} a month plus any sales tax,
+                    charged automatically every month until I cancel. I can cancel any time in
+                    Settings → Plan &amp; AI credits → Manage billing, and I keep Student Pro until
+                    the end of the month I paid for.
+                  </span>
+                </label>
+              ) : (
+                <p className="mt-4 text-xs leading-relaxed text-slate-600">
+                  One payment of {SEMESTER_PASS.price} plus any sales tax. It does not renew and
+                  you will not be charged again.
+                </p>
+              )}
               <button
                 onClick={() => buy(offer.plan)}
-                disabled={!enabled || isPro || busy !== ""}
+                disabled={
+                  !enabled || isPro || busy !== "" || (offer.plan === "monthly" && !renewalAgreed)
+                }
                 className="mt-5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
               >
                 {busy === offer.plan
@@ -130,6 +157,7 @@ export default function PricingPage() {
                         ? "Subscribe"
                         : "Buy a Semester Pass"}
               </button>
+              </>
             )}
           </div>
         ))}

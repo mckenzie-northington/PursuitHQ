@@ -37,7 +37,8 @@ namespace PursuitHQ.API.Services
         string Plan,
         string SuccessUrl,
         string CancelUrl,
-        BillingTaxMode TaxMode);
+        BillingTaxMode TaxMode,
+        DateTime? AutoRenewConsentUtc = null);
 
     /// <summary>
     /// Every call PursuitHQ makes to Stripe, behind one interface so tests can
@@ -117,6 +118,13 @@ namespace PursuitHQ.API.Services
                 ["userId"] = request.UserId,
                 ["plan"] = request.Plan
             };
+
+            // The record of consent to automatic renewal, kept on the
+            // subscription in Stripe for as long as Stripe keeps it.
+            if (request.AutoRenewConsentUtc is { } consented)
+            {
+                metadata["autoRenewConsentUtc"] = consented.ToString("O");
+            }
 
             var options = new Stripe.Checkout.SessionCreateOptions
             {

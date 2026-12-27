@@ -88,7 +88,7 @@ export default function LoginPage() {
       subtitle={pending ? "Your account has two-factor sign-in turned on." : "Sign in to your account."}
     >
       {error && (
-        <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
 
           {noAccount && (

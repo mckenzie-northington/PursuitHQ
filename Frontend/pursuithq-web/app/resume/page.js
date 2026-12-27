@@ -89,7 +89,7 @@ export default function ResumesPage() {
   }
 
   if (loading || !ready) {
-    return <div className="mx-auto max-w-4xl px-6 py-10 text-slate-500">Loading...</div>;
+    return <div role="status" className="mx-auto max-w-4xl px-6 py-10 text-slate-500">Loading…</div>;
   }
 
   return (
@@ -110,7 +110,7 @@ export default function ResumesPage() {
       </div>
 
       {error && (
-        <div className="mt-4 flex items-start justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div role="alert" className="mt-4 flex items-start justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           <span>{error}</span>
           <button onClick={() => setError("")} className="shrink-0 font-medium">
             Dismiss

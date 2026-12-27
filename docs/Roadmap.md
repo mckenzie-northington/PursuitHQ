@@ -321,7 +321,7 @@ actually next" near the end of this file for what the built half is waiting on.
       file previews, deliberately, so it would be ready to reuse here
 - [x] Structured output with validation; malformed items are dropped, not shown
 - [x] Retry and rate-limit handling, surfaced as sentences a student can act on
-- [x] Per-user daily cap (`IAiUsageLimiter`, `Ai:RequestsPerUserPerDay`)
+- [x] Per-user daily cap (`IAiUsageLimiter`, `Ai:RequestsPerUserPerDay`) — replaced in December 2026 by monthly AI credits per plan (Phase 13)
 - [x] `StudyToolAiService`: flashcards and practice tests
 - [x] `StudyChatService`: a per-course tutor that answers from attached material
       and writes study guides on request
@@ -569,16 +569,16 @@ connection request: it stays in the app.
 
 Deliberately last: build and test everything locally first, then ship it once.
 
-- [ ] Neon PostgreSQL project created; production connection string set
-- [ ] Cloud file storage configured (Cloudflare R2 or similar)
-- [ ] API deployed to Render; all environment variables set
-- [ ] Frontend deployed to Vercel; `NEXT_PUBLIC_API_URL` pointed at the live API
-- [ ] CORS updated from `localhost:3000` to the real Vercel origin
-- [ ] Migrations applied to the production database
+- [x] Neon PostgreSQL project created; production connection string set
+- [x] Cloud file storage configured (Cloudflare R2)
+- [x] API deployed to Render (api.pursuit-hq.com); environment variables set
+- [x] Frontend deployed to Vercel (www.pursuit-hq.com); `NEXT_PUBLIC_API_URL` pointed at the live API
+- [x] CORS updated from `localhost:3000` to the real origins
+- [x] Migrations applied to the production database (automatically at startup)
 - [ ] JWT stored in an httpOnly cookie rather than `localStorage`
 - [ ] "Overdue" switched from `DateTime.Now` to the student's saved time zone
 - [ ] Complete the security checklist in `Security.md`
-- [ ] Privacy policy covering AI data handling, if AI features are live
+- [x] Terms, Privacy Policy (including AI data handling) and Refund and Cancellation Policy published
 - [ ] Backups enabled; a restore rehearsed once
 - [ ] End-to-end smoke test against the live URL
 - [ ] **Milestone: another student can register and use PursuitHQ**
@@ -586,6 +586,23 @@ Deliberately last: build and test everything locally first, then ship it once.
 Full instructions in `Deployment.md`. Expect environment problems rather than
 code problems: connection strings, CORS, HTTPS, and environment variables are
 where the time goes.
+
+## Phase 13 — Freemium and Student Pro ✅ (December 2026)
+
+- [x] Plans (`PlanTier`), monthly AI credits per feature, and a free-tier
+      monthly spend cap (`EntitlementService`, `AiCallGate`, `Freemium.md`)
+- [x] Email verification before upgrading
+- [x] Syllabus import that reads only the course schedule
+- [x] Stripe Checkout, Customer Portal and signed webhooks; Semester Pass with
+      refunds that take back its days (`Billing.md`)
+- [x] Age check (16+) and terms acceptance at sign-up
+- [x] Policies in the footer, support mailbox, problem reports
+- [x] Renewal consent checkbox and purchase confirmation emails (automatic
+      renewal laws)
+- [x] Layouts that hold up on phones and tablets
+- [ ] **Stripe live mode.** Still in test mode; switching is in `Billing.md`
+- [ ] `Email__PostalAddress` set on Render, so marketing-type emails carry a
+      mailing address (CAN-SPAM)
 
 ## What is actually next
 
@@ -603,11 +620,10 @@ roughly in the order of how much it would hurt to leave them.
       that gets onto the page can read the token today. It touches `lib/api.js`,
       the auth setup in `Program.cs` and CORS all at once, which is why it has
       not happened — not because it is optional. See `Security.md`.
-- [ ] **Rate limiting.** Two limits exist today: 20 email lookups per student per
-      hour, hand-rolled with `IMemoryCache`, and a per-user daily cap on the AI
-      endpoints (`AiUsageLimiter`, used by the flashcard, quiz, resume and study
-      controllers). Login, registration, password reset and message sending have
-      none. ASP.NET Core's built-in rate limiter, applied by policy.
+- [ ] **Rate limiting — mostly done.** ASP.NET Core's rate limiter now applies
+      the `auth`, `verify-email`, `ai`, `billing` and `invite` policies, and AI use
+      is capped by monthly credits in the database (`Freemium.md`). Message
+      sending still has no limit.
 
       Pick the number *after* reducing the polling below. One user with one chat
       open already makes roughly 24 requests a minute legitimately, so a naive
@@ -640,12 +656,12 @@ blockers for deploying. They are listed here as the work and there as the gate.
 5. Code committed to a feature branch and merged via pull request
 6. `docs` updated if the design changed
 
-**"Tested", in the line at the top of this file and in point 2, is an aspiration
-rather than a description of practice.** There is no test project in the solution
-— `PursuitHQ.slnx` holds `PursuitHQ.API` and nothing else — and no automated test
-of any kind. Every phase so far has been verified by clicking through Swagger and
-the UI. The aspiration stays because it is where the project should get to; the
-first concrete step toward it is in "What is actually next" above.
+**"Tested", in the line at the top of this file and in point 2, is now partly true.**
+`PursuitHQ.slnx` holds `PursuitHQ.API` and `PursuitHQ.Tests`. The tests (xUnit on
+SQLite, 190 as of 26 December 2026) cover conversation isolation, email
+verification, plan entitlements, the Stripe webhook and checkout, the age check,
+syllabus import and photo decoding. Other endpoints and every page are still
+verified by hand through Swagger and the UI.
 
 ## A habit worth keeping
 

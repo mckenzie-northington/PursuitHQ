@@ -152,13 +152,20 @@ reason something "isn't working" — see §6.
 | Your code | `Backend/PursuitHQ/PursuitHQ.API` and `Frontend/pursuithq-web` |
 | The plan | `docs/` — start with `docs/README.md` |
 | What to build next | `docs/Roadmap.md` |
-| The solution file | `Backend/PursuitHQ/PursuitHQ.slnx` — one project, `PursuitHQ.API`. There is no test project |
+| The solution file | `Backend/PursuitHQ/PursuitHQ.slnx` — `PursuitHQ.API` and `PursuitHQ.Tests` (run `dotnet test PursuitHQ.Tests` from `Backend/PursuitHQ`) |
 
 ---
 
 ## 4. What already works
 
-- **Accounts** — register, log in, profile, 5-attempt lockout, hashed passwords
+- **Accounts** — register (16+, terms accepted, email verified), log in,
+  profile, 5-attempt lockout, hashed passwords
+- **Plans and billing** — free, or Student Pro through Stripe ($7 a month with a
+  renewal consent tick, or a $25 Semester Pass). Confirmation emails, portal
+  cancelling, refunds that end the plan. Live at api.pursuit-hq.com in Stripe
+  **test mode**. `docs/Billing.md`
+- **Policies and support** — terms, privacy and refund pages in every footer;
+  problem reports to support@pursuit-hq.com
 - **Two-step verification** — optional, and off unless you turn it on. Scan a QR
   code with an authenticator app, then logging in asks for a six-digit code as a
   second step. Ten recovery codes for when the phone is gone; turning it off or
@@ -226,8 +233,10 @@ reason something "isn't working" — see §6.
 - **Database** — 32 application tables in PostgreSQL on top of Identity's own,
   every one modeled and migrated
 
-Phases 0–4 (including 2a, 3a and 3b), 6, 7, 9 and 11–11d are complete. Phases 8
-(career growth), 10 (analytics and polish) and 12 (deployment) are open.
+Phases 0–4 (including 2a, 3a and 3b), 6, 7, 9, 11–11d and 13 (freemium and
+billing) are complete, and PursuitHQ is deployed (www.pursuit-hq.com). Phases 8
+(career growth) and 10 (analytics and polish) are open, and a few items of 12
+remain (httpOnly cookie, backups, Stripe live mode).
 
 **Removed on purpose:** the job tracker and job search. Every posting the search
 returned had already closed by the time you clicked it, and it was eating the time
@@ -250,9 +259,9 @@ same list under "What is actually next", with more detail on each.
   done yet: it touches login, logout, every API call and the CORS policy, and
   wants a session where each step can be tested.
 - **Error monitoring.** In production a 500 is invisible unless somebody says so.
-- **Some automated tests.** There is no test suite and no test project in the
-  solution. The first ones to write are the ones proving a non-member cannot
-  read, send, react, edit, delete, invite or download in a conversation.
+- **More automated tests.** `PursuitHQ.Tests` covers conversation isolation,
+  billing, entitlements, email verification, the age check and syllabus import.
+  Courses, materials, study tools and resumes are still checked by hand.
 - **SignalR in place of polling.** Four timers currently stand in for push: the
   conversation list, the open thread, presence, and the unread badge.
 
@@ -428,13 +437,12 @@ Tracked in `docs/README.md`, repeated here so they are not forgotten:
   a restart eats the files. See `docs/Deployment.md` §7.
 - **The JWT is stored in `localStorage`.** Readable by any script on the page. Move
   to an httpOnly cookie before other students use PursuitHQ.
-- **There is no test suite.** No test project in the solution, nothing automated
-  anywhere. Everything has been checked by hand. The conversation endpoints are
-  the place where that is least good enough, because a missing check there shows
-  somebody else's messages rather than an error.
-- **Almost nothing is rate limited.** One hand-rolled cap on email lookup and
-  that is all. Login, password reset, message sending and the AI endpoints are
-  wide open.
+- **The tests cover the risky parts, not everything.** `PursuitHQ.Tests` proves
+  conversation isolation, billing, entitlements, email verification and the age
+  check. Most other endpoints and every page are still checked by hand.
+- **Rate limits are in memory.** `auth`, `verify-email`, `ai`, `billing` and
+  `invite` policies cover login, password reset, verification, the AI endpoints,
+  checkout and invites, but the counters are per instance and reset on restart.
 - **Messaging polls.** Four timers, the fastest every 2.5 seconds. It works and
   it is wasteful; SignalR replaces the timers and nothing else.
 - **Nothing reports a 500 from a deployed API.** Today the only record of a

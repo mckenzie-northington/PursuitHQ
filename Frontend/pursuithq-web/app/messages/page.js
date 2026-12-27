@@ -327,7 +327,7 @@ export default function MessagesPage() {
   }, [loading, user, loadList]);
 
   if (loading || !ready) {
-    return <div className="mx-auto max-w-6xl px-6 py-10 text-slate-500">Loading...</div>;
+    return <div role="status" className="mx-auto max-w-6xl px-6 py-10 text-slate-500">Loading…</div>;
   }
 
   const open = list.find((c) => c.id === openId);
@@ -367,7 +367,7 @@ export default function MessagesPage() {
       </div>
 
       {error && (
-        <div className="mt-3 flex shrink-0 items-start justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div role="alert" className="mt-3 flex shrink-0 items-start justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           <span>{error}</span>
           <button onClick={() => setError("")} className="shrink-0 font-medium">
             Dismiss
@@ -1144,7 +1144,7 @@ function Thread({ conversation, me, onChanged, onClosed }) {
         {/* One box around the whole list, so its height can be watched. */}
         <div ref={content} className="space-y-1">
         {!ready ? (
-          <p className="text-sm text-slate-500">Loading...</p>
+          <p role="status" className="text-sm text-slate-500">Loading…</p>
         ) : messages.length === 0 ? (
           <p className="text-sm text-slate-500">No messages yet. Say something.</p>
         ) : (
@@ -1212,7 +1212,7 @@ function Thread({ conversation, me, onChanged, onClosed }) {
       </div>
 
       {error && (
-        <p className="shrink-0 border-t border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
+        <p role="alert" className="shrink-0 border-t border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
           {error}
         </p>
       )}
@@ -1771,6 +1771,14 @@ function MessageRow({
 /* --------------------------------------------------------------- new group */
 
 function NewGroup({ onClose, onCreated }) {
+  // Escape closes it, as every other dialog in the app does.
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [photo, setPhoto] = useState(null);
@@ -1836,6 +1844,9 @@ function NewGroup({ onClose, onCreated }) {
 
       <form
         onSubmit={create}
+        role="dialog"
+        aria-modal="true"
+        aria-label="New group"
         className="relative flex max-h-full w-full max-w-md flex-col rounded-xl border border-slate-200 bg-white shadow-xl"
       >
         <div className="shrink-0 border-b border-slate-200 px-6 py-4">
@@ -1847,7 +1858,7 @@ function NewGroup({ onClose, onCreated }) {
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
           {error && (
-            <p className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p role="alert" className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
               {error}
             </p>
           )}

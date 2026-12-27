@@ -325,9 +325,17 @@ export default function TermsPage() {
             card details.
           </p>
           <p>
-            Monthly plans renew automatically each month until cancelled. You can cancel at any
-            time in Settings → Plan &amp; AI credits → Manage billing, and your plan stays active
-            until the end of the billing period you have paid for. Semester Passes do not renew.
+            Monthly plans renew automatically each month until cancelled. Before you subscribe, we
+            ask you to agree to these renewal terms separately, and after you subscribe we email you
+            a confirmation setting out the price, the renewal terms and how to cancel. You can
+            cancel online at any time in Settings → Plan &amp; AI credits → Manage billing, and your
+            plan stays active until the end of the billing period you have paid for. Semester
+            Passes do not renew.
+          </p>
+          <p>
+            If we change the price of a monthly plan, we will email you at least 30 days before the
+            new price applies to you. If you do not want to pay the new price, you can cancel before
+            it takes effect. Price changes never apply to a Semester Pass you have already bought.
           </p>
           <p>
             If you are under 18, you must have permission from a parent or guardian before buying

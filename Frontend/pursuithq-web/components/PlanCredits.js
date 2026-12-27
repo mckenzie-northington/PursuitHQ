@@ -109,7 +109,7 @@ export default function PlanCredits({ card }) {
                   {portal.busy ? "Opening..." : "Manage billing"}
                 </button>
               )}
-              {portal.error && <p className="text-sm text-red-700">{portal.error}</p>}
+              {portal.error && <p role="alert" className="text-sm text-red-700">{portal.error}</p>}
             </div>
           )}
 

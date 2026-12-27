@@ -406,11 +406,11 @@
     </div>
 
     <div class="stats">
-      <div class="stat"><b>151</b><span>REST endpoints across 25 controllers</span></div>
-      <div class="stat"><b>34</b><span>database tables, 23 migrations</span></div>
-      <div class="stat"><b>37k</b><span>lines of application code</span></div>
-      <div class="stat"><b>27</b><span>frontend pages, 24 React components</span></div>
-      <div class="stat"><b>4.7k</b><span>lines of written documentation</span></div>
+      <div class="stat"><b>169</b><span>REST endpoints across 30 controllers</span></div>
+      <div class="stat"><b>39</b><span>database tables, 27 migrations</span></div>
+      <div class="stat"><b>46k</b><span>lines of application code</span></div>
+      <div class="stat"><b>34</b><span>frontend pages, 30 React components</span></div>
+      <div class="stat"><b>190</b><span>automated tests, xUnit</span></div>
     </div>
   </section>
 
@@ -784,7 +784,7 @@
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 940 482" role="img"
-             aria-label="Architecture diagram. The student's browser loads the interface from Vercel and then calls the API on Render directly over HTTPS, sending a JWT with each request and polling every 2.5 to 30 seconds. The API is the only component that talks to PostgreSQL on Neon, Cloudflare R2 object storage, Resend for email and Google Gemini. Separately, a metrics tool on a laptop reads the same PostgreSQL database through a read-only role, and touches nothing else.">
+             aria-label="Architecture diagram. The student's browser loads the interface from Vercel and then calls the API on Render directly over HTTPS, sending a JWT with each request and polling every 2.5 to 30 seconds. The API is the only component that talks to PostgreSQL on Neon, Cloudflare R2 object storage, Resend for email, Google Gemini and Stripe; Stripe also calls the API back with a signed webhook, and students pay on Stripe's own checkout page. Separately, a metrics tool on a laptop reads the same PostgreSQL database through a read-only role, and touches nothing else.">
           <defs>
             <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5"
                     markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -825,39 +825,52 @@
 
           <!-- services -->
           <g fill="none" stroke="currentColor" stroke-width="1.5">
-            <rect x="40"  y="212" width="192" height="68" rx="3"/>
-            <rect x="256" y="212" width="192" height="68" rx="3"/>
-            <rect x="472" y="212" width="192" height="68" rx="3"/>
-            <rect x="688" y="212" width="192" height="68" rx="3"/>
+            <rect x="40" y="212" width="156" height="68" rx="3"/>
+            <rect x="216" y="212" width="156" height="68" rx="3"/>
+            <rect x="392" y="212" width="156" height="68" rx="3"/>
+            <rect x="568" y="212" width="156" height="68" rx="3"/>
+            <rect x="744" y="212" width="156" height="68" rx="3"/>
           </g>
 
           <g font-family="IBM Plex Sans, system-ui, sans-serif" fill="currentColor" text-anchor="middle">
-            <text x="136" y="242" font-size="13.5" font-weight="600">Neon</text>
-            <text x="136" y="261" font-size="11.5" opacity="0.62">PostgreSQL</text>
+            <text x="118" y="242" font-size="13.5" font-weight="600">Neon</text>
+            <text x="118" y="261" font-size="11.5" opacity="0.62">PostgreSQL</text>
 
-            <text x="352" y="242" font-size="13.5" font-weight="600">Cloudflare R2</text>
-            <text x="352" y="261" font-size="11.5" opacity="0.62">uploaded files</text>
+            <text x="294" y="242" font-size="13.5" font-weight="600">Cloudflare R2</text>
+            <text x="294" y="261" font-size="11.5" opacity="0.62">uploaded files</text>
 
-            <text x="568" y="242" font-size="13.5" font-weight="600">Resend</text>
-            <text x="568" y="261" font-size="11.5" opacity="0.62">outbound email</text>
+            <text x="470" y="242" font-size="13.5" font-weight="600">Resend</text>
+            <text x="470" y="261" font-size="11.5" opacity="0.62">outbound email</text>
 
-            <text x="784" y="242" font-size="13.5" font-weight="600">Google Gemini</text>
-            <text x="784" y="261" font-size="11.5" opacity="0.62">study tools, resume</text>
+            <text x="646" y="242" font-size="13.5" font-weight="600">Google Gemini</text>
+            <text x="646" y="261" font-size="11.5" opacity="0.62">AI study tools</text>
+
+            <text x="822" y="242" font-size="13.5" font-weight="600">Stripe</text>
+            <text x="822" y="261" font-size="11.5" opacity="0.62">payments, tax</text>
           </g>
 
-          <!-- api -> services -->
+          <!-- api -> services; Stripe both ways: the API opens checkout and portal
+               sessions, and Stripe calls back with a signed webhook -->
           <g stroke="currentColor" stroke-width="1.5" fill="none">
-            <path d="M 630 116 L 136 206" marker-end="url(#ah)"/>
-            <path d="M 645 116 L 352 206" marker-end="url(#ah)"/>
-            <path d="M 672 116 L 568 206" marker-end="url(#ah)"/>
-            <path d="M 700 116 L 784 206" marker-end="url(#ah)"/>
+            <path d="M 600 116 L 118 206" marker-end="url(#ah)"/>
+            <path d="M 625 116 L 294 206" marker-end="url(#ah)"/>
+            <path d="M 650 116 L 470 206" marker-end="url(#ah)"/>
+            <path d="M 690 116 L 646 206" marker-end="url(#ah)"/>
+            <path d="M 730 116 L 822 206" marker-end="url(#ah)" marker-start="url(#ah)"/>
           </g>
 
           <g font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor" opacity="0.72">
             <text x="40"  y="198" text-anchor="start">EF Core / SQL</text>
-            <text x="256" y="198" text-anchor="start">S3 API</text>
-            <text x="472" y="198" text-anchor="start">HTTPS</text>
-            <text x="880" y="198" text-anchor="end">HTTPS</text>
+            <text x="216" y="198" text-anchor="start">S3 API</text>
+            <text x="392" y="198" text-anchor="start">HTTPS</text>
+            <text x="568" y="198" text-anchor="start">HTTPS</text>
+            <text x="788" y="150" text-anchor="start">signed webhook</text>
+          </g>
+
+          <!-- browser -> stripe, shown as a note: the student pays on Stripe's page -->
+          <g font-family="IBM Plex Sans, system-ui, sans-serif" fill="currentColor" text-anchor="end" opacity="0.72">
+            <text x="900" y="304" font-size="11.5">Students pay and cancel on Stripe&rsquo;s own</text>
+            <text x="900" y="320" font-size="11.5">checkout and billing pages. No card reaches PursuitHQ.</text>
           </g>
 
           <!-- metrics tool -->
@@ -868,17 +881,17 @@
             <text x="160" y="415" font-size="11.5">runs on a laptop, not deployed</text>
           </g>
 
-          <line x1="136" y1="360" x2="136" y2="286"
+          <line x1="118" y1="360" x2="118" y2="286"
                 stroke="#4f46e5" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah-accent)"/>
-          <text x="152" y="328" font-size="10.5" font-family="IBM Plex Mono, monospace" fill="#4f46e5">read-only role</text>
-          <text x="152" y="344" font-size="10.5" font-family="IBM Plex Mono, monospace" fill="#4f46e5">SELECT only, aggregates</text>
+          <text x="134" y="328" font-size="10.5" font-family="IBM Plex Mono, monospace" fill="#4f46e5">read-only role</text>
+          <text x="134" y="344" font-size="10.5" font-family="IBM Plex Mono, monospace" fill="#4f46e5">SELECT only, aggregates</text>
         </svg>
       </div>
       <figcaption>
         The API is the only component with credentials for the database, the file
-        store, the mail provider and the model. The browser holds none of them.
-        The metrics tool, in blue, reaches exactly one of those five boxes, and
-        cannot write to it.
+        store, the mail provider, the model and the payment provider. The browser
+        holds none of them. The metrics tool, in blue, reaches exactly one of those
+        six boxes, and cannot write to it.
       </figcaption>
     </figure>
 
@@ -896,7 +909,7 @@
       </p>
 
       <p>
-        <strong>Everything narrows to the API.</strong> Four services sit behind
+        <strong>Everything narrows to the API.</strong> Five services sit behind
         it, and the browser can reach none of them. That is the point of the
         shape: credentials exist in exactly one place, and every rule is enforced
         at the same choke point.
@@ -904,8 +917,8 @@
 
       <p>
         <strong>The blue path is the interesting one.</strong> The metrics tool
-        touches one box out of five, through a database role that can only read.
-        It has no route to the file store, the mail provider or the model,
+        touches one box out of six, through a database role that can only read.
+        It has no route to the file store, the mail provider, the model or Stripe,
         because it has no reason to.
       </p>
     </div>
@@ -1106,7 +1119,7 @@
       <dl>
         <div class="gloss"><dt>API</dt><dd>Application Programming Interface. A set of web addresses that programs, rather than people, call to fetch or change data.</dd></div>
         <div class="gloss"><dt>REST</dt><dd>A convention for designing those addresses around nouns and standard verbs: <code>GET /api/courses</code> reads, <code>POST</code> creates, <code>PUT</code> updates, <code>DELETE</code> removes.</dd></div>
-        <div class="gloss"><dt>Endpoint</dt><dd>One address the API answers on. PursuitHQ has 151.</dd></div>
+        <div class="gloss"><dt>Endpoint</dt><dd>One address the API answers on. PursuitHQ has 169.</dd></div>
         <div class="gloss"><dt>JSON</dt><dd>A plain-text format for structured data. The common language between the browser and the server.</dd></div>
         <div class="gloss"><dt>JWT</dt><dd>JSON Web Token. A small signed note proving who you are, sent with every request. The signature is what makes it trustworthy.</dd></div>
         <div class="gloss"><dt>Stateless</dt><dd>The server remembers nothing between requests. Each one arrives carrying its own proof of identity, which is what allows more servers to be added without coordination.</dd></div>
@@ -1141,7 +1154,7 @@
         "I built and deployed a full-stack platform for college students &mdash;
         courses, assignments, a calendar, study tools, messaging and a resume
         builder. C# and ASP.NET Core on the back end, Next.js and React on the
-        front, PostgreSQL, running on its own domain. About 150 endpoints over 34
+        front, PostgreSQL, running on its own domain. About 170 endpoints over 39
         tables. The part I found most interesting was the operational side:
         getting it deployed, working out why things broke in production, and
         writing a separate read-only tool to track whether anyone is actually

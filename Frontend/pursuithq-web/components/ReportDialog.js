@@ -71,7 +71,12 @@ export default function ReportDialog({ student, messageId, messagePreview, onClo
         className="absolute inset-0 h-full w-full bg-slate-900/25"
       />
 
-      <div className="relative w-full max-w-md rounded-xl border border-slate-200 bg-white shadow-xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={done ? "Report sent" : `Report ${name}`}
+        className="relative w-full max-w-md rounded-xl border border-slate-200 bg-white shadow-xl"
+      >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h2 className="font-medium text-slate-900">
             {done ? "Report sent" : `Report ${name}`}
@@ -97,7 +102,7 @@ export default function ReportDialog({ student, messageId, messagePreview, onClo
         ) : (
           <form onSubmit={submit} className="space-y-4 px-5 py-5">
             {error && (
-              <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
                 {error}
               </p>
             )}

@@ -24,7 +24,9 @@ Goals, skills and certifications are entities and tables with no code on top of 
 
 **Stack:** ASP.NET Core Web API on .NET 10 · Entity Framework Core · PostgreSQL · Next.js 16 · Tailwind CSS 4
 
-**No automated tests.** There is no test project in the solution and nothing automated anywhere; everything has been verified by hand. See `Roadmap.md`, "What is actually next", for where that matters most.
+**Plans and billing:** free, or Student Pro ($7 a month, or a $25 Semester Pass for 120 days) through Stripe. See `Billing.md` and `Freemium.md`.
+
+**Tests:** `Backend/PursuitHQ/PursuitHQ.Tests` (xUnit on SQLite) holds 190 tests: conversation isolation, email verification, plan entitlements and AI limits, the Stripe webhook and checkout, the age check, syllabus import and profile photo decoding. Run them with `dotnet test PursuitHQ.Tests` from `Backend/PursuitHQ`. Pages and layouts are still checked by hand.
 
 ## Open decisions
 

@@ -290,7 +290,10 @@ export const usage = {
  */
 export const billing = {
   status: () => api.get("/api/billing"),
-  checkout: (plan) => api.post("/api/billing/checkout", { plan }),
+  // agreedToAutoRenewal: the pricing page's renewal checkbox. The API refuses
+  // a monthly checkout without it.
+  checkout: (plan, agreedToAutoRenewal = false) =>
+    api.post("/api/billing/checkout", { plan, agreedToAutoRenewal }),
   portal: () => api.post("/api/billing/portal", {}),
   sync: (sessionId) => api.post("/api/billing/sync", { sessionId }),
 };

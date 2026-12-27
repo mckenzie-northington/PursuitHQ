@@ -94,8 +94,9 @@ export default function RefundsPage() {
           </ul>
           <p>
             Payments are processed by Stripe. We do not receive or store your card details. The price
-            and any tax are shown on the checkout page before you pay, and Stripe sends you a receipt
-            by email.
+            and any tax are shown on the checkout page before you pay. Stripe sends you a receipt by
+            email, and we send a confirmation setting out your plan&apos;s renewal terms and how to
+            cancel.
           </p>
         </Section>
 
@@ -206,7 +207,8 @@ export default function RefundsPage() {
         <Section id="changes" title="Changes to this policy">
           <p>
             We may update this policy from time to time. Changes apply only to purchases made after
-            the updated policy is published. Earlier purchases remain subject to the policy in
+            the updated policy is published. If we change the price of a monthly plan, we will email
+            you at least 30 days before the new price applies to you. Earlier purchases remain subject to the policy in
             effect at the time of purchase.
           </p>
         </Section>

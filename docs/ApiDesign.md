@@ -66,7 +66,11 @@ for its own sake. Two endpoints cap what they return instead:
 
 | Method | Route | Description |
 |---|---|---|
-| POST | `/api/auth/register` *(public)* | Create account. Body: firstName, lastName, email, password, timeZone?. Returns JWT. |
+| POST | `/api/auth/register` *(public)* | Create account. Body: firstName, lastName, email, password, timeZone?, dateOfBirth, acceptedTerms. Refused under 16 (`TooYoung`) or without `acceptedTerms`; `TermsAcceptedAt` is stored. Sends a verification email. Returns JWT. |
+| POST | `/api/auth/confirm-email` *(public)* | Body: userId, token from the verification email. |
+| POST | `/api/auth/resend-verification` | Sends the verification email again. Rate limited (`verify-email`). |
+| PUT | `/api/auth/me/date-of-birth` | One-time answer for accounts made before sign-up asked. A date already on the account is not replaced. |
+| PUT | `/api/auth/me/tour` | Marks the first-run tour as seen. |
 | POST | `/api/auth/login` *(public)* | Authenticate. Body: email, password. Returns JWT + user profile, or a two-step challenge (see below). Counts failed attempts; returns 423 Locked after 5 failures in 15 minutes. |
 | POST | `/api/auth/2fa/verify` *(public)* | Finish a login that came back as a challenge. Body: twoFactorToken, code. |
 | POST | `/api/auth/forgot-password` *(public)* | Send reset email. Body: email. Always returns 200 (no account enumeration), except in Development. |
@@ -574,6 +578,47 @@ Phase 8, and the endpoints below are the plan, not the API:
 | GET | `/api/dashboard` | Single aggregated payload, so the page makes one request rather than six: today's schedule (the same `CalendarItemDto` feed the calendar uses), what is due soon with overdue flags, the course list with open-assignment counts, recent flashcard decks and practice tests, and the four header counts. |
 
 ---
+
+## Plans and AI usage — `/api/usage`
+
+| Method | Route | Description |
+|---|---|---|
+| GET | `/api/usage` | The caller's plan and AI credits used and left this month, per feature. Limits are in `Freemium.md`. |
+
+## Billing — `/api/billing` and `/api/stripe/webhook`
+
+Rate limited (`billing`). Nothing here changes a plan on the client's word: the
+plan changes only when Stripe says a payment happened. Details in `Billing.md`.
+
+| Method | Route | Description |
+|---|---|---|
+| GET | `/api/billing` | Whether billing is on, the caller's plan, status, expiry and whether it is cancelling. |
+| POST | `/api/billing/checkout` | Body: plan (`monthly` or `semester`), agreedToAutoRenewal. Returns the Stripe Checkout URL. Monthly is refused with `AutoRenewalConsentRequired` unless agreedToAutoRenewal is true; the consent time goes into the Stripe metadata as `autoRenewConsentUtc`. 403 `EmailNotVerified`, 409 `AlreadySubscribed` / `PassActive`. |
+| POST | `/api/billing/portal` | Returns a Stripe Customer Portal URL: cards, invoices, cancelling. 404 `NoBillingAccount` if nothing was bought. |
+| POST | `/api/billing/sync` | Body: sessionId from the success page. Asks Stripe about the caller's own checkout so the upgrade shows at once. Another user's session does nothing. |
+| POST | `/api/stripe/webhook` *(public, signed)* | Stripe events. The `Stripe-Signature` header is checked, the object is fetched fresh from Stripe, and each event is applied once. Sends the purchase confirmation email. |
+
+## Syllabus import — `/api/courses/{courseId}/syllabus`
+
+| Method | Route | Description |
+|---|---|---|
+| POST | `/api/courses/{courseId}/syllabus/extract` | Upload a syllabus; AI reads only the course schedule and returns proposed assignments to review. Uses an AI credit. |
+| POST | `/api/courses/{courseId}/syllabus/confirm` | Body: the assignments the student kept. Creates them in the course. |
+
+## Group invite links — `/api/invites`
+
+| Method | Route | Description |
+|---|---|---|
+| GET | `/api/invites/{token}` | The group a link invites to. |
+| POST | `/api/invites/{token}/join` | Join the group. Rate limited (`invite`). |
+
+## Support and reports — `/api/support`, `/api/reports`, `/api/email`
+
+| Method | Route | Description |
+|---|---|---|
+| POST | `/api/support/problem` | Sends a problem report to the support mailbox. |
+| POST | `/api/reports` | Report a user, message or group for review. |
+| GET, POST | `/api/email/unsubscribe` *(public, signed link)* | One-click unsubscribe from optional emails. |
 
 ## Analytics — `/api/analytics` *(not built — Phase 10)*
 

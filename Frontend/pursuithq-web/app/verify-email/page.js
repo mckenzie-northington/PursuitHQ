@@ -12,7 +12,7 @@ export default function VerifyEmailPage() {
   // that boundary stated explicitly rather than inferred.
   return (
     <Suspense
-      fallback={<div className="px-6 py-10 text-center text-slate-500">Loading...</div>}
+      fallback={<div role="status" className="px-6 py-10 text-center text-slate-500">Loading…</div>}
     >
       <VerifyEmail />
     </Suspense>
@@ -67,7 +67,7 @@ function VerifyEmail() {
         </div>
       ) : status === "done" ? (
         <div className="space-y-4">
-          <div className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+          <div role="status" className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
             Your email is verified. The AI study tools are switched on.
           </div>
           <Link
@@ -80,7 +80,7 @@ function VerifyEmail() {
       ) : (
         <div className="space-y-4">
           {error && (
-            <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
               {error}
             </p>
           )}

@@ -206,12 +206,12 @@ The privacy policy gives the Gemini integration a section of its own, because se
 Ordered by how much they matter. These are real, current, and none of them is secretly handled somewhere else.
 
 1. **JWT in `localStorage`.** §1. The top item on the deployment list, and the only one on this list that is a genuine hole rather than a rough edge.
-2. **No automated tests.** There is no test project in the solution. The highest-value first test is conversation isolation: that user A cannot read user B's messages.
+2. **Tests cover the riskiest paths only.** `PursuitHQ.Tests` proves conversation isolation (user A cannot read user B's messages), billing webhooks and signatures, entitlements, email verification and the age check. Other endpoints are checked by hand.
 3. **No error monitoring.** In production a 500 is invisible unless somebody reports it.
 4. **No virus scanning on uploads.**
 5. **Read receipts and typing cannot be switched off.** §7.
 5a. **No data export.** Deletion works; `FR-9` also promises export and that half does not exist. A request would have to be handled by hand.
-6. **Rate limiting is in-memory**, so limits are per-instance and reset on restart. The same is true of `AiUsageLimiter`. Fine on one instance; both would need a shared store behind more than one.
+6. **Rate limiting is in-memory**, so limits are per-instance and reset on restart. Fine on one instance; a shared store is needed behind more than one. AI credits are in the database (`AiUsageCounters`), so they already hold across instances.
 7. **Attachment orphans.** If a file fails to decode partway through a multi-file upload, files already stored are left behind with no message referencing them.
 
 Closed on 16 September 2026: general and auth rate limiting, account deletion leaving files behind, and file storage being local-disk-only.

@@ -73,6 +73,9 @@ export default function ReminderDialog({
 
       <form
         onSubmit={submit}
+        role="dialog"
+        aria-modal="true"
+        aria-label={isEdit ? "Edit reminder" : "New reminder"}
         className="relative w-full max-w-lg rounded-xl border border-slate-200 bg-white shadow-xl"
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
@@ -136,7 +139,7 @@ export default function ReminderDialog({
           )}
 
           {message && (
-            <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
               {message}
             </p>
           )}

@@ -31,7 +31,8 @@ namespace PursuitHQ.API.Services
     {
         BillingOptions Options { get; }
 
-        Task<BillingRedirect> StartCheckoutAsync(string userId, CheckoutPlan plan, CancellationToken ct);
+        Task<BillingRedirect> StartCheckoutAsync(
+            string userId, CheckoutPlan plan, CancellationToken ct, DateTime? autoRenewConsentUtc = null);
 
         Task<BillingRedirect> OpenPortalAsync(string userId, CancellationToken ct);
 
@@ -65,17 +66,20 @@ namespace PursuitHQ.API.Services
         private readonly ApplicationDbContext _db;
         private readonly IStripeGateway _stripe;
         private readonly ILogger<BillingService> _logger;
+        private readonly IEmailQueue? _email;
 
         public BillingService(
             ApplicationDbContext db,
             IStripeGateway stripe,
             BillingOptions options,
-            ILogger<BillingService> logger)
+            ILogger<BillingService> logger,
+            IEmailQueue? email = null)
         {
             _db = db;
             _stripe = stripe;
             Options = options;
             _logger = logger;
+            _email = email;
         }
 
         public BillingOptions Options { get; }
@@ -87,7 +91,8 @@ namespace PursuitHQ.API.Services
 
         // ------------------------------------------------------------ checkout
 
-        public async Task<BillingRedirect> StartCheckoutAsync(string userId, CheckoutPlan plan, CancellationToken ct)
+        public async Task<BillingRedirect> StartCheckoutAsync(
+            string userId, CheckoutPlan plan, CancellationToken ct, DateTime? autoRenewConsentUtc = null)
         {
             if (!Options.Enabled) return Disabled();
 
@@ -144,7 +149,8 @@ namespace PursuitHQ.API.Services
                     Plan: plan == CheckoutPlan.Monthly ? "monthly" : "semester",
                     SuccessUrl: $"{Options.AppUrl}/billing/success?session_id={{CHECKOUT_SESSION_ID}}",
                     CancelUrl: $"{Options.AppUrl}/pricing?canceled=1",
-                    Options.TaxMode);
+                    Options.TaxMode,
+                    autoRenewConsentUtc);
 
                 try
                 {
@@ -377,6 +383,8 @@ namespace PursuitHQ.API.Services
                 PurchasedAtUtc = now
             });
 
+            BillingEmails.SendPassConfirmation(_email, Options, user);
+
             return true;
         }
 
@@ -513,12 +521,18 @@ namespace PursuitHQ.API.Services
                 if (user.PlanTier == PlanTier.SemesterPass && PassActive(user, Now)) return false;
             }
 
+            // The first time this subscription reaches the account, whether
+            // by webhook or by the success page.
+            var started = paying && user.StripeSubscriptionId != subscription.Id;
+
             user.StripeCustomerId ??= subscription.CustomerId;
             user.StripeSubscriptionId = subscription.Id;
             user.PlanTier = PlanTier.ProMonthly;
             user.SubscriptionStatus = status;
             user.PlanExpiresAtUtc = expiry;
             user.PlanCancelAtPeriodEnd = paying && subscription.Cancelling;
+
+            if (started) BillingEmails.SendMonthlyConfirmation(_email, Options, user);
 
             return true;
         }

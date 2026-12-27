@@ -140,13 +140,13 @@ export default function TwoFactorSection({ card, label, field }) {
       </p>
 
       {error && (
-        <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
         </p>
       )}
 
       {message && (
-        <p className="mt-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+        <p role="status" className="mt-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
           {message}
         </p>
       )}
@@ -215,7 +215,7 @@ export default function TwoFactorSection({ card, label, field }) {
         </form>
       ) : status?.enabled ? (
         <div className="mt-4 space-y-4">
-          <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+          <p role="status" className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
             On. You will be asked for a code when you sign in.
           </p>
 

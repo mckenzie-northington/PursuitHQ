@@ -9,7 +9,8 @@ Each feature below lists what it does, how you know it's done, which entities it
 Registration, login, and account management, built on ASP.NET Core Identity.
 
 **Behavior**
-- Register with first name, last name, email, password.
+- Register with first name, last name, email, password and date of birth, and tick a box accepting the Terms of Service and Privacy Policy. Under 16 is refused. Accounts made before the age question was added are asked once.
+- Verify the email address from a link. Upgrading to Student Pro needs a verified address.
 - Log in and receive a JWT; the frontend stores it and sends it on every request.
 - Failed login attempts are counted; the account locks for 15 minutes after 5 failures within 15 minutes, and the response says how many attempts remain before lockout.
 - Log out (client discards token).
@@ -29,7 +30,7 @@ Registration, login, and account management, built on ASP.NET Core Identity.
 - Two-step verification is only switched on after a code proves the secret arrived intact, so a scan that silently failed cannot lock somebody out of their own account.
 - A wrong two-step code says to check the phone's clock, because that is what is usually wrong.
 
-**Known limitation:** deleting an account removes its database rows but not its uploaded files from storage. That half is deferred, not done — see Roadmap.md Phase 2.
+Deleting an account removes its database rows and its uploaded files, and cancels a running Stripe subscription first. If Stripe cannot be reached, the account is not deleted, so nobody is charged for an account that is gone.
 
 **Entities:** `ApplicationUser`
 
@@ -366,6 +367,44 @@ The same conversations as above, plus who is allowed to run them.
 
 ---
 
+## 13. Plans and Student Pro — *v1.3, December 2026*
+
+Free for courses, calendar, assignments, materials and chat, with a monthly
+allowance of AI credits per feature. **Student Pro** raises the AI allowances:
+$7 a month (renews until cancelled) or a $25 Semester Pass (120 days, no
+renewal), both plus tax. Limits and costs are in `Freemium.md`, payments in
+`Billing.md`.
+
+**Behavior**
+- `/pricing` compares the plans. Subscribing monthly needs a separate tick
+  agreeing to automatic renewal, next to the button.
+- Payment is on Stripe's own checkout page; PursuitHQ never sees a card.
+- After paying, the student gets a confirmation email with the price, the
+  renewal terms and how to cancel (or, for a pass, that it does not renew).
+- Settings → Plan & AI credits shows the plan, credits left and a Manage billing
+  button (Stripe's portal: cancel, change card, invoices).
+- Cancelling keeps Pro to the end of the paid month. A full refund of a pass
+  takes back its days; a full refund of this month's payment ends the plan.
+- The dashboard shows the current plan, and the upgrade prompt only to free users.
+
+**Acceptance criteria**
+- The plan changes only when Stripe confirms a payment, never on the client's word.
+- A webhook event delivered twice is applied once.
+- Nobody can pay twice for the same months.
+
+## 14. Syllabus import — *v1.3*
+
+Upload a syllabus to a course; AI reads only the course schedule and proposes
+assignments with dates and types, which the student reviews before anything is
+saved.
+
+## 15. Policies, support and reports — *v1.3*
+
+Terms of Service (`/terms`), Privacy Policy (`/privacy`) and the Refund and
+Cancellation Policy (`/refunds`) are linked from every page footer, along with
+the support email. Students can report a problem to support from the app, and
+report a user or message for review.
+
 ## Feature-to-Release Summary
 
 | Feature | Release |
@@ -385,4 +424,7 @@ The same conversations as above, plus who is allowed to run them.
 | Students & connections | v1.2 |
 | Messaging (direct chats, attachments, reactions) | v1.2 |
 | Group chats | v1.2 |
+| Plans, Student Pro and Stripe billing | v1.3 |
+| Syllabus import | v1.3 |
+| Policies, support and reports | v1.3 |
 | Analytics | Later |

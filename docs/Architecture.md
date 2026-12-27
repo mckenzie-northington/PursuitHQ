@@ -5,26 +5,32 @@
 ```mermaid
 flowchart LR
     Browser["Student's browser"]
-    Next["Next.js frontend<br/>(Vercel)"]
-    API["ASP.NET Core Web API<br/>(.NET 10, Docker)"]
-    DB[("PostgreSQL")]
-    Files[("File storage<br/>local disk / cloud blob")]
+    Next["Next.js frontend<br/>(Vercel, www.pursuit-hq.com)"]
+    API["ASP.NET Core Web API<br/>(.NET 10, Docker on Render,<br/>api.pursuit-hq.com)"]
+    DB[("PostgreSQL<br/>(Neon)")]
+    Files[("File storage<br/>Cloudflare R2 / local disk")]
     AI["Google Gemini"]
-    Email["Email provider<br/>(Resend)"]
+    Email["Resend<br/>(send.pursuit-hq.com)"]
+    Inbox["Cloudflare Email Routing<br/>(support@ inbox)"]
+    Stripe["Stripe<br/>Checkout, Portal,<br/>Managed Payments tax"]
     Posting["A job posting URL<br/>(any public site)"]
     Ping["External uptime ping<br/>(free scheduler)"]
 
     Browser --> Next
     Next -->|"REST + JWT"| API
+    Browser -->|"pays and manages billing<br/>on Stripe's own pages"| Stripe
     API --> DB
     API --> Files
-    API -->|"resume parsing, matching, review,<br/>flashcards, tests, study chat"| AI
+    API -->|"resume, study tools, tutor,<br/>syllabus import"| AI
     API -->|"queued, fire-and-forget"| Email
+    Email -.->|"problem reports"| Inbox
+    API -->|"creates checkout and portal sessions,<br/>reads subscriptions"| Stripe
+    Stripe -->|"signed webhook<br/>POST /api/stripe/webhook"| API
     API -->|"fetched and checked hop by hop"| Posting
     Ping -->|"GET /health<br/>keeps the free instance warm"| API
 ```
 
-The frontend never talks to the database, file storage, or the AI provider directly. Everything goes through the API, which is the only place that holds credentials.
+The frontend never talks to the database, file storage, or the AI provider directly. Everything goes through the API, which is the only place that holds credentials. The one outside page a student visits is Stripe's: checkout and the billing portal are Stripe-hosted, so PursuitHQ never handles a card.
 
 There is no external cron and no job-board integration. Reminders run on a timer inside the API (§7b), and the only thing an outside scheduler is asked to do is keep the free instance awake by hitting `/health`.
 
@@ -66,13 +72,17 @@ PursuitHQ.API
 │                    StudyController, ResumesController, SavedJobsController,
 │                    StudentsController, ProfilePhotoController,
 │                    ConnectionsController, ConversationsController,
-│                    NotificationsController, PreferencesController
+│                    NotificationsController, PreferencesController,
+│                    BillingController, StripeWebhookController,
+│                    UsageController, SyllabusController,
+│                    InvitesController, ReportsController,
+│                    SupportController, EmailPreferencesController
 ├── Models           Entity classes (see DatabaseDesign.md)
 ├── DTOs             Request/response shapes, one folder per feature
 ├── Services         IFileStorageService, LocalFileStorageService,
 │                    IProfilePhotoService, ProfilePhotoService,
 │                    ITextExtractionService, TextExtractionService,
-│                    IAiService, GeminiAiService, IAiUsageLimiter, AiUsageLimiter,
+│                    IAiService, GeminiAiService,
 │                    IResumeAiService, ResumeAiService, ResumeFormatChecker,
 │                    IJobDescriptionFetcher, JobDescriptionFetcher,
 │                    IStudyToolAiService, StudyToolAiService,
@@ -84,7 +94,13 @@ PursuitHQ.API
 │                    EmailLayout, IEmailQueue, EmailQueue, EmailQueueWorker,
 │                    ICreationNotifier, IMessageNotifier, IRequestNotifier,
 │                    INotificationService, NotificationService,
-│                    ReminderBackgroundService, DatabaseHealthCheck
+│                    ReminderBackgroundService, DatabaseHealthCheck,
+│                    S3FileStorageService (R2), ISyllabusAiService,
+│                    EntitlementService, AiCallGate, PlanOptions,
+│                    IBillingService, BillingService, IStripeGateway,
+│                    StripeGateway, BillingOptions, BillingEmails,
+│                    AgePolicy, EmailComposer, UnsubscribeTokens,
+│                    InviteTokens, PromptFence
 ├── Data             ApplicationDbContext
 ├── Migrations       EF Core migrations (generated)
 ├── Dockerfile       Container build for deployment (§10)
@@ -252,11 +268,17 @@ Covers PDF, DOCX, PPTX, XLSX, TXT and MD.
 
 ### 6c. Usage Limits
 
-`IAiUsageLimiter` counts requests per student per day, in memory, expiring at midnight so "per day" means what the student thinks it means. Endpoints `Peek` before doing the work and `Consume` when they do it.
+AI use is limited by the plan's **monthly AI credits** per feature (§8e,
+`Freemium.md`). `EntitlementService` keeps them in `AiUsageCounters`, per user,
+feature and month, and takes a credit with one atomic SQL increment, so two
+requests at once cannot both take the last one, and the counts survive restarts
+and would hold across instances. `AiSpends` adds up estimated Gemini cost per
+month, and free-tier AI pauses when `Plans:FreeMonthlyBudgetUsd` is reached.
 
-The read-modify-write is inside a lock, because `IMemoryCache` is not atomic and two requests arriving together would otherwise both read the same count and both write count + 1.
+On top of that, the `ai` rate-limit policy caps request bursts. Like every
+rate-limit policy it is in memory and per instance.
 
-**This is a soft guard against runaway loops, not a billing control, and the code says so.** It is a singleton, so the counters die with the process, and if PursuitHQ ever runs on more than one instance each process would allow the full limit on its own. Moving it to the database or a shared cache is the fix, and it is not needed until there is a second instance.
+The old in-memory daily limiter (`AiUsageLimiter`) was removed in December 2026.
 
 ### 6d. Reading a Job Posting from a URL
 
@@ -462,13 +484,44 @@ The indexes exist for exactly the queries the polls run, and they are worth keep
 - `Connection (AddresseeId, Status)` — the incoming-requests list and the unread dot.
 - `MessageReaction (MessageId, UserId, Emoji)` unique — what makes the reaction toggle safe: a double click cannot leave two behind.
 
+## 8e. Plans and Billing
+
+The free/Pro split is enforced in the API, not the page. `EntitlementService`
+decides whether a user is Pro from `PlanTier`, `SubscriptionStatus` and
+`PlanExpiresAtUtc`, and counts AI credits per feature per month in
+`AiUsageCounters` with one atomic SQL increment. `AiCallGate` checks the credit
+and the free-tier monthly spend before any Gemini call.
+
+Payments go through `BillingService`, which talks to Stripe only through
+`IStripeGateway` (so tests run with no network):
+
+```
+/pricing  ── POST /api/billing/checkout ──▶ Stripe Checkout (Stripe's page)
+                (monthly needs the renewal          │ pays
+                 consent tick)                       ▼
+/billing/success ── POST /api/billing/sync ──▶ asks Stripe about its own session
+Stripe ── POST /api/stripe/webhook (signed) ──▶ fetch object fresh ─▶ update plan
+                                                 └▶ confirmation email (once)
+Settings ── POST /api/billing/portal ──▶ Stripe Portal (cancel, card, invoices)
+```
+
+- The plan never changes on the client's word: only the webhook or a direct
+  question to Stripe moves it.
+- Each event is recorded in `ProcessedStripeEvents` and applied once.
+- A full refund of a Semester Pass takes back that purchase's days
+  (`SemesterPassPurchases`); a full refund of the current month cancels the
+  subscription.
+- Billing timestamps are UTC (`...Utc`), the one exception to §4's wall-clock rule.
+
+`Billing.md` has the setup and the legal requirements each piece covers.
+
 ## 9. Frontend Route Map
 
 Next.js App Router, JavaScript, Tailwind. `AuthProvider` wraps every page: with no token it redirects to `/login`, and with one it confirms the token against `GET /api/auth/me` before trusting the cached profile.
 
 | Route | Purpose |
 |---|---|
-| `/login`, `/register`, `/forgot-password`, `/reset-password` | Auth (the only public routes) |
+| `/login`, `/register`, `/forgot-password`, `/reset-password` | Auth. Register asks for date of birth (16+) and acceptance of the terms |
 | `/` | Redirects to `/dashboard` or `/login` |
 | `/dashboard` | Post-login home: what is due, what is on today |
 | `/calendar` | Week/month view of classes, assignments, events and reminders |
@@ -486,7 +539,12 @@ Next.js App Router, JavaScript, Tailwind. `AuthProvider` wraps every page: with 
 | `/resume/jobs` | Postings kept from the matcher, with the score each resume got |
 | `/students`, `/students/[id]` | Find students, requests, connections, and a profile |
 | `/messages` | Direct and group chats |
-| `/settings` | Profile, photo, password, two-factor, notification preferences, time zone, theme, account deletion |
+| `/settings` | Profile, photo, password, two-factor, notification preferences, time zone, theme, plan and AI credits, account deletion |
+| `/pricing` *(public)* | Free and Student Pro compared; renewal consent and checkout |
+| `/billing/success` | Return page after Stripe Checkout; confirms the upgrade |
+| `/terms`, `/privacy`, `/refunds` *(public)* | Terms of Service, Privacy Policy, Refund and Cancellation Policy, linked from every footer |
+| `/support` | Report a problem to the support mailbox |
+| `/verify-email`, `/unsubscribe`, `/invite/[token]` | Email verification, one-click unsubscribe, group invite links |
 
 `lib/api.js` is the only place the site calls the API. Every page goes through those helpers, so token handling and error handling live in one file. The base URL comes from `NEXT_PUBLIC_API_URL`, defaulting to `http://localhost:5051`.
 
@@ -547,6 +605,9 @@ Non-secret values live in `appsettings.json`; secrets come from user-secrets in 
 | `Email:ApiKey`, `Email:FromAddress` | Resend credentials. With either missing, `ConsoleEmailService` prints emails instead |
 | `Email:FromName`, `Email:TimeoutSeconds` | Sender name and provider timeout |
 | `Email:AppUrl` | Where the app lives, for links in emails. A reminder with no way back to the thing it is reminding you about is half an email |
+| `Email:SupportAddress`, `Email:PostalAddress` | Support mailbox for problem reports; mailing address for the email footer (CAN-SPAM) |
+| `Billing:Enabled`, `Billing:TaxMode`, `Billing:AllowLiveKeys`, `Billing:SemesterPassDays` | Stripe on or off, how tax is collected, the live-key guard, pass length (120) |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_MONTHLY_PRICE_ID`, `STRIPE_SEMESTER_PRICE_ID` | Stripe credentials and price ids. With billing on, a missing one stops startup and is named |
 | `Cors:AllowedOrigins` | Frontend origins permitted to call the API |
 | `NEXT_PUBLIC_API_URL` | *(frontend)* Base URL of the API |
 

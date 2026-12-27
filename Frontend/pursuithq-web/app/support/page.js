@@ -64,7 +64,7 @@ export default function SupportPage() {
   }
 
   if (loading) {
-    return <div className="mx-auto max-w-2xl px-6 py-10 text-slate-500">Loading...</div>;
+    return <div role="status" className="mx-auto max-w-2xl px-6 py-10 text-slate-500">Loading…</div>;
   }
 
   if (!user) {
@@ -130,11 +130,11 @@ export default function SupportPage() {
         </p>
 
         {error && (
-          <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+          <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
         )}
 
         {sent && (
-          <p className="mt-4 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+          <p role="status" className="mt-4 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
             {sent}
           </p>
         )}

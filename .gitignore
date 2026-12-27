@@ -28,3 +28,6 @@ Claude outputs/
 # supplied as a build argument instead, never from the repo.
 sixlabors.lic
 *.lic
+
+# Claude Code skills installed locally with claude-code-templates
+.claude/skills/

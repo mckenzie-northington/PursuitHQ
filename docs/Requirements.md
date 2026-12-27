@@ -201,6 +201,6 @@ Nothing in this document should be read as promising an application tracker or j
 The project is considered successfully delivered when:
 
 1. A new user can register, log in, and use every MVP feature without developer assistance.
-2. No user can access another user's data through any endpoint. **Not yet verifiable as written:** there is no test project in the solution and no automated test of any kind, so this has only ever been checked by hand. Conversation isolation is the first thing that needs real tests, because it is the one area where a missing check returns somebody else's data rather than an error.
+2. No user can access another user's data through any endpoint. Conversation isolation, the area where a missing check would return somebody else's data rather than an error, is covered by `ConversationIsolationTests` in `PursuitHQ.Tests`; the other endpoints are still checked by hand.
 3. The app is deployed at a public URL over HTTPS with a live database.
 4. Documentation in this `docs` folder is sufficient for another developer to run the project locally.

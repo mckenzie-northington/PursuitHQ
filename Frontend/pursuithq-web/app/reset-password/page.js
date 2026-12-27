@@ -11,7 +11,7 @@ export default function ResetPasswordPage() {
   // that boundary stated explicitly rather than inferred.
   return (
     <Suspense
-      fallback={<div className="px-6 py-10 text-center text-slate-500">Loading...</div>}
+      fallback={<div role="status" className="px-6 py-10 text-center text-slate-500">Loading…</div>}
     >
       <ResetPasswordForm />
     </Suspense>
@@ -74,7 +74,7 @@ function ResetPasswordForm() {
         </div>
       ) : done ? (
         <div className={card}>
-          <div className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+          <div role="status" className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
             Your password has been changed, and any lockout has been cleared.
           </div>
           <button
@@ -87,7 +87,7 @@ function ResetPasswordForm() {
       ) : (
         <form onSubmit={handleSubmit} className={card}>
           {error && (
-            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
               {error}
             </div>
           )}

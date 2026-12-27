@@ -33,6 +33,7 @@ const SECTIONS = [
   { id: "you-give", title: "Information you provide" },
   { id: "you-make", title: "Information created as you use PursuitHQ" },
   { id: "ai", title: "AI features and Google" },
+  { id: "use", title: "How we use your information" },
   { id: "third-parties", title: "Service providers" },
   { id: "not-done", title: "Our commitments" },
   { id: "others-see", title: "Information visible to other users" },
@@ -40,6 +41,8 @@ const SECTIONS = [
   { id: "security", title: "Security" },
   { id: "retention", title: "Data retention" },
   { id: "rights", title: "Your privacy rights" },
+  { id: "dnt", title: "Do Not Track signals" },
+  { id: "international", title: "Where your information is processed" },
   { id: "age", title: "Age requirement" },
   { id: "changes", title: "Changes to this policy" },
   { id: "contact", title: "Contact us" },
@@ -304,6 +307,28 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
+        <Section id="use" number={n("use")} title="How we use your information">
+          <p>We use your information only to:</p>
+          <Bullets
+            items={[
+              "provide PursuitHQ to you, including storing your content and showing it to you and to the people you share it with;",
+              "run the AI features when you ask for them, as described in section " + n("ai") + ";",
+              "send the emails you need or have chosen, such as verification, password resets, reminders, notifications and purchase confirmations;",
+              "manage your plan and payments, including Student Pro, refunds and billing questions;",
+              "apply the usage limits of your plan;",
+              "keep PursuitHQ secure, prevent abuse and enforce our Terms of Service, including reviewing reports; and",
+              "comply with our legal obligations.",
+            ]}
+          />
+          <p>
+            Where the GDPR or a similar law applies, we rely on these legal bases: performance of
+            our contract with you, for providing the service and processing payments; our
+            legitimate interests, for security, abuse prevention and improving reliability; your
+            consent, for optional emails, which you can withdraw at any time in Settings; and legal
+            obligation, where the law requires us to keep or disclose information.
+          </p>
+        </Section>
+
         <Section id="third-parties" number={n("third-parties")} title="Service providers">
           <p>
             We use the following service providers to operate PursuitHQ. They process your
@@ -312,7 +337,7 @@ export default function PrivacyPage() {
           <Bullets
             items={[
               "Google (Gemini API): processes content submitted to the AI features, as described in section " + n("ai") + ".",
-              "Resend: sends emails, including assignment reminders, message and connection notifications, email verification and password resets. Resend processes your email address and the content of those emails.",
+              "Resend: sends emails, including assignment reminders, message and connection notifications, email verification, password resets and purchase confirmations. Resend processes your email address and the content of those emails.",
               "Neon: hosts our PostgreSQL database, which holds most of the information described in sections " + n("you-give") + " and " + n("you-make") + ".",
               "Cloudflare R2: stores uploaded files, including study materials, message attachments and profile photos.",
               "Vercel: hosts the PursuitHQ website.",
@@ -465,6 +490,26 @@ export default function PrivacyPage() {
             We do not make decisions about you based solely on automated processing. Output from
             the AI features is a suggestion for you to review. It is not used to make decisions
             about you and is not added to any record about you.
+          </p>
+        </Section>
+
+        <Section id="dnt" number={n("dnt")} title="Do Not Track signals">
+          <p>
+            Some browsers can send a &quot;Do Not Track&quot; signal. PursuitHQ does not track you
+            across other websites and does not allow third parties to do so, so there is no
+            cross-site tracking for the signal to turn off, and we treat every visitor the same
+            way whether or not the signal is sent.
+          </p>
+        </Section>
+
+        <Section id="international" number={n("international")} title="Where your information is processed">
+          <p>
+            PursuitHQ is operated from the United States, and your information is stored and
+            processed in the United States and in other countries where our service providers
+            operate. If you use PursuitHQ from outside the United States, your information will be
+            transferred to the United States, where data protection laws may differ from those
+            where you live. Where the law requires it, we rely on our service providers&apos;
+            standard contractual clauses or other approved safeguards for these transfers.
           </p>
         </Section>
 

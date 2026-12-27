@@ -406,8 +406,11 @@ Fixed monthly costs that start when you charge money: see §9.
     and lets a second Semester Pass add 120 days to the first.
   - Account deletion cancels a running subscription first, and stops if that
     fails.
-  - Refunds are not automated: a refunded Semester Pass is ended by hand
-    (see Billing.md).
+  - A fully refunded Semester Pass ends by itself (`charge.refunded`): the
+    days that purchase added come off, tracked in `SemesterPassPurchases`
+    (additive migration `AddSemesterPassPurchases`). Partial refunds change
+    nothing. A full refund of a subscription's latest payment cancels the
+    subscription at once; refunding an older month does not.
 
 **Phase 5 — launch readiness**
 - `app/messages/page.js`, `lib/useUnread.js` (idle back-off)

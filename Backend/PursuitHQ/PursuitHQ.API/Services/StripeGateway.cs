@@ -11,7 +11,8 @@ namespace PursuitHQ.API.Services
         DateTime? CurrentPeriodEndUtc,
         bool Cancelling,
         DateTime? EndedAtUtc,
-        string? UserId);
+        string? UserId,
+        string? LatestInvoiceId = null);
 
     /// <summary>A Checkout Session as Stripe reports it now.</summary>
     public sealed record StripeCheckoutState(
@@ -22,7 +23,11 @@ namespace PursuitHQ.API.Services
         string? CustomerId,
         string? SubscriptionId,
         string? ClientReferenceId,
-        string? PriceId);
+        string? PriceId,
+        string? PaymentIntentId = null);
+
+    /// <summary>A charge as Stripe reports it now. Refunded means refunded in full.</summary>
+    public sealed record StripeChargeState(string Id, string? PaymentIntentId, bool Refunded, string? CustomerId = null);
 
     public sealed record CheckoutRequest(
         string CustomerId,
@@ -58,6 +63,12 @@ namespace PursuitHQ.API.Services
 
         /// <summary>Null when Stripe has no such session.</summary>
         Task<StripeCheckoutState?> GetCheckoutAsync(string sessionId, CancellationToken ct);
+
+        /// <summary>Null when Stripe has no such charge.</summary>
+        Task<StripeChargeState?> GetChargeAsync(string chargeId, CancellationToken ct);
+
+        /// <summary>The invoice a payment paid, or null when it paid no invoice (a Semester Pass).</summary>
+        Task<string?> GetInvoiceForPaymentAsync(string paymentIntentId, CancellationToken ct);
 
         /// <summary>Ends a subscription now, with no further charges.</summary>
         Task CancelSubscriptionNowAsync(string subscriptionId, CancellationToken ct);
@@ -184,7 +195,8 @@ namespace PursuitHQ.API.Services
                 item is null ? null : AsUtc(item.CurrentPeriodEnd),
                 sub.CancelAtPeriodEnd || sub.CancelAt is not null,
                 sub.EndedAt is { } ended ? AsUtc(ended) : null,
-                userId);
+                userId,
+                sub.LatestInvoiceId);
         }
 
         public async Task<StripeCheckoutState?> GetCheckoutAsync(string sessionId, CancellationToken ct)
@@ -210,7 +222,32 @@ namespace PursuitHQ.API.Services
                 session.CustomerId,
                 session.SubscriptionId,
                 session.ClientReferenceId,
-                session.LineItems?.Data?.FirstOrDefault()?.Price?.Id);
+                session.LineItems?.Data?.FirstOrDefault()?.Price?.Id,
+                session.PaymentIntentId);
+        }
+
+        public async Task<StripeChargeState?> GetChargeAsync(string chargeId, CancellationToken ct)
+        {
+            try
+            {
+                var charge = await new ChargeService(_client).GetAsync(chargeId, null, null, ct);
+                return new StripeChargeState(charge.Id, charge.PaymentIntentId, charge.Refunded, charge.CustomerId);
+            }
+            catch (StripeException e) when (e.StripeError?.Code == "resource_missing")
+            {
+                return null;
+            }
+        }
+
+        public async Task<string?> GetInvoiceForPaymentAsync(string paymentIntentId, CancellationToken ct)
+        {
+            var payments = await new InvoicePaymentService(_client).ListAsync(new InvoicePaymentListOptions
+            {
+                Payment = new InvoicePaymentPaymentOptions { Type = "payment_intent", PaymentIntent = paymentIntentId },
+                Limit = 1
+            }, null, ct);
+
+            return payments.Data.FirstOrDefault()?.InvoiceId;
         }
 
         public Task CancelSubscriptionNowAsync(string subscriptionId, CancellationToken ct) =>
@@ -239,6 +276,8 @@ namespace PursuitHQ.API.Services
         public Task<string> CreatePortalAsync(string customerId, string returnUrl, CancellationToken ct) => throw Off();
         public Task<StripeSubscriptionState?> GetSubscriptionAsync(string subscriptionId, CancellationToken ct) => throw Off();
         public Task<StripeCheckoutState?> GetCheckoutAsync(string sessionId, CancellationToken ct) => throw Off();
+        public Task<StripeChargeState?> GetChargeAsync(string chargeId, CancellationToken ct) => throw Off();
+        public Task<string?> GetInvoiceForPaymentAsync(string paymentIntentId, CancellationToken ct) => throw Off();
         public Task CancelSubscriptionNowAsync(string subscriptionId, CancellationToken ct) => throw Off();
     }
 }

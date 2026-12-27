@@ -82,6 +82,9 @@ namespace PursuitHQ.API.Data
         /// <summary>Stripe events already handled. See ProcessedStripeEvent.</summary>
         public DbSet<ProcessedStripeEvent> ProcessedStripeEvents => Set<ProcessedStripeEvent>();
 
+        /// <summary>Paid Semester Passes, so a refund can take back exactly what it bought.</summary>
+        public DbSet<SemesterPassPurchase> SemesterPassPurchases => Set<SemesterPassPurchase>();
+
         /// <summary>
         /// Every DateTime column is PostgreSQL "timestamp with time zone", and
         /// Npgsql refuses to write a DateTime whose Kind is Unspecified to one.
@@ -264,6 +267,20 @@ namespace PursuitHQ.API.Data
                 e.HasKey(x => x.Id);
                 e.Property(x => x.Id).HasMaxLength(255);
                 e.Property(x => x.Type).HasMaxLength(100);
+            });
+
+            builder.Entity<SemesterPassPurchase>(e =>
+            {
+                e.Property(p => p.CheckoutSessionId).HasMaxLength(255);
+                e.Property(p => p.PaymentIntentId).HasMaxLength(255);
+                e.HasIndex(p => p.CheckoutSessionId).IsUnique();
+                e.HasIndex(p => p.PaymentIntentId);
+
+                // A deleted account takes its purchase history with it, like
+                // everything else it owns. Stripe keeps its own records.
+                e.HasOne(p => p.User).WithMany()
+                    .HasForeignKey(p => p.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
             // Webhooks find the user by their Stripe customer.

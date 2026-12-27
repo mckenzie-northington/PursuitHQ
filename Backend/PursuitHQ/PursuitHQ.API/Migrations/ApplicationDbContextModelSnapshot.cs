@@ -1581,6 +1581,48 @@ namespace PursuitHQ.API.Migrations
                     b.ToTable("SavedJobs");
                 });
 
+            modelBuilder.Entity("PursuitHQ.API.Models.SemesterPassPurchase", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CheckoutSessionId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<int>("DaysGranted")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PaymentIntentId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime>("PurchasedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("RefundedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CheckoutSessionId")
+                        .IsUnique();
+
+                    b.HasIndex("PaymentIntentId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("SemesterPassPurchases");
+                });
+
             modelBuilder.Entity("PursuitHQ.API.Models.Skill", b =>
                 {
                     b.Property<int>("Id")
@@ -2318,6 +2360,17 @@ namespace PursuitHQ.API.Migrations
                         .IsRequired();
 
                     b.Navigation("Resume");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PursuitHQ.API.Models.SemesterPassPurchase", b =>
+                {
+                    b.HasOne("PursuitHQ.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });

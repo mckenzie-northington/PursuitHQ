@@ -54,7 +54,7 @@ your machine:
 
 ```powershell
 stripe login
-stripe listen --forward-to http://localhost:5051/api/stripe/webhook
+stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.paused,customer.subscription.resumed,invoice.paid,invoice.payment_failed,charge.refunded --forward-to http://localhost:5051/api/stripe/webhook
 ```
 
 `stripe listen` prints a `whsec_...` secret once at the start. Save it:
@@ -78,6 +78,7 @@ events:
 - `checkout.session.completed`, `checkout.session.async_payment_succeeded`
 - `customer.subscription.created`, `.updated`, `.deleted`, `.paused`, `.resumed`
 - `invoice.paid`, `invoice.payment_failed`
+- `charge.refunded`
 
 A live key (`sk_live_...`) stops the API at startup unless
 `Billing__AllowLiveKeys=true` is also set. Leave it unset until launch.
@@ -99,7 +100,13 @@ In the Stripe dashboard, Settings → Public details: set the support email and
 the support, terms and refund policy URLs, so Stripe's receipts and checkout
 point at them.
 
-Refunds are done in the Stripe dashboard. A refunded **monthly** plan: cancel
-the subscription there too; the webhook then ends Pro. A refunded **Semester
-Pass** is not ended automatically; until that is built, end it by setting the
-user's `PlanExpiresAtUtc` to now in the database.
+Refunds are done in the Stripe dashboard (Payments → the payment → Refund).
+
+- A **Semester Pass** refunded **in full** ends by itself: the `charge.refunded`
+  webhook takes back exactly the days that purchase added. If the student had
+  bought a second pass on top, that one's days stay. A partial refund (a
+  goodwill amount) leaves the pass alone.
+- A **monthly** payment refunded **in full** cancels the subscription straight
+  away, if it was the payment for the current month (the subscription's
+  latest invoice). Pro ends and nothing renews. Refunding an **older** month,
+  or only part of a payment, leaves the subscription running.

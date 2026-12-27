@@ -81,6 +81,7 @@ namespace PursuitHQ.Tests
         {
             public Dictionary<string, StripeSubscriptionState> Subscriptions { get; } = new();
             public Dictionary<string, StripeCheckoutState> Checkouts { get; } = new();
+            public Dictionary<string, StripeChargeState> Charges { get; } = new();
             public List<string> Cancelled { get; } = new();
             public List<CheckoutRequest> CheckoutRequests { get; } = new();
             public bool FailCancel { get; set; }
@@ -103,21 +104,37 @@ namespace PursuitHQ.Tests
             public Task<StripeCheckoutState?> GetCheckoutAsync(string id, CancellationToken ct) =>
                 Task.FromResult(Checkouts.GetValueOrDefault(id));
 
+            public Dictionary<string, string> InvoiceForPayment { get; } = new();
+
+            public Task<StripeChargeState?> GetChargeAsync(string id, CancellationToken ct) =>
+                Task.FromResult(Charges.GetValueOrDefault(id));
+
+            public Task<string?> GetInvoiceForPaymentAsync(string paymentIntentId, CancellationToken ct) =>
+                Task.FromResult(InvoiceForPayment.GetValueOrDefault(paymentIntentId));
+
             public Task CancelSubscriptionNowAsync(string id, CancellationToken ct)
             {
                 if (FailCancel) throw new StripeException("Stripe is down");
                 Cancelled.Add(id);
+
+                // What Stripe then reports about it.
+                if (Subscriptions.TryGetValue(id, out var sub))
+                {
+                    Subscriptions[id] = sub with { Status = "canceled", EndedAtUtc = Now };
+                }
+
                 return Task.CompletedTask;
             }
         }
 
         private static StripeSubscriptionState Sub(
             string id, string status, string customer = "cus_alice", string? userId = Alice,
-            DateTime? periodEnd = null, bool cancelling = false, DateTime? endedAt = null, string price = MonthlyPrice) =>
-            new(id, customer, status, price, periodEnd ?? Now.AddDays(30), cancelling, endedAt, userId);
+            DateTime? periodEnd = null, bool cancelling = false, DateTime? endedAt = null, string price = MonthlyPrice,
+            string? latestInvoice = null) =>
+            new(id, customer, status, price, periodEnd ?? Now.AddDays(30), cancelling, endedAt, userId, latestInvoice);
 
         private static StripeCheckoutState PassCheckout(string id, string user = Alice, string customer = "cus_alice", string paid = "paid") =>
-            new(id, "payment", "complete", paid, customer, null, user, SemesterPrice);
+            new(id, "payment", "complete", paid, customer, null, user, SemesterPrice, PaymentIntentId: $"pi_{id}");
 
         private static StripeWebhookEvent Event(string id, string type, string? objectId, string? subscriptionId = null) =>
             new(id, type, objectId, subscriptionId);
@@ -250,6 +267,182 @@ namespace PursuitHQ.Tests
             var alice = s.User(Alice);
             Assert.Equal(PlanTier.SemesterPass, alice.PlanTier);
             Assert.Equal(Now.AddDays(120), alice.PlanExpiresAtUtc);
+            Assert.Single(s.Fixture.Db.SemesterPassPurchases);
+        }
+
+        // ---------------------------------------------- refunded passes
+
+        /// <summary>Buys a pass for Alice through the webhook. The charge is "ch_{session}".</summary>
+        private static async Task BuyPassAsync(Setup s, string sessionId, string eventId)
+        {
+            s.Stripe.Checkouts[sessionId] = PassCheckout(sessionId);
+            await s.Billing().HandleEventAsync(Event(eventId, "checkout.session.completed", sessionId), default);
+        }
+
+        private static Task RefundAsync(Setup s, string sessionId, string eventId, bool full = true)
+        {
+            s.Stripe.Charges[$"ch_{sessionId}"] = new StripeChargeState($"ch_{sessionId}", $"pi_{sessionId}", full);
+            return s.Billing().HandleEventAsync(Event(eventId, "charge.refunded", $"ch_{sessionId}"), default);
+        }
+
+        [Fact]
+        public async Task A_fully_refunded_pass_ends_straight_away()
+        {
+            using var s = new Setup();
+            await BuyPassAsync(s, "cs_1", "evt_1");
+
+            await RefundAsync(s, "cs_1", "evt_2");
+
+            Assert.False(s.IsPro(Alice));
+            Assert.Equal(SubscriptionStatus.Expired, s.User(Alice).SubscriptionStatus);
+            Assert.NotNull(s.Fixture.Db.SemesterPassPurchases.Single().RefundedAtUtc);
+        }
+
+        [Fact]
+        public async Task A_partial_refund_leaves_the_pass_alone()
+        {
+            using var s = new Setup();
+            await BuyPassAsync(s, "cs_1", "evt_1");
+
+            await RefundAsync(s, "cs_1", "evt_2", full: false);
+
+            Assert.True(s.IsPro(Alice));
+            Assert.Equal(Now.AddDays(120), s.User(Alice).PlanExpiresAtUtc);
+        }
+
+        [Fact]
+        public async Task Refunding_one_of_two_passes_takes_back_only_its_days()
+        {
+            using var s = new Setup();
+            await BuyPassAsync(s, "cs_1", "evt_1");
+            await BuyPassAsync(s, "cs_2", "evt_2");
+
+            await RefundAsync(s, "cs_2", "evt_3");
+
+            Assert.True(s.IsPro(Alice));
+            Assert.Equal(Now.AddDays(120), s.User(Alice).PlanExpiresAtUtc);
+        }
+
+        [Fact]
+        public async Task The_same_refund_takes_days_back_once()
+        {
+            using var s = new Setup();
+            await BuyPassAsync(s, "cs_1", "evt_1");
+            await BuyPassAsync(s, "cs_2", "evt_2");
+
+            // Two different events about the same refunded charge.
+            await RefundAsync(s, "cs_2", "evt_3");
+            await RefundAsync(s, "cs_2", "evt_4");
+
+            Assert.Equal(Now.AddDays(120), s.User(Alice).PlanExpiresAtUtc);
+        }
+
+        [Fact]
+        public async Task A_refund_of_some_other_payment_changes_nothing()
+        {
+            using var s = new Setup();
+            await BuyPassAsync(s, "cs_1", "evt_1");
+
+            s.Stripe.Charges["ch_other"] = new StripeChargeState("ch_other", "pi_other", true);
+            await s.Billing().HandleEventAsync(Event("evt_2", "charge.refunded", "ch_other"), default);
+
+            Assert.True(s.IsPro(Alice));
+        }
+
+        // ---------------------------------------- refunded monthly payments
+
+        /// <summary>Alice subscribes; her latest invoice is in_2, paid by pi_2. An older month was in_1 / pi_1.</summary>
+        private static async Task SubscribeAsync(Setup s)
+        {
+            s.Stripe.Subscriptions["sub_1"] = Sub("sub_1", "active", latestInvoice: "in_2");
+            s.Stripe.InvoiceForPayment["pi_1"] = "in_1";
+            s.Stripe.InvoiceForPayment["pi_2"] = "in_2";
+            await s.Billing().HandleEventAsync(Event("evt_sub", "customer.subscription.created", "sub_1"), default);
+        }
+
+        private static Task RefundPaymentAsync(Setup s, string paymentIntent, string eventId, bool full = true)
+        {
+            s.Stripe.Charges[$"ch_{paymentIntent}"] = new StripeChargeState($"ch_{paymentIntent}", paymentIntent, full, "cus_alice");
+            return s.Billing().HandleEventAsync(Event(eventId, "charge.refunded", $"ch_{paymentIntent}"), default);
+        }
+
+        [Fact]
+        public async Task Fully_refunding_this_months_payment_cancels_the_subscription()
+        {
+            using var s = new Setup();
+            await SubscribeAsync(s);
+
+            await RefundPaymentAsync(s, "pi_2", "evt_refund");
+
+            Assert.Equal(new[] { "sub_1" }, s.Stripe.Cancelled);
+            Assert.False(s.IsPro(Alice));
+            Assert.Equal(SubscriptionStatus.Canceled, s.User(Alice).SubscriptionStatus);
+        }
+
+        [Fact]
+        public async Task Refunding_an_older_month_leaves_the_subscription_running()
+        {
+            using var s = new Setup();
+            await SubscribeAsync(s);
+
+            await RefundPaymentAsync(s, "pi_1", "evt_refund");
+
+            Assert.Empty(s.Stripe.Cancelled);
+            Assert.True(s.IsPro(Alice));
+        }
+
+        [Fact]
+        public async Task A_partial_refund_of_this_month_leaves_the_subscription_running()
+        {
+            using var s = new Setup();
+            await SubscribeAsync(s);
+
+            await RefundPaymentAsync(s, "pi_2", "evt_refund", full: false);
+
+            Assert.Empty(s.Stripe.Cancelled);
+            Assert.True(s.IsPro(Alice));
+        }
+
+        [Fact]
+        public async Task Refunding_a_subscription_already_cancelled_does_not_cancel_again()
+        {
+            using var s = new Setup();
+            await SubscribeAsync(s);
+            s.Stripe.Subscriptions["sub_1"] = Sub("sub_1", "canceled", endedAt: Now.AddMinutes(-5), latestInvoice: "in_2");
+            await s.Billing().HandleEventAsync(Event("evt_del", "customer.subscription.deleted", "sub_1"), default);
+
+            await RefundPaymentAsync(s, "pi_2", "evt_refund");
+
+            Assert.Empty(s.Stripe.Cancelled);
+        }
+
+        [Fact]
+        public async Task A_refund_for_another_customer_cancels_nothing_of_alices()
+        {
+            using var s = new Setup();
+            await SubscribeAsync(s);
+
+            s.Stripe.Charges["ch_x"] = new StripeChargeState("ch_x", "pi_2", true, "cus_bob");
+            await s.Billing().HandleEventAsync(Event("evt_refund", "charge.refunded", "ch_x"), default);
+
+            Assert.Empty(s.Stripe.Cancelled);
+            Assert.True(s.IsPro(Alice));
+        }
+
+        [Fact]
+        public async Task Refunding_an_old_pass_does_not_touch_a_monthly_plan()
+        {
+            using var s = new Setup();
+            await BuyPassAsync(s, "cs_1", "evt_1");
+
+            s.Stripe.Subscriptions["sub_1"] = Sub("sub_1", "active");
+            await s.Billing().HandleEventAsync(Event("evt_2", "customer.subscription.created", "sub_1"), default);
+
+            await RefundAsync(s, "cs_1", "evt_3");
+
+            Assert.True(s.IsPro(Alice));
+            Assert.Equal(PlanTier.ProMonthly, s.User(Alice).PlanTier);
+            Assert.Equal(Now.AddDays(30), s.User(Alice).PlanExpiresAtUtc);
         }
 
         [Fact]

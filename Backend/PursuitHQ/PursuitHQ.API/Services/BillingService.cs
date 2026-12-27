@@ -223,6 +223,17 @@ namespace PursuitHQ.API.Services
                     await SyncSubscriptionAsync(stripeEvent.ObjectId, ct);
                     break;
 
+                // A refund. Only a full refund changes anything: of a
+                // Semester Pass, its days come off; of a subscription's latest
+                // payment, the subscription is cancelled now.
+                case "charge.refunded":
+                    if (stripeEvent.ObjectId is { } chargeId
+                        && await _stripe.GetChargeAsync(chargeId, ct) is { } charge)
+                    {
+                        await ApplyRefundAsync(charge, ct);
+                    }
+                    break;
+
                 // A renewal or a failed card. The subscription events usually
                 // say the same thing; this covers one arriving without them.
                 case "invoice.paid":
@@ -307,9 +318,8 @@ namespace PursuitHQ.API.Services
             }
 
             // Webhook and success page can both bring the same paid checkout.
-            var key = $"checkout:{checkout.Id}";
-            if (await _db.ProcessedStripeEvents.AnyAsync(e => e.Id == key, ct)
-                || _db.ProcessedStripeEvents.Local.Any(e => e.Id == key))
+            if (await _db.SemesterPassPurchases.AnyAsync(p => p.CheckoutSessionId == checkout.Id, ct)
+                || _db.SemesterPassPurchases.Local.Any(p => p.CheckoutSessionId == checkout.Id))
             {
                 return true;
             }
@@ -327,14 +337,105 @@ namespace PursuitHQ.API.Services
             user.PlanExpiresAtUtc = start.AddDays(Options.SemesterPassDays);
             user.PlanCancelAtPeriodEnd = false;
 
-            _db.ProcessedStripeEvents.Add(new ProcessedStripeEvent
+            _db.SemesterPassPurchases.Add(new SemesterPassPurchase
             {
-                Id = key,
-                Type = "semester_pass.granted",
-                ProcessedAtUtc = now
+                UserId = user.Id,
+                CheckoutSessionId = checkout.Id,
+                PaymentIntentId = checkout.PaymentIntentId,
+                DaysGranted = Options.SemesterPassDays,
+                PurchasedAtUtc = now
             });
 
             return true;
+        }
+
+        /// <summary>
+        /// Takes back the days a fully refunded Semester Pass added. Not saved
+        /// here.
+        ///
+        /// Only that purchase's days come off, so a second pass bought on top
+        /// keeps its own. If nothing is left, the pass ends now. A refund that
+        /// is not for a pass, or only part of the payment, changes nothing.
+        /// </summary>
+        private async Task ApplyRefundAsync(StripeChargeState charge, CancellationToken ct)
+        {
+            if (!charge.Refunded || string.IsNullOrEmpty(charge.PaymentIntentId)) return;
+
+            var purchase = await _db.SemesterPassPurchases
+                .Include(p => p.User)
+                .FirstOrDefaultAsync(p => p.PaymentIntentId == charge.PaymentIntentId, ct);
+
+            if (purchase is null)
+            {
+                await CancelRefundedSubscriptionAsync(charge, ct);
+                return;
+            }
+
+            if (purchase.User is not { } user || purchase.RefundedAtUtc is not null) return;
+
+            var now = Now;
+            purchase.RefundedAtUtc = now;
+
+            // A pass that is already over, or replaced by a monthly plan,
+            // has nothing left to take back.
+            if (user.PlanTier != PlanTier.SemesterPass || user.PlanExpiresAtUtc is null) return;
+
+            var remaining = DateTime.SpecifyKind(user.PlanExpiresAtUtc.Value, DateTimeKind.Utc)
+                .AddDays(-purchase.DaysGranted);
+
+            if (remaining > now)
+            {
+                user.PlanExpiresAtUtc = remaining;
+            }
+            else
+            {
+                user.PlanExpiresAtUtc = now;
+                user.SubscriptionStatus = SubscriptionStatus.Expired;
+            }
+
+            _logger.LogInformation("Semester Pass {SessionId} refunded; {Days} days removed from user {UserId}.",
+                purchase.CheckoutSessionId, purchase.DaysGranted, user.Id);
+        }
+
+        /// <summary>
+        /// A full refund of the payment for the month a subscription is in
+        /// now: cancel the subscription straight away, so the refunded month
+        /// is not still Pro and nothing renews. Not saved here.
+        ///
+        /// Only the latest payment counts. Refunding an older month - a
+        /// goodwill refund, or one of a double charge - leaves a running
+        /// subscription running.
+        /// </summary>
+        private async Task CancelRefundedSubscriptionAsync(StripeChargeState charge, CancellationToken ct)
+        {
+            if (string.IsNullOrEmpty(charge.CustomerId)) return;
+
+            var user = await _db.Users.FirstOrDefaultAsync(u => u.StripeCustomerId == charge.CustomerId, ct);
+            if (user?.StripeSubscriptionId is not { } subscriptionId) return;
+
+            if (user.PlanTier != PlanTier.ProMonthly
+                || user.SubscriptionStatus is not (SubscriptionStatus.Active or SubscriptionStatus.PastDue))
+            {
+                return;
+            }
+
+            var subscription = await _stripe.GetSubscriptionAsync(subscriptionId, ct);
+            if (subscription is null || subscription.Status is not ("active" or "trialing" or "past_due")) return;
+
+            var invoiceId = await _stripe.GetInvoiceForPaymentAsync(charge.PaymentIntentId!, ct);
+            if (invoiceId is null || invoiceId != subscription.LatestInvoiceId) return;
+
+            await _stripe.CancelSubscriptionNowAsync(subscriptionId, ct);
+
+            // Stripe's word on how it ended, rather than assuming. Its own
+            // customer.subscription.deleted event follows and agrees.
+            if (await _stripe.GetSubscriptionAsync(subscriptionId, ct) is { } ended)
+            {
+                await ApplySubscriptionAsync(ended, user, ct);
+            }
+
+            _logger.LogInformation("Latest payment of subscription {SubscriptionId} refunded; cancelled for user {UserId}.",
+                subscriptionId, user.Id);
         }
 
         /// <summary>

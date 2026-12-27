@@ -539,7 +539,7 @@ export default function MaterialsPage() {
                   setDraggedFile(null);
                   setDropTargetFolder(null);
                 }}
-                className={`flex items-center justify-between gap-4 px-4 py-3 transition hover:bg-slate-50 ${
+                className={`flex flex-col gap-2 px-4 py-3 transition hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
                   draggedFile?.id === f.id ? "opacity-40" : ""
                 }`}
               >
@@ -558,7 +558,8 @@ export default function MaterialsPage() {
                   </span>
                 </button>
 
-                <div className="flex shrink-0 items-center gap-3 text-sm">
+                {/* Under the file name on a phone, beside it from sm up. */}
+                <div className="flex flex-wrap items-center gap-3 pl-9 text-sm sm:shrink-0 sm:pl-0">
                   <button onClick={() => setPreviewing(f)} className="font-medium text-indigo-600 hover:underline">
                     Preview
                   </button>

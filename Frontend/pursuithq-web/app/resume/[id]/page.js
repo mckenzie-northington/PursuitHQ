@@ -331,7 +331,7 @@ export default function ResumeEditorPage() {
             className="min-w-0 flex-1 border-b border-transparent bg-transparent text-2xl font-semibold outline-none transition hover:border-slate-300 focus:border-indigo-500"
           />
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-slate-500">
               {dirty ? "Unsaved changes" : savedAt ? `Saved ${savedAt.toLocaleTimeString()}` : ""}
             </span>

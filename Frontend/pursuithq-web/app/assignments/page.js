@@ -386,7 +386,9 @@ export default function AssignmentsPage() {
               const overdue = a.status !== 2 && dueDate < now;
 
               return (
-              <li key={a.id} className="flex items-center justify-between gap-4 px-4 py-3">
+              // Controls drop under the title on a phone, so the title keeps the
+              // full row instead of being squeezed down to a few letters.
+              <li key={a.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <div className="flex min-w-0 items-center gap-3">
                   <AssignmentCheckbox checked={a.status === 2} onChange={() => toggleDone(a)} />
                   <div className="min-w-0">
@@ -412,7 +414,7 @@ export default function AssignmentsPage() {
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2 pl-8 sm:pl-0">
                   <button
                     onClick={() => cycleStatus(a)}
                     className={`rounded-full px-3 py-1 text-xs font-medium transition ${

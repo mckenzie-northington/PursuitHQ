@@ -254,3 +254,21 @@ body {
     margin: 0.5in;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Grid columns that can shrink.
+
+   A plain "grid" with no column class (or only sm:/md:/lg: ones) gets a single
+   automatic column, and an automatic column is never narrower than its widest
+   unbreakable content - a truncated title, a nowrap label. On a phone that
+   made whole cards wider than the screen, cut off at the right edge.
+
+   minmax(0, 1fr) is the same single full-width column, minus that minimum. It
+   sits in the base layer, so any grid-cols-* utility - including the sm:,
+   md: and lg: ones - still replaces it.
+--------------------------------------------------------------------------- */
+@layer base {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

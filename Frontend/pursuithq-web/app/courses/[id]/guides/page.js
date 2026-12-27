@@ -107,7 +107,7 @@ export default function CourseGuidesPage() {
           </Link>
         </div>
       ) : (
-        <div className="mt-6 grid gap-6 lg:grid-cols-[16rem_1fr]">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
           <ul className="space-y-1">
             {guides.map((g) => (
               <li key={g.id} className="group flex items-center gap-0.5">

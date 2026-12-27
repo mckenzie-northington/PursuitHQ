@@ -138,7 +138,7 @@ export default function DashboardPage() {
         </div>
       ) : (
         <>
-          <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Panel title="Today" href="/calendar" linkLabel="Calendar">
               {schedule.length === 0 ? (
                 <Empty>Nothing scheduled.</Empty>

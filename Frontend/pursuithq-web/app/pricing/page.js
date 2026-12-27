@@ -200,7 +200,7 @@ export default function PricingPage() {
       </p>
 
       <p className="mt-3 text-xs text-slate-500">
-        Free AI credits need a verified email. Payments are handled by Stripe; PursuitHQ never sees
+        Free AI amounts are one-time and don&apos;t refill each month. They need a verified email. Payments are handled by Stripe; PursuitHQ never sees
         your card. Questions about a payment:{" "}
         <a href={supportMailto("Billing question")} className="font-medium text-indigo-600 hover:underline">
           {SUPPORT_EMAIL}

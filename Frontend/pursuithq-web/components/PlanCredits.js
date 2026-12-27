@@ -143,7 +143,7 @@ export default function PlanCredits({ card }) {
                   <p className="text-sm font-medium capitalize text-slate-900">{f.label}</p>
                   <p className="text-xs text-slate-500">
                     {f.period === "Lifetime"
-                      ? "One-time free allowance"
+                      ? "One-time, doesn't refill"
                       : `Resets ${formatResetDate(f.resetsAtUtc)}`}
                   </p>
                 </div>

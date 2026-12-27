@@ -33,18 +33,19 @@ first proposed in §6.
 | Homework problems (all hints + the solution) | 3 total | 50 |
 | Resume AI (upload/parse + review, shared) | 1 total | 30 |
 | Resume-to-job matches | 1 total | 40 |
-| Syllabus imports | 3 **per month** | 20 |
+| Syllabus imports | 2 total | 20 |
 
 - Grading a test's written answers is included in that test's credit, with at
   most **2** graded submissions per test.
 - Each limit has a period in config, `Lifetime` or `Monthly`, per plan.
+- Pages say "10 total", not "10 to start", so nobody expects a monthly refill.
 - Existing users get a fresh starter pack when this ships.
 - An expired Semester Pass counts as Free. Starter credits already used stay
   used.
 
 Cost ceiling:
-- A free account can cost at most about **$0.18 once**, plus about $0.05 a
-  month in syllabus imports.
+- A free account can cost at most about **$0.21 once** in normal use, and nothing
+  after that. A very long syllabus can cost up to about $0.22 by itself.
 - All free users together are capped at $15 a month.
 - A Pro user who maxes every limit costs about **$4.30 a month** (study chat
   ~$1.76, study tools ~$1.32, homework ~$0.65, resume ~$0.30, matches ~$0.31).

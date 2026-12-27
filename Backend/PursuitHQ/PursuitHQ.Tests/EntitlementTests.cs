@@ -45,7 +45,7 @@ namespace PursuitHQ.Tests
                 ["StudyTools"] = new FeatureLimit { FreeLimit = 2, FreePeriod = LimitPeriod.Lifetime, ProLimit = 50 },
                 ["ResumeAi"] = new FeatureLimit { FreeLimit = 1, FreePeriod = LimitPeriod.Lifetime, ProLimit = 30 },
                 ["JobMatch"] = new FeatureLimit { FreeLimit = 1, FreePeriod = LimitPeriod.Lifetime, ProLimit = 40 },
-                ["SyllabusImport"] = new FeatureLimit { FreeLimit = 3, FreePeriod = LimitPeriod.Monthly, ProLimit = 20 },
+                ["SyllabusImport"] = new FeatureLimit { FreeLimit = 2, FreePeriod = LimitPeriod.Lifetime, ProLimit = 20 },
                 ["HomeworkHelp"] = new FeatureLimit { FreeLimit = 3, FreePeriod = LimitPeriod.Lifetime, ProLimit = 50 }
             },
             Calls =
@@ -150,13 +150,30 @@ namespace PursuitHQ.Tests
         }
 
         [Fact]
-        public async Task Monthly_limits_start_at_zero_in_a_new_month()
+        public async Task Free_syllabus_imports_are_two_for_good()
         {
             using var fixture = WithUsers(Alice);
             var time = new FixedTime(December);
             var service = Service(fixture.Db, time);
 
-            for (var i = 0; i < 3; i++)
+            Assert.True((await service.ReserveAsync(Alice, AiFeature.SyllabusImport)).Granted);
+            Assert.True((await service.ReserveAsync(Alice, AiFeature.SyllabusImport)).Granted);
+
+            time.Now = time.Now.AddMonths(1);
+            var refused = await service.ReserveAsync(Alice, AiFeature.SyllabusImport);
+            Assert.False(refused.Granted);
+            Assert.Null(refused.ResetsAtUtc);
+        }
+
+        [Fact]
+        public async Task Monthly_limits_start_at_zero_in_a_new_month()
+        {
+            using var fixture = WithUsers(Alice);
+            MakePro(fixture.Db, Alice, PlanTier.ProMonthly, SubscriptionStatus.Active, December.AddDays(60));
+            var time = new FixedTime(December);
+            var service = Service(fixture.Db, time);
+
+            for (var i = 0; i < 20; i++)
             {
                 Assert.True((await service.ReserveAsync(Alice, AiFeature.SyllabusImport)).Granted);
             }

@@ -454,7 +454,7 @@ export default function Landing() {
 
           <p data-reveal className="mt-6 text-sm text-slate-500">
             Paid plans are plus sales tax where it applies, shown before you pay.
-            Free limits are one-time starter amounts, except syllabus imports.{" "}
+            Free AI amounts are one-time and don&apos;t refill each month.{" "}
             <Link href="/refunds" className="font-medium text-indigo-600 hover:underline">
               Refunds and cancelling
             </Link>

@@ -86,17 +86,31 @@ namespace PursuitHQ.Tests
             public List<CheckoutRequest> CheckoutRequests { get; } = new();
             public bool FailCancel { get; set; }
 
-            public Task<string> CreateCustomerAsync(string userId, string email, string name, CancellationToken ct) =>
-                Task.FromResult($"cus_new_{userId}");
+            /// <summary>Customers Stripe says don't exist (e.g. test-mode ones after going live).</summary>
+            public HashSet<string> MissingCustomers { get; } = new();
+            public List<string?> Replaced { get; } = new();
+
+            private static StripeException NoSuchCustomer() =>
+                new(System.Net.HttpStatusCode.NotFound,
+                    new StripeError { Code = "resource_missing", Param = "customer" }, "No such customer");
+
+            public Task<string> CreateCustomerAsync(string userId, string email, string name, CancellationToken ct, string? replacing = null)
+            {
+                Replaced.Add(replacing);
+                return Task.FromResult($"cus_new_{userId}");
+            }
 
             public Task<string> CreateCheckoutAsync(CheckoutRequest request, CancellationToken ct)
             {
+                if (MissingCustomers.Contains(request.CustomerId)) throw NoSuchCustomer();
                 CheckoutRequests.Add(request);
                 return Task.FromResult("https://checkout.stripe.com/c/pay/cs_test_fake");
             }
 
             public Task<string> CreatePortalAsync(string customerId, string returnUrl, CancellationToken ct) =>
-                Task.FromResult("https://billing.stripe.com/p/session/fake");
+                MissingCustomers.Contains(customerId)
+                    ? throw NoSuchCustomer()
+                    : Task.FromResult("https://billing.stripe.com/p/session/fake");
 
             public Task<StripeSubscriptionState?> GetSubscriptionAsync(string id, CancellationToken ct) =>
                 Task.FromResult(Subscriptions.GetValueOrDefault(id));
@@ -729,6 +743,33 @@ namespace PursuitHQ.Tests
             await s.Billing().StartCheckoutAsync(Bob, CheckoutPlan.Monthly, default);
 
             Assert.Equal($"cus_new_{Bob}", s.User(Bob).StripeCustomerId);
+        }
+
+        [Fact]
+        public async Task Checkout_replaces_a_customer_stripe_no_longer_knows()
+        {
+            // A test-mode customer saved before the switch to live keys.
+            using var s = new Setup();
+            s.Stripe.MissingCustomers.Add("cus_alice");
+
+            var result = await s.Billing().StartCheckoutAsync(Alice, CheckoutPlan.Monthly, default);
+
+            Assert.NotNull(result.Url);
+            Assert.Equal($"cus_new_{Alice}", s.User(Alice).StripeCustomerId);
+            Assert.Equal($"cus_new_{Alice}", Assert.Single(s.Stripe.CheckoutRequests).CustomerId);
+            Assert.Equal("cus_alice", Assert.Single(s.Stripe.Replaced));
+        }
+
+        [Fact]
+        public async Task The_portal_forgets_a_customer_stripe_no_longer_knows()
+        {
+            using var s = new Setup();
+            s.Stripe.MissingCustomers.Add("cus_alice");
+
+            var result = await s.Billing().OpenPortalAsync(Alice, default);
+
+            Assert.Equal(404, result.StatusCode);
+            Assert.Null(Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsNoTracking(s.Fixture.Db.Users).Single(u => u.Id == Alice).StripeCustomerId);
         }
 
         // ------------------------------------------------- account deletion

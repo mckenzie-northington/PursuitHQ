@@ -50,7 +50,11 @@ namespace PursuitHQ.API.Services
     /// </summary>
     public interface IStripeGateway
     {
-        Task<string> CreateCustomerAsync(string userId, string email, string name, CancellationToken ct);
+        /// <summary>
+        /// replacing: the saved customer id this one replaces, when Stripe no
+        /// longer knows it. Gives the new customer its own idempotency key.
+        /// </summary>
+        Task<string> CreateCustomerAsync(string userId, string email, string name, CancellationToken ct, string? replacing = null);
 
         /// <summary>The URL of the hosted checkout page.</summary>
         Task<string> CreateCheckoutAsync(CheckoutRequest request, CancellationToken ct);
@@ -86,7 +90,7 @@ namespace PursuitHQ.API.Services
             _client = new StripeClient(options.SecretKey);
         }
 
-        public async Task<string> CreateCustomerAsync(string userId, string email, string name, CancellationToken ct)
+        public async Task<string> CreateCustomerAsync(string userId, string email, string name, CancellationToken ct, string? replacing = null)
         {
             var customer = await new CustomerService(_client).CreateAsync(new CustomerCreateOptions
             {
@@ -94,8 +98,13 @@ namespace PursuitHQ.API.Services
                 Name = name,
                 Metadata = new Dictionary<string, string> { ["userId"] = userId }
             },
-            // One customer per user even if two checkouts start at once.
-            new RequestOptions { IdempotencyKey = $"customer-{userId}" },
+            // One customer per user even if two checkouts start at once. A
+            // replacement needs a key of its own, or Stripe would hand back
+            // the customer it no longer recognises.
+            new RequestOptions
+            {
+                IdempotencyKey = replacing is null ? $"customer-{userId}" : $"customer-{userId}-replaces-{replacing}"
+            },
             ct);
 
             return customer.Id;
@@ -271,7 +280,7 @@ namespace PursuitHQ.API.Services
     {
         private static InvalidOperationException Off() => new("Billing is disabled; Stripe was called anyway.");
 
-        public Task<string> CreateCustomerAsync(string userId, string email, string name, CancellationToken ct) => throw Off();
+        public Task<string> CreateCustomerAsync(string userId, string email, string name, CancellationToken ct, string? replacing = null) => throw Off();
         public Task<string> CreateCheckoutAsync(CheckoutRequest request, CancellationToken ct) => throw Off();
         public Task<string> CreatePortalAsync(string customerId, string returnUrl, CancellationToken ct) => throw Off();
         public Task<StripeSubscriptionState?> GetSubscriptionAsync(string subscriptionId, CancellationToken ct) => throw Off();

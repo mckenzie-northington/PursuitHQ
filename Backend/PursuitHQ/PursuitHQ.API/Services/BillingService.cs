@@ -136,7 +136,7 @@ namespace PursuitHQ.API.Services
                     await _db.SaveChangesAsync(ct);
                 }
 
-                var url = await _stripe.CreateCheckoutAsync(new CheckoutRequest(
+                CheckoutRequest Request() => new(
                     user.StripeCustomerId,
                     user.Id,
                     plan == CheckoutPlan.Monthly ? Options.MonthlyPriceId : Options.SemesterPriceId,
@@ -144,9 +144,27 @@ namespace PursuitHQ.API.Services
                     Plan: plan == CheckoutPlan.Monthly ? "monthly" : "semester",
                     SuccessUrl: $"{Options.AppUrl}/billing/success?session_id={{CHECKOUT_SESSION_ID}}",
                     CancelUrl: $"{Options.AppUrl}/pricing?canceled=1",
-                    Options.TaxMode), ct);
+                    Options.TaxMode);
 
-                return BillingRedirect.To(url);
+                try
+                {
+                    return BillingRedirect.To(await _stripe.CreateCheckoutAsync(Request(), ct));
+                }
+                catch (StripeException e) when (IsMissingCustomer(e))
+                {
+                    // The saved customer belongs to the other Stripe mode
+                    // (test, before the switch to live) or was deleted in the
+                    // dashboard. Give the user a new one and try once more.
+                    var stale = user.StripeCustomerId;
+                    _logger.LogWarning("Stripe no longer knows customer {CustomerId} of user {UserId}; creating a new one.",
+                        stale, user.Id);
+
+                    user.StripeCustomerId = await _stripe.CreateCustomerAsync(
+                        user.Id, user.Email ?? string.Empty, $"{user.FirstName} {user.LastName}".Trim(), ct, replacing: stale);
+                    await _db.SaveChangesAsync(ct);
+
+                    return BillingRedirect.To(await _stripe.CreateCheckoutAsync(Request(), ct));
+                }
             }
             catch (StripeException e)
             {
@@ -173,12 +191,25 @@ namespace PursuitHQ.API.Services
             {
                 return BillingRedirect.To(await _stripe.CreatePortalAsync(customerId, $"{Options.AppUrl}/settings#plan", ct));
             }
+            catch (StripeException e) when (IsMissingCustomer(e))
+            {
+                // Nothing of this customer is left to manage (see checkout).
+                // Forget it, so the next purchase starts a fresh one.
+                await _db.Users.Where(u => u.Id == userId && u.StripeCustomerId == customerId)
+                    .ExecuteUpdateAsync(s => s.SetProperty(u => u.StripeCustomerId, (string?)null), ct);
+
+                return BillingRedirect.Fail(404, "NoBillingAccount", "You haven't bought anything yet, so there's nothing to manage.");
+            }
             catch (StripeException e)
             {
                 _logger.LogError(e, "Stripe portal failed for user {UserId}: {Code}", userId, e.StripeError?.Code);
                 return Unavailable();
             }
         }
+
+        /// <summary>Stripe says the customer in the request does not exist (in this mode).</summary>
+        private static bool IsMissingCustomer(StripeException e) =>
+            e.StripeError?.Code == "resource_missing" && e.StripeError.Param == "customer";
 
         public async Task<bool> SyncCheckoutAsync(string userId, string sessionId, CancellationToken ct)
         {

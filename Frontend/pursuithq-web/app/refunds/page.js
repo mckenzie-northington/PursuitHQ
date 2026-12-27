@@ -87,12 +87,13 @@ export default function RefundsPage() {
         <Section id="plans" title="Plans and pricing">
           <ul className="list-disc space-y-1.5 pl-5">
             <li>
-              <span className="font-medium text-slate-900">Student Pro, monthly:</span> $7 a month
+              <span className="font-medium text-slate-900">Student Pro Monthly:</span> $9 a month
               plus applicable sales tax, renewing automatically each month until cancelled.
             </li>
             <li>
-              <span className="font-medium text-slate-900">Semester Pass:</span> a one-time payment
-              of $25, plus applicable sales tax, for 120 days of Student Pro. It does not renew.
+              <span className="font-medium text-slate-900">Student Pro Semester (the &quot;Semester
+              Pass&quot;):</span> a one-time payment of $29, plus applicable
+              sales tax, for 120 days of Student Pro. It does not renew.
             </li>
           </ul>
           <p>

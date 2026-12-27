@@ -1,7 +1,7 @@
 # Billing (Stripe)
 
-Student Pro is sold through Stripe Checkout: **$7/month** (subscription) or
-**$25 once** for a 120-day Semester Pass, both plus tax. PursuitHQ never sees
+Student Pro is sold through Stripe Checkout: **$9/month** (subscription) or
+**$29 once** for a 120-day Semester Pass, both plus tax. PursuitHQ never sees
 a card. Billing is **off by default**; nothing here runs until you turn it on.
 
 Production takes **real payments** (Stripe live mode) since 27 December 2026.
@@ -58,8 +58,8 @@ copy of every item below (product, prices, tax, portal, webhook, keys); the
 production section says how it was set up.
 
 1. **Product and prices.** Product catalog → Add product "Student Pro".
-   - Price 1: $7.00, recurring, monthly. Copy its id (`price_...`).
-   - Price 2: $25.00, one-off. Copy its id (`price_...`).
+   - Price 1: $9.00, recurring, monthly. Copy its id (`price_...`).
+   - Price 2: $29.00, one-off. Copy its id (`price_...`).
    - Set both prices to tax **exclusive**.
 2. **Tax.** Settings → Tax: add your origin address and turn on Stripe Tax.
    Without this, checkout fails with `TaxMode` = `StripeTax`. If your account
@@ -107,8 +107,10 @@ fails at the first renewal), any future date, any CVC, any postcode.
 Production runs on the live Stripe account. Everything was created again in
 live mode, because test and live share no ids:
 
-- Product "Student Pro" with a $7 monthly price and a $25 one-off price, both
-  tax exclusive, tax code "Software as a service (SaaS) - personal use"
+- Product "Student Pro" with a monthly price and a one-off price, both tax
+  exclusive. **These are still the old $7 and $25 prices.** Before turning billing
+  back on, create $9 and $29 prices and put their ids in Render. End any
+  subscription on the old price first: the app ignores events for other prices, tax code "Software as a service (SaaS) - personal use"
 - Managed Payments for sales tax (`Billing__TaxMode=ManagedPayments`)
 - Customer portal saved, with cancelling at period end, card updates and
   invoice history

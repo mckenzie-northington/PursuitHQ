@@ -101,7 +101,7 @@ export default function PricingPage() {
         {[PRO_MONTHLY, SEMESTER_PASS].map((offer) => (
           <div key={offer.plan} className="flex flex-col rounded-xl border border-slate-200 bg-white p-6">
             <p className="text-sm font-medium text-slate-500">
-              {offer.plan === "monthly" ? "Monthly" : "Semester Pass"}
+              {offer.name}
             </p>
             <p className="mt-2">
               <span className="text-3xl font-semibold text-slate-900">{offer.price}</span>{" "}
@@ -154,8 +154,8 @@ export default function PricingPage() {
                     : !enabled
                       ? "Coming soon"
                       : offer.plan === "monthly"
-                        ? "Subscribe"
-                        : "Buy a Semester Pass"}
+                        ? "Subscribe monthly"
+                        : "Buy Student Pro Semester"}
               </button>
               </>
             )}

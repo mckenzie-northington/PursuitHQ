@@ -7,20 +7,28 @@
 // paid. Change a price in Stripe and here together.
 // ---------------------------------------------------------------------------
 
-export const PRO_MONTHLY = { plan: "monthly", price: "$7", per: "a month", note: "Cancel any time." };
+export const PRO_MONTHLY = {
+  plan: "monthly",
+  name: "Student Pro Monthly",
+  price: "$9",
+  per: "a month",
+  note: "Best if you only need it for a month or two. Your AI credits refill every month. Cancel any time.",
+};
 
 export const SEMESTER_PASS = {
   plan: "semester",
-  price: "$25",
+  name: "Student Pro Semester",
+  price: "$29",
   per: "once",
-  note: "120 days of Student Pro. Doesn't renew.",
+  // The saving is four monthly payments minus this price. Update it with either price.
+  note: "Best for a whole semester. The same monthly AI credits as Student Pro Monthly, for 120 days (about 4 months). Pay once, save $7 over four monthly payments, and nothing renews.",
 };
 
 /** Free (once per account) and Pro (every month). Mirrors Plans in appsettings.json. */
 export const PLAN_LIMITS = [
   { label: "AI study messages", free: "10 total", pro: "300 a month" },
   { label: "Flashcard decks and practice tests", free: "2 total", pro: "50 a month" },
-  { label: "Homework problems", free: "3 total", pro: "100 a month" },
+  { label: "Homework problems", free: "3 total", pro: "80 a month" },
   { label: "Resume checks", free: "1 total", pro: "15 a month" },
   { label: "Resume-to-job matches", free: "1 total", pro: "20 a month" },
   { label: "Syllabus imports", free: "2 total", pro: "10 a month" },
@@ -28,6 +36,6 @@ export const PLAN_LIMITS = [
 
 export const PLAN_NAMES = {
   free: "Free",
-  pro_monthly: "Student Pro (monthly)",
-  semester_pass: "Student Pro (Semester Pass)",
+  pro_monthly: PRO_MONTHLY.name,
+  semester_pass: SEMESTER_PASS.name,
 };

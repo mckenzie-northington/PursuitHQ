@@ -434,21 +434,21 @@ export default function Landing() {
               cta={{ href: "/register", label: "Create your account" }}
             />
             <PlanCard
-              name="Student Pro"
+              name={PRO_MONTHLY.name}
               price={PRO_MONTHLY.price}
               per={PRO_MONTHLY.per}
               note={PRO_MONTHLY.note}
               limits={PLAN_LIMITS.map((l) => ({ label: l.label, value: l.pro }))}
-              cta={{ href: "/pricing", label: "See Student Pro" }}
+              cta={{ href: "/pricing", label: "See the monthly plan" }}
               featured
             />
             <PlanCard
-              name="Semester Pass"
+              name={SEMESTER_PASS.name}
               price={SEMESTER_PASS.price}
               per={SEMESTER_PASS.per}
               note={SEMESTER_PASS.note}
               limits={PLAN_LIMITS.map((l) => ({ label: l.label, value: l.pro }))}
-              cta={{ href: "/pricing", label: "See the Semester Pass" }}
+              cta={{ href: "/pricing", label: "See the semester plan" }}
             />
           </div>
 
@@ -650,7 +650,7 @@ function PlanCard({ name, price, per, note, limits, cta, featured = false }) {
         <span className="font-serif text-4xl font-medium tracking-tight">{price}</span>{" "}
         <span className="text-sm text-slate-600">{per}</span>
       </p>
-      <p className="mt-1 text-sm text-slate-600">{note}</p>
+      <p className="md:min-h-[7.5rem] lg:min-h-20 mt-1 text-sm text-slate-600">{note}</p>
 
       <ul className="mt-6 flex-1 divide-y divide-slate-100 border-t border-slate-100 text-sm">
         {limits.map((l) => (

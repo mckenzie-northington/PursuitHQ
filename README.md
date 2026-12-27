@@ -16,8 +16,8 @@ PursuitHQ helps students:
 - Find classmates, connect with them, and message them one to one or in groups
 - Get email reminders for deadlines, plus daily and weekly digests
 - Import assignments straight from a syllabus with AI
-- Use PursuitHQ free, or upgrade to **Student Pro** for far more AI: $7 a month
-  or a $25 Semester Pass (120 days, no renewal), paid through Stripe
+- Use PursuitHQ free, or upgrade to **Student Pro** for far more AI: $9 a month
+  or a $29 Semester Pass (120 days, no renewal), paid through Stripe
 - (Planned) Track career goals, skills, and certifications, and see analytics
 
 The internship tracker and job search were built and then removed in September

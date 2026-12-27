@@ -123,13 +123,13 @@ namespace PursuitHQ.API.Services
                 if (passRunning)
                 {
                     return BillingRedirect.Fail(409, "PassActive",
-                        $"Your Semester Pass runs until {user.PlanExpiresAtUtc:MMMM d, yyyy}. You can subscribe monthly once it ends.");
+                        $"Student Pro Semester runs until {user.PlanExpiresAtUtc:MMMM d, yyyy}. You can subscribe monthly once it ends.");
                 }
             }
             else if (monthlyRunning && !user.PlanCancelAtPeriodEnd)
             {
                 return BillingRedirect.Fail(409, "AlreadySubscribed",
-                    "You already pay monthly for Student Pro. Cancel it in Manage billing first if you'd rather have a Semester Pass.");
+                    "You already pay monthly for Student Pro. Cancel it in Manage billing first if you'd rather have Student Pro Semester.");
             }
 
             try

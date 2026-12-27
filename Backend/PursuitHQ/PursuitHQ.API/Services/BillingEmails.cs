@@ -22,8 +22,8 @@ namespace PursuitHQ.API.Services
         // Typed out here, on the pricing page and in the policies. If a price
         // changes in Stripe, change all of them together - the confirmation
         // has to state the price the student actually agreed to.
-        public const string MonthlyPrice = "$7 a month";
-        public const string SemesterPrice = "$25";
+        public const string MonthlyPrice = "$9 a month";
+        public const string SemesterPrice = "$29";
         public const string SupportAddress = "support@pursuit-hq.com";
 
         public static void SendMonthlyConfirmation(IEmailQueue? queue, BillingOptions options, ApplicationUser user)
@@ -69,7 +69,7 @@ namespace PursuitHQ.API.Services
 
             var html =
                 $"<p>Hi {Encode(Name(user))},</p>"
-                + $"<p>Thanks for buying a Semester Pass. You paid {SemesterPrice} once, plus any sales tax shown at checkout.</p>"
+                + $"<p>Thanks for buying Student Pro Semester. You paid {SemesterPrice} once, plus any sales tax shown at checkout.</p>"
                 + "<ul style=\"padding-left:20px\">"
                 + $"<li><strong>Student Pro until:</strong> {Encode(ends)}.</li>"
                 + "<li><strong>No automatic renewal:</strong> you will not be charged again. When the pass ends, your account moves to the free plan and keeps everything you made.</li>"
@@ -79,13 +79,13 @@ namespace PursuitHQ.API.Services
 
             var text =
                 $"Hi {Name(user)},\n\n"
-                + $"Thanks for buying a Semester Pass. You paid {SemesterPrice} once, plus any sales tax shown at checkout.\n\n"
+                + $"Thanks for buying Student Pro Semester. You paid {SemesterPrice} once, plus any sales tax shown at checkout.\n\n"
                 + $"Student Pro until: {ends}.\n"
                 + "No automatic renewal: you will not be charged again. When the pass ends, your account moves to the free plan and keeps everything you made.\n"
                 + $"Refunds: you can have a full refund within 7 days of your first purchase. See {refunds}.\n\n"
                 + $"Questions about billing? Email {SupportAddress}.";
 
-            Send(queue, options, user, "Your Semester Pass is active", "Your Semester Pass is active", html, text);
+            Send(queue, options, user, "Student Pro Semester is active", "Student Pro Semester is active", html, text);
         }
 
         private static void Send(

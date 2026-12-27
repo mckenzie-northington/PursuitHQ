@@ -319,9 +319,9 @@ export default function TermsPage() {
 
         <Section id="paid" number={n("paid")} title="Paid plans, billing and refunds">
           <p>
-            Student Pro, which provides additional AI credits, is available for $7 per month, or as
-            a Semester Pass for $25, which provides 120 days of Student Pro. Applicable sales tax
-            is added at checkout. Payments are processed by Stripe; we do not receive or store your
+            Student Pro, which provides additional AI credits, is available as Student Pro
+            Monthly for $9 per month, or as Student Pro Semester (the &quot;Semester Pass&quot;) for
+            $29, which provides 120 days of Student Pro. Applicable sales tax is added at checkout. Payments are processed by Stripe; we do not receive or store your
             card details.
           </p>
           <p>

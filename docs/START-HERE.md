@@ -160,8 +160,8 @@ reason something "isn't working" — see §6.
 
 - **Accounts** — register (16+, terms accepted, email verified), log in,
   profile, 5-attempt lockout, hashed passwords
-- **Plans and billing** — free, or Student Pro through Stripe ($7 a month with a
-  renewal consent tick, or a $25 Semester Pass). Confirmation emails, portal
+- **Plans and billing** — free, or Student Pro through Stripe ($9 a month with a
+  renewal consent tick, or a $29 Semester Pass). Confirmation emails, portal
   cancelling, refunds that end the plan. Live at api.pursuit-hq.com, taking
   **real payments** (Stripe live mode). `docs/Billing.md`
 - **Policies and support** — terms, privacy and refund pages in every footer;

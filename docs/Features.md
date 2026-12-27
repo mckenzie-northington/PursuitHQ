@@ -379,7 +379,7 @@ The same conversations as above, plus who is allowed to run them.
 
 Free for courses, calendar, assignments, materials and chat, with a monthly
 allowance of AI credits per feature. **Student Pro** raises the AI allowances:
-$7 a month (renews until cancelled) or a $25 Semester Pass (120 days, no
+$9 a month (renews until cancelled) or a $29 Semester Pass (120 days, no
 renewal), both plus tax. Limits and costs are in `Freemium.md`, payments in
 `Billing.md`.
 

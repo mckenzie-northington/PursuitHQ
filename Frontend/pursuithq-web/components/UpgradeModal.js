@@ -107,8 +107,8 @@ export default function UpgradeModal() {
             <div className="rounded-md border border-indigo-200 bg-indigo-50 px-4 py-3">
               <p className="text-sm font-medium text-indigo-900">Get more with Student Pro</p>
               <p className="mt-1 text-sm text-indigo-800">
-                Hundreds of AI study messages and dozens of study tools every month, from $7 a
-                month or $25 for a semester. Your courses, calendar, assignments and group chats
+                Hundreds of AI study messages and dozens of study tools every month, from $9 a
+                month or $29 for a semester. Your courses, calendar, assignments and group chats
                 stay free either way.
               </p>
               <Link

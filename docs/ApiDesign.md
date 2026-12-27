@@ -594,7 +594,7 @@ plan changes only when Stripe says a payment happened. Details in `Billing.md`.
 | Method | Route | Description |
 |---|---|---|
 | GET | `/api/billing` | Whether billing is on, the caller's plan, status, expiry and whether it is cancelling. |
-| POST | `/api/billing/checkout` | Body: plan (`monthly` or `semester`), agreedToAutoRenewal. Returns the Stripe Checkout URL. Monthly is refused with `AutoRenewalConsentRequired` unless agreedToAutoRenewal is true; the consent time goes into the Stripe metadata as `autoRenewConsentUtc`. 403 `EmailNotVerified`, 409 `AlreadySubscribed` / `PassActive`. |
+| POST | `/api/billing/checkout` | Body: plan (`monthly` or `semester`), agreedToAutoRenewal, hasGuardianPermission. Returns the Stripe Checkout URL. Monthly is refused with `AutoRenewalConsentRequired` unless agreedToAutoRenewal is true; the consent time goes into the Stripe metadata as `autoRenewConsentUtc`. An account under 18 is refused with `GuardianPermissionRequired` unless hasGuardianPermission is true; that time is saved as `guardianPermissionUtc`. 403 `EmailNotVerified`, 409 `AlreadySubscribed` / `PassActive`. |
 | POST | `/api/billing/portal` | Returns a Stripe Customer Portal URL: cards, invoices, cancelling. 404 `NoBillingAccount` if nothing was bought. |
 | POST | `/api/billing/sync` | Body: sessionId from the success page. Asks Stripe about the caller's own checkout so the upgrade shows at once. Another user's session does nothing. |
 | POST | `/api/stripe/webhook` *(public, signed)* | Stripe events. The `Stripe-Signature` header is checked, the object is fetched fresh from Stripe, and each event is applied once. Sends the purchase confirmation email. |

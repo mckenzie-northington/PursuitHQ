@@ -213,7 +213,9 @@ export default function PrivacyPage() {
             not on PursuitHQ. We do not receive or store your card number. We keep only the
             information needed to manage your plan: your Stripe customer and subscription
             identifiers, your plan, its status and renewal or end date, and a record of any
-            Semester Pass purchases.
+            Semester Pass purchases. When you agree to automatic renewal, or confirm that a parent or
+            guardian has given you permission to buy, the time you did so is saved with your payment
+            in Stripe.
           </p>
           <p className="font-medium text-slate-900">Support requests and reports</p>
           <p>

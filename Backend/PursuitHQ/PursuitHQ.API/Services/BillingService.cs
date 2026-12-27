@@ -32,7 +32,8 @@ namespace PursuitHQ.API.Services
         BillingOptions Options { get; }
 
         Task<BillingRedirect> StartCheckoutAsync(
-            string userId, CheckoutPlan plan, CancellationToken ct, DateTime? autoRenewConsentUtc = null);
+            string userId, CheckoutPlan plan, CancellationToken ct, DateTime? autoRenewConsentUtc = null,
+            DateTime? guardianPermissionUtc = null);
 
         Task<BillingRedirect> OpenPortalAsync(string userId, CancellationToken ct);
 
@@ -92,7 +93,8 @@ namespace PursuitHQ.API.Services
         // ------------------------------------------------------------ checkout
 
         public async Task<BillingRedirect> StartCheckoutAsync(
-            string userId, CheckoutPlan plan, CancellationToken ct, DateTime? autoRenewConsentUtc = null)
+            string userId, CheckoutPlan plan, CancellationToken ct, DateTime? autoRenewConsentUtc = null,
+            DateTime? guardianPermissionUtc = null)
         {
             if (!Options.Enabled) return Disabled();
 
@@ -150,7 +152,8 @@ namespace PursuitHQ.API.Services
                     SuccessUrl: $"{Options.AppUrl}/billing/success?session_id={{CHECKOUT_SESSION_ID}}",
                     CancelUrl: $"{Options.AppUrl}/pricing?canceled=1",
                     Options.TaxMode,
-                    autoRenewConsentUtc);
+                    autoRenewConsentUtc,
+                    guardianPermissionUtc);
 
                 try
                 {

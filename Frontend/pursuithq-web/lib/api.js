@@ -291,9 +291,10 @@ export const usage = {
 export const billing = {
   status: () => api.get("/api/billing"),
   // agreedToAutoRenewal: the pricing page's renewal checkbox. The API refuses
-  // a monthly checkout without it.
-  checkout: (plan, agreedToAutoRenewal = false) =>
-    api.post("/api/billing/checkout", { plan, agreedToAutoRenewal }),
+  // a monthly checkout without it. hasGuardianPermission: the checkbox only
+  // buyers under 18 see; the API refuses their checkout without it.
+  checkout: (plan, { agreedToAutoRenewal = false, hasGuardianPermission = false } = {}) =>
+    api.post("/api/billing/checkout", { plan, agreedToAutoRenewal, hasGuardianPermission }),
   portal: () => api.post("/api/billing/portal", {}),
   sync: (sessionId) => api.post("/api/billing/sync", { sessionId }),
 };

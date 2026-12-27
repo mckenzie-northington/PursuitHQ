@@ -38,7 +38,8 @@ namespace PursuitHQ.API.Services
         string SuccessUrl,
         string CancelUrl,
         BillingTaxMode TaxMode,
-        DateTime? AutoRenewConsentUtc = null);
+        DateTime? AutoRenewConsentUtc = null,
+        DateTime? GuardianPermissionUtc = null);
 
     /// <summary>
     /// Every call PursuitHQ makes to Stripe, behind one interface so tests can
@@ -124,6 +125,12 @@ namespace PursuitHQ.API.Services
             if (request.AutoRenewConsentUtc is { } consented)
             {
                 metadata["autoRenewConsentUtc"] = consented.ToString("O");
+            }
+
+            // Likewise when a buyer under 18 confirmed a parent's permission.
+            if (request.GuardianPermissionUtc is { } permitted)
+            {
+                metadata["guardianPermissionUtc"] = permitted.ToString("O");
             }
 
             var options = new Stripe.Checkout.SessionCreateOptions

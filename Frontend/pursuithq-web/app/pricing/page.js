@@ -19,6 +19,7 @@ export default function PricingPage() {
   // California's automatic renewal law wants consent to the renewal terms
   // themselves, next to the button - not folded into "I agree to the terms".
   const [renewalAgreed, setRenewalAgreed] = useState(false);
+  const [guardianAgreed, setGuardianAgreed] = useState(false);
 
   useEffect(() => {
     if (loading) return;
@@ -42,12 +43,17 @@ export default function PricingPage() {
     };
   }, [loading, user]);
 
+  const needsGuardian = status?.needsGuardianPermission ?? false;
+
   async function buy(plan) {
     setBusy(plan);
     setError("");
 
     try {
-      const { url } = await billing.checkout(plan, plan === "monthly" && renewalAgreed);
+      const { url } = await billing.checkout(plan, {
+        agreedToAutoRenewal: plan === "monthly" && renewalAgreed,
+        hasGuardianPermission: needsGuardian && guardianAgreed,
+      });
       // Stripe's hosted checkout, on Stripe's own site.
       window.location.assign(url);
     } catch (err) {
@@ -90,11 +96,22 @@ export default function PricingPage() {
 
       {/* Under 18, or a date of birth not given yet. Shown before the
           buttons, not buried in the agreement line under them. */}
-      {!isPro && status?.needsGuardianPermission && (
-        <p className="mt-6 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          If you&apos;re under 18, ask a parent or guardian before you buy, and have them pay or
-          agree to the payment.
-        </p>
+      {!isPro && enabled && needsGuardian && (
+        <div className="mt-6 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p>
+            You&apos;re under 18, so ask a parent or guardian before you buy, and have them pay or
+            agree to the payment.
+          </p>
+          <label className="mt-3 flex items-start gap-2 font-medium">
+            <input
+              type="checkbox"
+              checked={guardianAgreed}
+              onChange={(e) => setGuardianAgreed(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600"
+            />
+            <span>A parent or guardian has given me permission to buy Student Pro.</span>
+          </label>
+        </div>
       )}
 
       <div className="mt-8 grid gap-4 md:grid-cols-2">
@@ -143,7 +160,11 @@ export default function PricingPage() {
               <button
                 onClick={() => buy(offer.plan)}
                 disabled={
-                  !enabled || isPro || busy !== "" || (offer.plan === "monthly" && !renewalAgreed)
+                  !enabled ||
+                  isPro ||
+                  busy !== "" ||
+                  (needsGuardian && !guardianAgreed) ||
+                  (offer.plan === "monthly" && !renewalAgreed)
                 }
                 className="mt-5 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
               >

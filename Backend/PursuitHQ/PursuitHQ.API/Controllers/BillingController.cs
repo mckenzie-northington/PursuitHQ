@@ -88,11 +88,28 @@ namespace PursuitHQ.API.Controllers
                     "Tick the box to agree that the monthly plan renews automatically until you cancel."));
             }
 
-            // UTC like every billing timestamp: it is the moment of consent,
-            // agreed with Stripe, not a wall-clock time.
-            DateTime? consentedAtUtc = plan == CheckoutPlan.Monthly ? DateTime.UtcNow : null;
+            // Under 18, or a date of birth not given yet: the pricing page asks
+            // for a parent or guardian's permission. Decided from the account,
+            // not from what the page sent.
+            var birthday = await _db.Users
+                .Where(u => u.Id == CurrentUserId)
+                .Select(u => u.DateOfBirth)
+                .FirstOrDefaultAsync(ct);
+            var needsGuardian = AgePolicy.NeedsGuardianPermission(birthday, AgePolicy.Today);
 
-            return Respond(await _billing.StartCheckoutAsync(CurrentUserId, plan.Value, ct, consentedAtUtc));
+            if (needsGuardian && !dto.HasGuardianPermission)
+            {
+                return BadRequest(new DTOs.ApiErrorDto("GuardianPermissionRequired",
+                    "Tick the box to confirm that a parent or guardian has given you permission to buy this."));
+            }
+
+            // UTC like every billing timestamp: these are moments of consent,
+            // agreed with Stripe, not wall-clock times.
+            var now = DateTime.UtcNow;
+
+            return Respond(await _billing.StartCheckoutAsync(CurrentUserId, plan.Value, ct,
+                autoRenewConsentUtc: plan == CheckoutPlan.Monthly ? now : null,
+                guardianPermissionUtc: needsGuardian ? now : null));
         }
 
         [HttpPost("portal")]
@@ -128,6 +145,12 @@ namespace PursuitHQ.API.Controllers
         /// Required for the monthly plan; a Semester Pass does not renew.
         /// </summary>
         public bool AgreedToAutoRenewal { get; set; }
+
+        /// <summary>
+        /// The pricing page's "a parent or guardian has given me permission"
+        /// checkbox. Required when the account is under 18; ignored otherwise.
+        /// </summary>
+        public bool HasGuardianPermission { get; set; }
     }
 
     public class SyncCheckoutDto

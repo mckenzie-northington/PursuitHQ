@@ -819,8 +819,50 @@ namespace PursuitHQ.Tests
         // themselves before a monthly checkout, and a confirmation afterwards
         // that says how it renews and how to cancel.
 
-        private static BillingController CheckoutController(Setup s) =>
-            new BillingController(s.Billing(), s.Fixture.Db).AsUser(Alice);
+        private static BillingController CheckoutController(Setup s, int? age = 20)
+        {
+            s.Fixture.Db.Users.Single(u => u.Id == Alice).DateOfBirth =
+                age is int years ? AgePolicy.Today.AddYears(-years) : null;
+            s.Fixture.Db.SaveChanges();
+
+            return new BillingController(s.Billing(), s.Fixture.Db).AsUser(Alice);
+        }
+
+        [Theory]
+        [InlineData(16)]
+        [InlineData(17)]
+        [InlineData(null)] // not asked yet
+        public async Task A_buyer_under_18_needs_a_guardians_permission(int? age)
+        {
+            using var s = new Setup();
+
+            var result = await CheckoutController(s, age).Checkout(new StartCheckoutDto { Plan = "semester" }, default);
+
+            var refused = Assert.IsType<BadRequestObjectResult>(result.Result);
+            Assert.Equal("GuardianPermissionRequired", Assert.IsType<ApiErrorDto>(refused.Value).Error);
+            Assert.Empty(s.Stripe.CheckoutRequests);
+        }
+
+        [Fact]
+        public async Task A_guardians_permission_is_recorded_on_the_checkout()
+        {
+            using var s = new Setup();
+
+            await CheckoutController(s, 17).Checkout(
+                new StartCheckoutDto { Plan = "semester", HasGuardianPermission = true }, default);
+
+            Assert.NotNull(Assert.Single(s.Stripe.CheckoutRequests).GuardianPermissionUtc);
+        }
+
+        [Fact]
+        public async Task An_adult_is_not_asked_for_a_guardians_permission()
+        {
+            using var s = new Setup();
+
+            await CheckoutController(s, 18).Checkout(new StartCheckoutDto { Plan = "semester" }, default);
+
+            Assert.Null(Assert.Single(s.Stripe.CheckoutRequests).GuardianPermissionUtc);
+        }
 
         [Fact]
         public async Task A_monthly_checkout_needs_consent_to_automatic_renewal()

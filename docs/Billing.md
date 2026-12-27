@@ -12,7 +12,9 @@ Local development and the tests use test mode only.
 - `POST /api/billing/checkout` creates a Stripe Checkout Session and returns
   its URL. The plan does **not** change here. A monthly checkout needs
   `agreedToAutoRenewal: true` (the pricing page's renewal checkbox); the time of
-  consent is saved in the Stripe metadata as `autoRenewConsentUtc`.
+  consent is saved in the Stripe metadata as `autoRenewConsentUtc`. A buyer under
+  18 also needs `hasGuardianPermission: true` (a checkbox only they see), saved as
+  `guardianPermissionUtc`.
 - Stripe calls `POST /api/stripe/webhook`. The signature is checked, the
   event's object is fetched fresh from Stripe, and the user's plan columns are
   updated. Each event is applied once.

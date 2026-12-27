@@ -21,5 +21,12 @@
         /// not.
         /// </summary>
         public string? Feedback { get; set; }
+
+        /// <summary>
+        /// A written answer the AI never judged - out of graded submissions, or
+        /// the grader failed. It scores as wrong, but it is not evidence of a
+        /// mistake, so "Fix my mistakes" leaves it out.
+        /// </summary>
+        public bool NotGraded { get; set; }
     }
 }

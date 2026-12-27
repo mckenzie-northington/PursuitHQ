@@ -147,6 +147,7 @@ builder.Services.AddHttpClient<IAiService, GeminiAiService>(client =>
 // this one knows what to ask it and what a usable answer looks like.
 builder.Services.AddScoped<IStudyToolAiService, StudyToolAiService>();
 builder.Services.AddScoped<IStudyChatService, StudyChatService>();
+builder.Services.AddScoped<IHomeworkAiService, HomeworkAiService>();
 
 // The merged calendar feed. Scoped, because it holds a DbContext - and because
 // the calendar page and the dashboard must not answer differently.

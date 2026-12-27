@@ -107,6 +107,7 @@ const BADGE_NAMES = {
   ResumeAi: ["resume check", "resume checks"],
   JobMatch: ["job match", "job matches"],
   SyllabusImport: ["syllabus import", "syllabus imports"],
+  HomeworkHelp: ["homework problem", "homework problems"],
 };
 
 /** "8 free AI messages left", "No free job matches left", "12 guides & tests left this month". */

@@ -145,7 +145,7 @@ export default function CourseSessionsPage() {
               ) : (
                 <>
                   <button
-                    onClick={() => router.push("/study")}
+                    onClick={() => router.push(`/study?session=${session.id}`)}
                     className="min-w-0 flex-1 text-left"
                   >
                     <p className="truncate font-medium text-slate-900">{session.title}</p>

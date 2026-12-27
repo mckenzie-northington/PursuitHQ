@@ -36,7 +36,8 @@ namespace PursuitHQ.API.Models
         StudyTools = 1,
         ResumeAi = 2,
         JobMatch = 3,
-        SyllabusImport = 4
+        SyllabusImport = 4,
+        HomeworkHelp = 5
     }
 
     /// <summary>

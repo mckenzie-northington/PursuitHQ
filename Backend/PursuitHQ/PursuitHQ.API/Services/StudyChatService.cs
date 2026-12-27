@@ -113,6 +113,9 @@ namespace PursuitHQ.API.Services
             sys.AppendLine("  what the professor said, or what is on the exam.");
             sys.AppendLine("- Keep normal answers short - a few paragraphs at most, never more than");
             sys.AppendLine("  about 500 words. Length is not helpfulness.");
+            sys.AppendLine("- Write math as LaTeX: $x^2$ inside a sentence, $$...$$ on its own line for");
+            sys.AppendLine("  anything longer. Write an amount of money as \\$5. Use a markdown table when");
+            sys.AppendLine("  comparing things side by side.");
             sys.AppendLine();
 
             // The rule that holds the whole thing up, stated where the model
@@ -182,7 +185,8 @@ namespace PursuitHQ.API.Services
             sys.AppendLine(fence.EndMarker(TestMarker));
             sys.AppendLine();
             sys.AppendLine("That block must be valid JSON and nothing else. Multiple choice needs exactly 4");
-            sys.AppendLine("options and an answer matching one of them word for word. A couple of questions");
+            sys.AppendLine("options and an answer matching one of them word for word. Inside the JSON,");
+            sys.AppendLine("double every backslash in math: $\\\\frac{1}{2}$. A couple of questions");
             sys.AppendLine("asked casually in conversation are just text, not a test.");
             sys.AppendLine();
 
@@ -284,7 +288,16 @@ namespace PursuitHQ.API.Services
             var intro = raw[..start].Trim();
             if (intro.Length == 0) intro = fallbackIntro;
 
-            return new StudyChatReply(intro, new StudyArtifact(kind, title, content.Trim()));
+            content = content.Trim();
+
+            // Repaired here so the preview in the chat and the saved test read
+            // the same JSON.
+            if (kind == StudyArtifactKind.PracticeTest)
+            {
+                content = StudyToolAiService.RepairLatexEscapes(content);
+            }
+
+            return new StudyChatReply(intro, new StudyArtifact(kind, title, content));
         }
 
         private static (string Title, string Content) SplitTitle(string body)

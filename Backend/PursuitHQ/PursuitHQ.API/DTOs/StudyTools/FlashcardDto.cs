@@ -9,5 +9,9 @@ namespace PursuitHQ.API.DTOs.StudyTools
 
         public int TimesReviewed { get; set; }
         public int TimesCorrect { get; set; }
+
+        /// <summary>Whether it is this card's turn today.</summary>
+        public bool IsDue { get; set; }
+        public DateOnly? NextReviewDate { get; set; }
     }
 }

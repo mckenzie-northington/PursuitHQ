@@ -79,7 +79,8 @@ namespace PursuitHQ.API.Services
         ResumeParse,
         ResumeReview,
         JobMatch,
-        SyllabusImport
+        SyllabusImport,
+        HomeworkHelp
     }
 
     public class AiCallSettings

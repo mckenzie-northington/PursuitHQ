@@ -85,6 +85,7 @@ namespace PursuitHQ.API.DTOs
             AiFeature.ResumeAi => "resume AI credits",
             AiFeature.JobMatch => "job matches",
             AiFeature.SyllabusImport => "syllabus imports",
+            AiFeature.HomeworkHelp => "homework problems",
             _ => "AI credits"
         };
     }

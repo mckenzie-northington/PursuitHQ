@@ -45,7 +45,8 @@ namespace PursuitHQ.Tests
                 ["StudyTools"] = new FeatureLimit { FreeLimit = 2, FreePeriod = LimitPeriod.Lifetime, ProLimit = 50 },
                 ["ResumeAi"] = new FeatureLimit { FreeLimit = 1, FreePeriod = LimitPeriod.Lifetime, ProLimit = 30 },
                 ["JobMatch"] = new FeatureLimit { FreeLimit = 1, FreePeriod = LimitPeriod.Lifetime, ProLimit = 40 },
-                ["SyllabusImport"] = new FeatureLimit { FreeLimit = 3, FreePeriod = LimitPeriod.Monthly, ProLimit = 20 }
+                ["SyllabusImport"] = new FeatureLimit { FreeLimit = 3, FreePeriod = LimitPeriod.Monthly, ProLimit = 20 },
+                ["HomeworkHelp"] = new FeatureLimit { FreeLimit = 3, FreePeriod = LimitPeriod.Lifetime, ProLimit = 50 }
             },
             Calls =
             {

@@ -34,6 +34,7 @@ namespace PursuitHQ.API.Data
         public DbSet<StudyGuide> StudyGuides => Set<StudyGuide>();
         public DbSet<StudyConversation> StudyConversations => Set<StudyConversation>();
         public DbSet<StudyMessage> StudyMessages => Set<StudyMessage>();
+        public DbSet<HomeworkProblem> HomeworkProblems => Set<HomeworkProblem>();
 
         // Career
         public DbSet<JobApplication> JobApplications => Set<JobApplication>();
@@ -349,6 +350,18 @@ namespace PursuitHQ.API.Data
 
             builder.Entity<StudyMessage>()
                 .HasIndex(m => new { m.ConversationId, m.CreatedAt });
+
+            // --- Homework help ----------------------------------------------
+            // A problem belongs to the student and, if they picked one, to a
+            // course. Either going takes the problem with it.
+            builder.Entity<HomeworkProblem>()
+                .HasOne(p => p.User).WithMany()
+                .HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<HomeworkProblem>()
+                .HasOne(p => p.Course).WithMany()
+                .HasForeignKey(p => p.CourseId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<HomeworkProblem>()
+                .HasIndex(p => new { p.UserId, p.CreatedAt });
 
             // --- Self-referencing folder tree -------------------------------
             // Deleting a folder must not cascade up into its parent, so the

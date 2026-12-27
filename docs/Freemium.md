@@ -30,6 +30,7 @@ first proposed in §6.
 |---|---|---|
 | AI study messages | 10 total | 300 |
 | Study tools (flashcard decks + practice tests, shared) | 2 total | 50 |
+| Homework problems (all hints + the solution) | 3 total | 50 |
 | Resume AI (upload/parse + review, shared) | 1 total | 30 |
 | Resume-to-job matches | 1 total | 40 |
 | Syllabus imports | 3 **per month** | 20 |
@@ -42,11 +43,13 @@ first proposed in §6.
   used.
 
 Cost ceiling:
-- A free account can cost at most about **$0.13 once**, plus about $0.05 a
+- A free account can cost at most about **$0.18 once**, plus about $0.05 a
   month in syllabus imports.
 - All free users together are capped at $15 a month.
-- A Pro user who maxes every limit costs about **$3.70 a month** (study chat
-  ~$1.76, study tools ~$1.32, resume ~$0.30, matches ~$0.31).
+- A Pro user who maxes every limit costs about **$4.30 a month** (study chat
+  ~$1.76, study tools ~$1.32, homework ~$0.65, resume ~$0.30, matches ~$0.31).
+- Homework help runs on `gemini-3.8-flash`, because a wrong solution costs more
+  trust than it saves. Measured on nine real problems: 0.7 to 1.4 cents each.
 
 ### Email verification (Phase 1)
 

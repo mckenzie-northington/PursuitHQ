@@ -20,6 +20,7 @@ export const SEMESTER_PASS = {
 export const PLAN_LIMITS = [
   { label: "AI study messages", free: "10 to start", pro: "300 a month" },
   { label: "Flashcard decks and practice tests", free: "2 to start", pro: "50 a month" },
+  { label: "Homework problems", free: "3 to start", pro: "50 a month" },
   { label: "Resume checks", free: "1 to start", pro: "30 a month" },
   { label: "Resume-to-job matches", free: "1 to start", pro: "40 a month" },
   { label: "Syllabus imports", free: "3 a month", pro: "20 a month" },

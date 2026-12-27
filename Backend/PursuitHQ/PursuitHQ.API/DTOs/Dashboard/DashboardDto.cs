@@ -61,6 +61,9 @@ namespace PursuitHQ.API.DTOs.Dashboard
         public string? CourseName { get; set; }
         public int CardCount { get; set; }
 
+        /// <summary>Cards whose turn it is today, new ones included.</summary>
+        public int DueCount { get; set; }
+
         /// <summary>
         /// Percent correct across every review of every card, or null if the
         /// deck has never been studied. Null and 0% mean very different things.

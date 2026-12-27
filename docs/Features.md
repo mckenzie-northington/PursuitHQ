@@ -144,7 +144,13 @@ Turn uploaded course material into things a student can actually study from.
 - Review generated output before saving; edit any card or question, delete the ones that are wrong.
 - Take a quiz, get scored, and see which questions were missed.
 - Retake a quiz; past attempts and scores are kept so progress is visible.
-- Flashcard decks track per-card review counts so a student can drill only the cards they keep missing.
+- **Fix my mistakes** — after a test, one click writes a new test on the ideas behind the questions marked wrong. New questions, not the old ones again. Uses one study-tool credit. Written answers the AI never graded are left out.
+- Flashcards come back on a schedule: a missed card returns the next day, a known one after 1, 3, 7, 14, 30, then 60 days, in the student's own time zone. Extra practice on the same day never pushes a card further out.
+- AI text shows math (LaTeX, drawn by KaTeX) and tables.
+- **Homework help** (`/study/homework`) — type a problem, or add or paste a photo, then choose a hint, another hint, or the full solution. The solution is always available without opening the hints first.
+  - One credit per problem. The solution and three hints are written together, so opening the rest is instant and free.
+  - Unopened hints and solutions stay on the server. A photo is read once and not stored; the text of the problem is kept.
+  - A photo with no readable problem is refused with a reason, and the credit goes back. Writing assignments get an outline, not a finished essay.
 
 **Acceptance criteria**
 - Text extraction works on PDF, DOCX, and PPTX; an unsupported or unreadable file gives a clear message rather than an empty deck.

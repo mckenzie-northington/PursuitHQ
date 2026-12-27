@@ -37,6 +37,18 @@
             CancellationToken ct = default);
 
         /// <summary>
+        /// Writes a new test aimed at the ideas behind the questions a student
+        /// got wrong - new questions, not the old ones again.
+        ///
+        /// <paramref name="sourceText"/> is what the first test was written
+        /// from, or null when that is gone or was never a file. The mistakes
+        /// carry enough on their own to work without it.
+        /// </summary>
+        Task<GeneratedTest> GenerateMistakeTestAsync(
+            IReadOnlyList<MissedQuestion> missed, string? sourceText, string title, int count,
+            CancellationToken ct = default);
+
+        /// <summary>
         /// Judges written answers against the answer key.
         ///
         /// Batched into one call: grading ten answers one at a time would be
@@ -61,7 +73,12 @@
 
     public record AnswerToGrade(int Index, string Question, string CorrectAnswer, string GivenAnswer);
 
-    public record GradedAnswer(int Index, bool Correct, string? Feedback);
+    /// <param name="Judged">False when the AI gave no verdict, so "wrong" is only a default.</param>
+    public record GradedAnswer(int Index, bool Correct, string? Feedback, bool Judged = true);
+
+    /// <param name="GivenAnswer">What the student put, or empty if left blank.</param>
+    public record MissedQuestion(
+        string Question, string CorrectAnswer, string GivenAnswer, string? Explanation);
 
     /// <summary>
     /// The AI produced something we cannot use. Carries a message written for

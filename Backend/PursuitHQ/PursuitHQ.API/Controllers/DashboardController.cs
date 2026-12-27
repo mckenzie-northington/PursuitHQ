@@ -94,6 +94,8 @@ namespace PursuitHQ.API.Controllers
                     d.Title,
                     CourseName = d.Course != null ? d.Course.Name : null,
                     CardCount = d.Flashcards.Count,
+                    DueCount = d.Flashcards.Count(
+                        c => c.NextReviewDate == null || c.NextReviewDate <= today),
                     Reviewed = d.Flashcards.Sum(c => c.TimesReviewed),
                     Correct = d.Flashcards.Sum(c => c.TimesCorrect)
                 })
@@ -131,6 +133,7 @@ namespace PursuitHQ.API.Controllers
                     Title = d.Title,
                     CourseName = d.CourseName,
                     CardCount = d.CardCount,
+                    DueCount = d.DueCount,
                     // Null, not zero, when nothing has been reviewed - "never
                     // studied" and "studied and got everything wrong" are very
                     // different things to show someone.

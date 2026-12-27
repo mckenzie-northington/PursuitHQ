@@ -21,6 +21,12 @@ namespace PursuitHQ.API.Controllers
         private const int MinQuestions = 5;
         private const int MaxQuestions = 30;
 
+        // "Fix my mistakes": two new questions per mistake, within these.
+        private const int MinMistakeQuestions = 3;
+        private const int MaxMistakeQuestions = 16;
+        private const string MistakeTitlePrefix = "Fix my mistakes: ";
+        private const int MaxTitleLength = 200;
+
         private readonly ApplicationDbContext _db;
         private readonly IFileStorageService _storage;
         private readonly ITextExtractionService _textExtraction;
@@ -320,6 +326,7 @@ namespace PursuitHQ.API.Controllers
                             var result = results.First(r => r.QuestionId == grade.Index);
                             result.IsCorrect = grade.Correct;
                             result.Feedback = grade.Feedback;
+                            result.NotGraded = !grade.Judged;
                         }
 
                         await _entitlements.CompleteAsync(credit);
@@ -353,6 +360,7 @@ namespace PursuitHQ.API.Controllers
                         var result = results.First(r => r.QuestionId == item.Index);
                         result.IsCorrect = false;
                         result.Feedback = notGraded;
+                        result.NotGraded = true;
                     }
                 }
             }
@@ -373,7 +381,8 @@ namespace PursuitHQ.API.Controllers
                     QuestionId = r.QuestionId,
                     GivenAnswer = r.GivenAnswer,
                     IsCorrect = r.IsCorrect,
-                    Feedback = r.Feedback
+                    Feedback = r.Feedback,
+                    NotGraded = r.NotGraded
                 }).ToList()
             };
 
@@ -413,6 +422,125 @@ namespace PursuitHQ.API.Controllers
                 .ToListAsync();
 
             return Ok(attempts);
+        }
+
+        /// <summary>
+        /// Writes a new test from the questions one attempt got wrong.
+        ///
+        /// Works from the saved attempt, never from anything the browser sends,
+        /// so what counts as a mistake is what was actually marked wrong.
+        /// </summary>
+        [EnableRateLimiting("ai")]
+        [HttpPost("{id:int}/attempts/{attemptId:int}/fix-mistakes")]
+        public async Task<ActionResult<QuizDto>> FixMistakes(
+            int id, int attemptId, CancellationToken ct)
+        {
+            if (!_studyTools.IsConfigured)
+            {
+                return StatusCode(503, new ApiErrorDto(
+                    "AiNotConfigured",
+                    "AI is not set up on this server. Set the Ai:ApiKey user secret and restart the API."));
+            }
+
+            var attempt = await _db.QuizAttempts
+                .Include(a => a.Quiz)
+                .Include(a => a.Answers).ThenInclude(a => a.Question)
+                .FirstOrDefaultAsync(a => a.Id == attemptId && a.QuizId == id
+                                          && a.UserId == CurrentUserId
+                                          && a.Quiz!.UserId == CurrentUserId, ct);
+
+            if (attempt?.Quiz is null)
+            {
+                return NotFound(new ApiErrorDto(
+                    "AttemptNotFound", "That test result does not exist, or it does not belong to you."));
+            }
+
+            var missed = attempt.Answers
+                .Where(a => !a.IsCorrect && !a.NotGraded && a.Question is not null)
+                .OrderBy(a => a.Question!.Order)
+                .Select(a => new MissedQuestion(
+                    a.Question!.QuestionText, a.Question.CorrectAnswer, a.GivenAnswer,
+                    a.Question.Explanation))
+                .ToList();
+
+            if (missed.Count == 0)
+            {
+                return BadRequest(new ApiErrorDto(
+                    "NoMistakes", "There are no marked mistakes on that test to work on."));
+            }
+
+            var original = attempt.Quiz;
+
+            // The original file helps but is not required: it may have been
+            // deleted since, and a test made in chat never had one.
+            string? sourceText = null;
+            if (original.CourseId is int courseId
+                && (original.SourceMaterialId ?? original.SourceNoteId) is not null)
+            {
+                var source = await ResolveSourceAsync(new GenerateQuizDto
+                {
+                    CourseId = courseId,
+                    SourceMaterialId = original.SourceMaterialId,
+                    SourceNoteId = original.SourceNoteId
+                }, ct);
+
+                sourceText = source.Text;
+            }
+
+            var credit = await _entitlements.ReserveAsync(CurrentUserId, AiFeature.StudyTools, ct);
+            if (!credit.Granted) return CreditDenied(credit);
+
+            try
+            {
+                // Fixing the mistakes on a "Fix my mistakes" test keeps one
+                // prefix rather than growing another each time.
+                var title = original.Title.StartsWith(MistakeTitlePrefix, StringComparison.Ordinal)
+                    ? original.Title
+                    : MistakeTitlePrefix + original.Title;
+
+                if (title.Length > MaxTitleLength) title = title[..MaxTitleLength];
+
+                GeneratedTest generated;
+                try
+                {
+                    generated = await _studyTools.GenerateMistakeTestAsync(
+                        missed, sourceText, title,
+                        Math.Clamp(missed.Count * 2, MinMistakeQuestions, MaxMistakeQuestions), ct);
+                }
+                catch (StudyToolException ex)
+                {
+                    return StatusCode(502, new ApiErrorDto("GenerationFailed", ex.Message));
+                }
+                catch (HttpRequestException ex)
+                {
+                    _logger.LogWarning(ex, "AI provider call failed");
+                    return StatusCode(502, new ApiErrorDto("AiUnavailable", ex.Message));
+                }
+
+                var quiz = new Quiz
+                {
+                    UserId = CurrentUserId,
+                    CourseId = original.CourseId,
+                    SourceMaterialId = original.SourceMaterialId,
+                    SourceNoteId = original.SourceNoteId,
+                    Title = generated.Title,
+                    IsAiGenerated = true,
+                    CreatedAt = DateTime.UtcNow,
+                    Questions = BuildQuestions(generated.Questions)
+                };
+
+                _db.Quizzes.Add(quiz);
+                await _db.SaveChangesAsync(ct);
+                await _entitlements.CompleteAsync(credit);
+
+                return CreatedAtAction(
+                    nameof(GetQuiz), new { id = quiz.Id }, await BuildQuizDtoAsync(quiz.Id));
+            }
+            finally
+            {
+                // No-op once completed; otherwise the credit goes back.
+                await _entitlements.RefundAsync(credit);
+            }
         }
 
         // ---------- helpers ----------

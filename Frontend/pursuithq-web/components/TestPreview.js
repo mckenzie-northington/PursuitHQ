@@ -1,6 +1,7 @@
 'use client';
 
 import Link from "next/link";
+import RichText from "@/components/RichText";
 
 const TYPE_LABEL = {
   multiple_choice: "Multiple choice",
@@ -67,11 +68,11 @@ export default function TestPreview({ content, title, savedQuizId, onSave }) {
         {questions.map((q, i) => (
           <li key={i} className="text-slate-700">
             <span className="mr-1.5 text-slate-400">{i + 1}.</span>
-            {q.question}
+            <RichText text={q.question} />
             {q.type === "multiple_choice" && q.options?.length > 0 && (
               <ul className="ml-5 mt-1 list-[lower-alpha] text-slate-500">
                 {q.options.map((option, j) => (
-                  <li key={j}>{option}</li>
+                  <li key={j}><RichText text={option} /></li>
                 ))}
               </ul>
             )}

@@ -74,7 +74,7 @@ const AI_LIMIT_CODES = ["LimitReached", "FreeTierPaused", "EmailNotVerified"];
 // Requests that can spend an AI credit. After one succeeds, the remaining
 // counts shown beside AI features are refreshed.
 const AI_SPEND_PATH =
-  /\/(generate|ask|match|import|review|attempts|extract)$/;
+  /\/(generate|ask|match|import|review|attempts|fix-mistakes|solve|extract)$/;
 
 /**
  * Opens the upgrade window. Exported for the one endpoint that reports a
@@ -679,6 +679,30 @@ export const quizzes = {
   /** Submits a whole attempt and gets the marked paper back. */
   submit: (id, answers) => api.post(`/api/quizzes/${id}/attempts`, { answers }),
   attempts: (id) => api.get(`/api/quizzes/${id}/attempts`),
+
+  /** Writes a new test from what one attempt got wrong. Uses a study-tool credit. */
+  fixMistakes: (id, attemptId) =>
+    api.post(`/api/quizzes/${id}/attempts/${attemptId}/fix-mistakes`),
+};
+
+export const homework = {
+  list: () => api.get("/api/homework"),
+  get: (id) => api.get(`/api/homework/${id}`),
+
+  /** Sends a problem as text, a photo, or both. Uses one homework credit. */
+  solve: ({ text, photo, courseId, showSolution }) => {
+    const form = new FormData();
+    if (text) form.append("text", text);
+    if (photo) form.append("photo", photo);
+    if (courseId) form.append("courseId", courseId);
+    form.append("showSolution", showSolution ? "true" : "false");
+    return upload("/api/homework/solve", form);
+  },
+
+  /** Opening these costs nothing: they were written when the problem was sent. */
+  hint: (id) => api.post(`/api/homework/${id}/hint`),
+  solution: (id) => api.post(`/api/homework/${id}/solution`),
+  remove: (id) => api.del(`/api/homework/${id}`),
 };
 
 export const study = {

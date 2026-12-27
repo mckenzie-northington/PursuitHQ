@@ -9,6 +9,8 @@ namespace PursuitHQ.API.Services
 {
     public record StoredPhoto(string Path, string ContentType);
 
+    public record EncodedPhoto(byte[] Bytes, string ContentType);
+
     public interface IProfilePhotoService
     {
         /// <summary>
@@ -22,6 +24,12 @@ namespace PursuitHQ.API.Services
         /// without the square crop - a screenshot is not a portrait.
         /// </summary>
         Task<StoredPhoto> SaveSharedImageAsync(Stream upload, CancellationToken ct = default);
+
+        /// <summary>
+        /// The same treatment as a shared picture, handed back instead of
+        /// stored. For a photo that is read once and not kept.
+        /// </summary>
+        Task<EncodedPhoto> EncodeAsync(Stream upload, CancellationToken ct = default);
     }
 
     public class InvalidImageException : Exception
@@ -87,7 +95,23 @@ namespace PursuitHQ.API.Services
         public Task<StoredPhoto> SaveSharedImageAsync(Stream upload, CancellationToken ct = default) =>
             StoreAsync(upload, SharedMaxSize, crop: false, ct);
 
+        public Task<EncodedPhoto> EncodeAsync(Stream upload, CancellationToken ct = default) =>
+            ReencodeAsync(upload, SharedMaxSize, crop: false, ct);
+
         private async Task<StoredPhoto> StoreAsync(
+            Stream upload, int maxSize, bool crop, CancellationToken ct)
+        {
+            var photo = await ReencodeAsync(upload, maxSize, crop, ct);
+            var name = photo.ContentType == "image/png" ? "image.png" : "image.jpg";
+
+            // From memory, so the storage service receives a seekable stream
+            // of exactly the bytes being kept.
+            using var encoded = new MemoryStream(photo.Bytes);
+
+            return new StoredPhoto(await _storage.SaveAsync(encoded, name, ct), photo.ContentType);
+        }
+
+        private static async Task<EncodedPhoto> ReencodeAsync(
             Stream upload, int maxSize, bool crop, CancellationToken ct)
         {
             Image image;
@@ -121,8 +145,6 @@ namespace PursuitHQ.API.Services
                     Position = AnchorPositionMode.Center
                 }));
 
-                // Written to memory first so the storage service receives a
-                // seekable stream of exactly the bytes being kept.
                 using var encoded = new MemoryStream();
 
                 if (wasPng)
@@ -134,12 +156,7 @@ namespace PursuitHQ.API.Services
                     await image.SaveAsJpegAsync(encoded, new JpegEncoder { Quality = Quality }, ct);
                 }
 
-                encoded.Position = 0;
-
-                var contentType = wasPng ? "image/png" : "image/jpeg";
-                var name = wasPng ? "image.png" : "image.jpg";
-
-                return new StoredPhoto(await _storage.SaveAsync(encoded, name, ct), contentType);
+                return new EncodedPhoto(encoded.ToArray(), wasPng ? "image/png" : "image/jpeg");
             }
         }
     }

@@ -26,7 +26,7 @@ export const metadata = {
     "How PursuitHQ collects, uses and protects your personal information, and the choices and rights you have.",
 };
 
-const LAST_UPDATED = "26 December 2026";
+const LAST_UPDATED = "27 December 2026";
 
 const SECTIONS = [
   { id: "who", title: "Who we are" },
@@ -272,10 +272,12 @@ export default function PrivacyPage() {
 
         <Section id="ai" number={n("ai")} title="AI features and Google">
           <p>
-            Five features send content to Google&apos;s Gemini API for processing: study chat;
-            flashcard, quiz and study-guide generation; resume review; resume-to-job matching; and
+            Six features send content to Google&apos;s Gemini API for processing: study chat;
+            homework help, including any photo of a problem; flashcard, quiz and study-guide
+            generation; resume review; resume-to-job matching; and
             syllabus import. Only the content you submit to these features is sent. No other part
-            of PursuitHQ sends your data to Google.
+            of PursuitHQ sends your data to Google. We don&apos;t keep a homework photo after it has
+            been read, only the text of the problem with its hints and solution.
           </p>
 
           <div className="rounded-md border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm leading-relaxed text-indigo-900">

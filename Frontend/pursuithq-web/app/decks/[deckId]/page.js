@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { flashcards as flashcardsApi } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
+import RichText from "@/components/RichText";
 
 export default function DeckPage() {
   const { deckId } = useParams();
@@ -94,7 +95,7 @@ export default function DeckPage() {
       )}
 
       {mode === "study" ? (
-        <StudyMode deck={deck} onError={setError} />
+        <StudyMode deck={deck} setDeck={setDeck} onError={setError} />
       ) : (
         <EditMode deck={deck} setDeck={setDeck} onError={setError} />
       )}
@@ -111,17 +112,20 @@ export default function DeckPage() {
  * two buttons makes it a decision, and the counters make it visible when the
  * same card keeps coming back.
  */
-function StudyMode({ deck, onError }) {
-  const [order, setOrder] = useState(() => deck.cards.map((_, i) => i));
+function StudyMode({ deck, setDeck, onError }) {
+  // Today's cards first. With none due, the start screen says so and offers
+  // the whole deck, rather than pretending there is something to do.
+  const [order, setOrder] = useState(() => indexesOf(deck.cards, (c) => c.isDue));
   const [position, setPosition] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [score, setScore] = useState({ right: 0, wrong: 0 });
+  const [missed, setMissed] = useState([]);
 
   const card = deck.cards[order[position]];
   const done = position >= order.length;
 
-  const restart = useCallback((shuffle) => {
-    const next = deck.cards.map((_, i) => i);
+  const start = useCallback((indexes, shuffle) => {
+    const next = [...indexes];
 
     if (shuffle) {
       // Fisher-Yates. Sorting by Math.random() is the common shortcut and it
@@ -136,20 +140,25 @@ function StudyMode({ deck, onError }) {
     setPosition(0);
     setFlipped(false);
     setScore({ right: 0, wrong: 0 });
-  }, [deck.cards]);
+    setMissed([]);
+  }, []);
+
+  const everyCard = () => indexesOf(deck.cards, () => true);
 
   async function answer(correct) {
     setScore((s) => ({
       right: s.right + (correct ? 1 : 0),
       wrong: s.wrong + (correct ? 0 : 1),
     }));
+    if (!correct) setMissed((list) => [...list, order[position]]);
     setFlipped(false);
     setPosition((p) => p + 1);
 
     // Saved in the background - a slow request should never hold up the next
     // card, and a failed one is not worth stopping a study session over.
     try {
-      await flashcardsApi.review(deck.id, card.id, correct);
+      const saved = await flashcardsApi.review(deck.id, card.id, correct);
+      setDeck((d) => ({ ...d, cards: d.cards.map((c) => (c.id === saved.id ? saved : c)) }));
     } catch (err) {
       onError(`Could not save your answer — ${err.message}`);
     }
@@ -166,26 +175,47 @@ function StudyMode({ deck, onError }) {
   if (done) {
     const total = score.right + score.wrong;
     const percent = total === 0 ? 0 : Math.round((score.right / total) * 100);
+    const dueNow = indexesOf(deck.cards, (c) => c.isDue);
+    const next = dueNow.length === 0 ? nextReviewLabel(deck.cards) : null;
 
     return (
-      <div className="mt-6 rounded-xl border border-slate-200 bg-white px-6 py-12 text-center">
-        <p className="text-3xl font-semibold text-slate-900">{percent}%</p>
-        <p className="mt-2 text-slate-600">
-          {score.right} right · {score.wrong} to work on
-        </p>
+      <div role="status" className="mt-6 rounded-xl border border-slate-200 bg-white px-6 py-12 text-center">
+        {total === 0 ? (
+          <p className="text-lg font-semibold text-slate-900">Nothing due today</p>
+        ) : (
+          <>
+            <p className="text-3xl font-semibold text-slate-900">{percent}%</p>
+            <p className="mt-2 text-slate-600">
+              {score.right} right · {score.wrong} to work on
+            </p>
+          </>
+        )}
 
-        <div className="mt-6 flex justify-center gap-2">
+        {next && (
+          <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
+            Your next cards come back {next}. Cards you miss return the next day, and cards you
+            know wait longer each time.
+          </p>
+        )}
+
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          {missed.length > 0 && (
+            <button
+              onClick={() => start(missed, true)}
+              className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
+            >
+              Practice the {missed.length} you missed
+            </button>
+          )}
           <button
-            onClick={() => restart(true)}
-            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
+            onClick={() => start(everyCard(), true)}
+            className={`rounded-md px-4 py-2 text-sm font-medium transition ${
+              missed.length > 0
+                ? "border border-slate-300 text-slate-700 hover:bg-slate-50"
+                : "bg-indigo-600 text-white hover:bg-indigo-700"
+            }`}
           >
-            Shuffle and go again
-          </button>
-          <button
-            onClick={() => restart(false)}
-            className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-          >
-            Same order
+            Go through all {deck.cards.length}
           </button>
         </div>
       </div>
@@ -198,7 +228,7 @@ function StudyMode({ deck, onError }) {
         <span>
           Card {position + 1} of {order.length}
         </span>
-        <button onClick={() => restart(true)} className="font-medium text-indigo-600 hover:underline">
+        <button onClick={() => start(order, true)} className="font-medium text-indigo-600 hover:underline">
           Shuffle
         </button>
       </div>
@@ -219,7 +249,7 @@ function StudyMode({ deck, onError }) {
           {flipped ? "Answer" : "Question"}
         </span>
         <span className="mt-3 whitespace-pre-wrap text-lg text-slate-900">
-          {flipped ? card.back : card.front}
+          <RichText text={flipped ? card.back : card.front} />
         </span>
         {!flipped && (
           <span className="mt-6 text-xs text-slate-400">Click to see the answer</span>
@@ -248,6 +278,26 @@ function StudyMode({ deck, onError }) {
       )}
     </div>
   );
+}
+
+/** Positions in the deck of the cards that match. */
+function indexesOf(cards, matches) {
+  return cards.flatMap((card, i) => (matches(card) ? [i] : []));
+}
+
+/** "tomorrow", or "Mon, Jan 5", for the soonest day a card comes back. */
+function nextReviewLabel(cards) {
+  const dates = cards.map((c) => c.nextReviewDate).filter(Boolean).sort();
+  if (dates.length === 0) return null;
+
+  // Noon, so no time zone can push a plain date onto the day before.
+  const next = new Date(`${dates[0]}T12:00:00`);
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
+  return next.toDateString() === tomorrow.toDateString()
+    ? "tomorrow"
+    : `on ${next.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`;
 }
 
 /** Fix what the AI got wrong, add what it missed. */
@@ -390,9 +440,9 @@ function EditMode({ deck, setDeck, onError }) {
             <div className="min-w-0">
               <p className="text-sm font-medium text-slate-900">
                 <span className="mr-2 text-slate-400">{index + 1}.</span>
-                {card.front}
+                <RichText text={card.front} />
               </p>
-              <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{card.back}</p>
+              <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600"><RichText text={card.back} /></p>
               {card.timesReviewed > 0 && (
                 <p className="mt-1 text-xs text-slate-400">
                   {card.timesCorrect} of {card.timesReviewed} right

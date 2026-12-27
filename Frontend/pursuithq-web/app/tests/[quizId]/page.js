@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { quizzes as quizzesApi } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
+import RichText from "@/components/RichText";
+import UsageBadge from "@/components/UsageBadge";
 
 // Matches QuestionType in the API.
 const MULTIPLE_CHOICE = 0;
@@ -158,7 +160,7 @@ function Question({ question, index, value, onChange }) {
     <div className="rounded-xl border border-slate-200 bg-white p-5">
       <p className="font-medium text-slate-900">
         <span className="mr-2 text-slate-400">{index + 1}.</span>
-        {question.questionText}
+        <RichText text={question.questionText} />
       </p>
 
       {question.questionType === MULTIPLE_CHOICE && (
@@ -175,7 +177,7 @@ function Question({ question, index, value, onChange }) {
                 onChange={() => onChange(option)}
                 className="mt-0.5 h-4 w-4 border-slate-300 text-indigo-600"
               />
-              <span>{option}</span>
+              <span><RichText text={option} /></span>
             </label>
           ))}
         </div>
@@ -214,6 +216,27 @@ function Question({ question, index, value, onChange }) {
 }
 
 function Results({ result, onRetake, courseId }) {
+  const router = useRouter();
+  const [fixing, setFixing] = useState(false);
+  const [fixError, setFixError] = useState("");
+
+  // Written answers the AI never judged score as wrong, but nobody knows
+  // whether they are mistakes.
+  const mistakes = result.questions.filter((q) => !q.isCorrect && !q.notGraded).length;
+
+  async function fixMistakes() {
+    setFixing(true);
+    setFixError("");
+
+    try {
+      const next = await quizzesApi.fixMistakes(result.quizId, result.attemptId);
+      router.push(`/tests/${next.id}`);
+    } catch (err) {
+      setFixError(err.message);
+      setFixing(false);
+    }
+  }
+
   const tone =
     result.score >= 80 ? "text-green-600" : result.score >= 60 ? "text-amber-600" : "text-red-600";
 
@@ -225,10 +248,31 @@ function Results({ result, onRetake, courseId }) {
           {result.correctCount} of {result.totalCount} correct
         </p>
 
-        <div className="mt-5 flex justify-center gap-2">
+        {mistakes > 0 && (
+          <p className="mx-auto mt-4 max-w-md text-sm text-slate-600">
+            Get a new test on just the {mistakes === 1 ? "idea" : `${mistakes} ideas`} you missed,
+            with different questions.
+          </p>
+        )}
+
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          {mistakes > 0 && (
+            <button
+              onClick={fixMistakes}
+              disabled={fixing}
+              className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+            >
+              {fixing ? "Writing your test..." : "Fix my mistakes"}
+            </button>
+          )}
           <button
             onClick={onRetake}
-            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
+            disabled={fixing}
+            className={`rounded-md px-4 py-2 text-sm font-medium transition disabled:opacity-50 ${
+              mistakes > 0
+                ? "border border-slate-300 text-slate-700 hover:bg-slate-50"
+                : "bg-indigo-600 text-white hover:bg-indigo-700"
+            }`}
           >
             Take it again
           </button>
@@ -241,6 +285,18 @@ function Results({ result, onRetake, courseId }) {
             </Link>
           )}
         </div>
+
+        {mistakes > 0 && (
+          <div className="mt-3">
+            <UsageBadge feature="StudyTools" />
+          </div>
+        )}
+
+        {fixError && (
+          <p role="alert" className="mt-3 text-sm text-red-700">
+            {fixError}
+          </p>
+        )}
       </div>
 
       <div className="mt-4 space-y-3">
@@ -261,7 +317,7 @@ function Results({ result, onRetake, courseId }) {
               </span>
               <p className="font-medium text-slate-900">
                 <span className="mr-1.5 text-slate-400">{index + 1}.</span>
-                {q.questionText}
+                <RichText text={q.questionText} />
               </p>
             </div>
 
@@ -271,7 +327,7 @@ function Results({ result, onRetake, courseId }) {
                   Your answer
                 </dt>
                 <dd className={`whitespace-pre-wrap ${q.givenAnswer ? "text-slate-700" : "italic text-slate-400"}`}>
-                  {q.givenAnswer || "Left blank"}
+                  {q.givenAnswer ? <RichText text={q.givenAnswer} /> : "Left blank"}
                 </dd>
               </div>
 
@@ -280,16 +336,16 @@ function Results({ result, onRetake, courseId }) {
                   <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">
                     {q.questionType === SHORT_ANSWER ? "Model answer" : "Correct answer"}
                   </dt>
-                  <dd className="whitespace-pre-wrap text-slate-700">{q.correctAnswer}</dd>
+                  <dd className="whitespace-pre-wrap text-slate-700"><RichText text={q.correctAnswer} /></dd>
                 </div>
               )}
 
               {q.feedback && (
-                <p className="rounded-md bg-slate-50 px-3 py-2 text-slate-600">{q.feedback}</p>
+                <p className="rounded-md bg-slate-50 px-3 py-2 text-slate-600"><RichText text={q.feedback} /></p>
               )}
 
               {q.explanation && (
-                <p className="text-slate-500">{q.explanation}</p>
+                <p className="text-slate-500"><RichText text={q.explanation} /></p>
               )}
             </dl>
           </div>

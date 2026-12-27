@@ -263,7 +263,7 @@ export default function TermsPage() {
 
         <Section id="ai" number={n("ai")} title="AI features">
           <p>
-            Study chat, flashcard, quiz and study-guide generation, resume review, resume-to-job
+            Study chat, homework help, flashcard, quiz and study-guide generation, resume review, resume-to-job
             matching and syllabus import send the content you provide to Google&apos;s Gemini API
             for processing. We use a paid Gemini plan, under which Google states that it does not
             use prompts or responses to improve its products. Google may retain them for a limited

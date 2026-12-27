@@ -17,7 +17,7 @@ namespace PursuitHQ.API.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -746,12 +746,18 @@ namespace PursuitHQ.API.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("CorrectStreak")
+                        .HasColumnType("integer");
+
                     b.Property<int>("DeckId")
                         .HasColumnType("integer");
 
                     b.Property<string>("Front")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateOnly?>("NextReviewDate")
+                        .HasColumnType("date");
 
                     b.Property<int>("Order")
                         .HasColumnType("integer");
@@ -891,6 +897,51 @@ namespace PursuitHQ.API.Migrations
                         .IsUnique();
 
                     b.ToTable("GroupInvites");
+                });
+
+            modelBuilder.Entity("PursuitHQ.API.Models.HomeworkProblem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CourseId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Hints")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("HintsShown")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ProblemText")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Solution")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("SolutionShown")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("HomeworkProblems");
                 });
 
             modelBuilder.Entity("PursuitHQ.API.Models.JobApplication", b =>
@@ -1326,6 +1377,9 @@ namespace PursuitHQ.API.Migrations
                         .HasColumnType("text");
 
                     b.Property<bool>("IsCorrect")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("NotGraded")
                         .HasColumnType("boolean");
 
                     b.Property<int>("QuestionId")
@@ -2103,6 +2157,24 @@ namespace PursuitHQ.API.Migrations
                         .IsRequired();
 
                     b.Navigation("Conversation");
+                });
+
+            modelBuilder.Entity("PursuitHQ.API.Models.HomeworkProblem", b =>
+                {
+                    b.HasOne("PursuitHQ.API.Models.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("PursuitHQ.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("PursuitHQ.API.Models.JobApplication", b =>

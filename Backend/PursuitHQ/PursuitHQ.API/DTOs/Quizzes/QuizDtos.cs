@@ -102,6 +102,9 @@ namespace PursuitHQ.API.DTOs.Quizzes
 
         /// <summary>Only for written answers, which are judged rather than matched.</summary>
         public string? Feedback { get; set; }
+
+        /// <summary>A written answer the AI never judged. Counts as wrong in the score.</summary>
+        public bool NotGraded { get; set; }
     }
 
     public class AttemptSummaryDto

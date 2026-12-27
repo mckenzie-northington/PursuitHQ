@@ -251,7 +251,11 @@ export default function DashboardPage() {
                     title={deck.title}
                     detail={
                       `${deck.courseName ? `${deck.courseName} · ` : ""}${deck.cardCount} cards · `
-                      + (deck.accuracy === null ? "not studied yet" : `${deck.accuracy}% right`)
+                      + (deck.accuracy === null
+                        ? "not studied yet"
+                        : deck.dueCount > 0
+                          ? `${deck.dueCount} due today`
+                          : `${deck.accuracy}% right`)
                     }
                   />
                 ))}

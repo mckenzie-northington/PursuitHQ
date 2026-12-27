@@ -24,6 +24,7 @@ namespace PursuitHQ.API.Controllers
         private readonly ITextExtractionService _textExtraction;
         private readonly IStudyToolAiService _studyTools;
         private readonly IEntitlementService _entitlements;
+        private readonly IUserClock _clock;
         private readonly ILogger<FlashcardDecksController> _logger;
 
         public FlashcardDecksController(
@@ -32,6 +33,7 @@ namespace PursuitHQ.API.Controllers
             ITextExtractionService textExtraction,
             IStudyToolAiService studyTools,
             IEntitlementService entitlements,
+            IUserClock clock,
             ILogger<FlashcardDecksController> logger)
         {
             _db = db;
@@ -39,6 +41,7 @@ namespace PursuitHQ.API.Controllers
             _textExtraction = textExtraction;
             _studyTools = studyTools;
             _entitlements = entitlements;
+            _clock = clock;
             _logger = logger;
         }
 
@@ -71,6 +74,8 @@ namespace PursuitHQ.API.Controllers
 
             if (courseId.HasValue) query = query.Where(d => d.CourseId == courseId.Value);
 
+            var today = await TodayAsync();
+
             var decks = await query
                 .OrderByDescending(d => d.CreatedAt)
                 .Select(d => new FlashcardDeckSummaryDto
@@ -81,6 +86,8 @@ namespace PursuitHQ.API.Controllers
                     Title = d.Title,
                     IsAiGenerated = d.IsAiGenerated,
                     CardCount = d.Flashcards.Count,
+                    DueCount = d.Flashcards.Count(
+                        c => c.NextReviewDate == null || c.NextReviewDate <= today),
                     SourceName = d.SourceMaterial != null
                         ? d.SourceMaterial.FileName
                         : d.SourceNote != null ? d.SourceNote.Title : null,
@@ -103,7 +110,7 @@ namespace PursuitHQ.API.Controllers
 
             if (deck is null) return NotFound(DeckNotFound());
 
-            return Ok(ToDto(deck));
+            return Ok(ToDto(deck, await TodayAsync()));
         }
 
         /// <summary>
@@ -200,7 +207,7 @@ namespace PursuitHQ.API.Controllers
 
                 await _db.Entry(deck).Reference(d => d.Course).LoadAsync(ct);
 
-                var result = ToDto(deck);
+                var result = ToDto(deck, await TodayAsync());
                 result.SourceName = source.Name;
 
                 return CreatedAtAction(nameof(GetDeck), new { id = deck.Id }, result);
@@ -272,7 +279,7 @@ namespace PursuitHQ.API.Controllers
             _db.Flashcards.Add(card);
             await _db.SaveChangesAsync();
 
-            return Ok(ToDto(card));
+            return Ok(ToDto(card, await TodayAsync()));
         }
 
         [HttpPut("{deckId:int}/cards/{cardId:int}")]
@@ -286,7 +293,7 @@ namespace PursuitHQ.API.Controllers
             card.Back = dto.Back.Trim();
             await _db.SaveChangesAsync();
 
-            return Ok(ToDto(card));
+            return Ok(ToDto(card, await TodayAsync()));
         }
 
         [HttpDelete("{deckId:int}/cards/{cardId:int}")]
@@ -302,8 +309,8 @@ namespace PursuitHQ.API.Controllers
         }
 
         /// <summary>
-        /// Records how a card went during review, so the deck can be drilled
-        /// down to the cards that keep being missed.
+        /// Records how a card went during review, and decides which day it
+        /// comes back. See FlashcardSchedule.
         /// </summary>
         [HttpPost("{deckId:int}/cards/{cardId:int}/review")]
         public async Task<ActionResult<FlashcardDto>> ReviewCard(
@@ -312,12 +319,12 @@ namespace PursuitHQ.API.Controllers
             var card = await FindCardAsync(deckId, cardId);
             if (card is null) return NotFound(CardNotFound());
 
-            card.TimesReviewed++;
-            if (dto.Correct) card.TimesCorrect++;
+            var today = await TodayAsync();
+            FlashcardSchedule.Record(card, dto.Correct, today);
 
             await _db.SaveChangesAsync();
 
-            return Ok(ToDto(card));
+            return Ok(ToDto(card, today));
         }
 
         // ---------- helpers ----------
@@ -395,6 +402,10 @@ namespace PursuitHQ.API.Controllers
             }
         }
 
+        /// <summary>The date where the student is, which is what "due today" means.</summary>
+        private async Task<DateOnly> TodayAsync() =>
+            DateOnly.FromDateTime(await _clock.LocalNowAsync(CurrentUserId));
+
         private Task<Flashcard?> FindCardAsync(int deckId, int cardId) =>
             _db.Flashcards.FirstOrDefaultAsync(c =>
                 c.Id == cardId
@@ -407,17 +418,19 @@ namespace PursuitHQ.API.Controllers
         private static ApiErrorDto CardNotFound() =>
             new("CardNotFound", "That card does not exist, or it does not belong to you.");
 
-        private static FlashcardDto ToDto(Flashcard c) => new()
+        private static FlashcardDto ToDto(Flashcard c, DateOnly today) => new()
         {
             Id = c.Id,
             Front = c.Front,
             Back = c.Back,
             Order = c.Order,
             TimesReviewed = c.TimesReviewed,
-            TimesCorrect = c.TimesCorrect
+            TimesCorrect = c.TimesCorrect,
+            IsDue = FlashcardSchedule.IsDue(c, today),
+            NextReviewDate = c.NextReviewDate
         };
 
-        private static FlashcardDeckDto ToDto(FlashcardDeck d) => new()
+        private static FlashcardDeckDto ToDto(FlashcardDeck d, DateOnly today) => new()
         {
             Id = d.Id,
             CourseId = d.CourseId,
@@ -425,11 +438,12 @@ namespace PursuitHQ.API.Controllers
             Title = d.Title,
             IsAiGenerated = d.IsAiGenerated,
             CardCount = d.Flashcards.Count,
+            DueCount = d.Flashcards.Count(c => FlashcardSchedule.IsDue(c, today)),
             SourceName = d.SourceMaterial?.FileName ?? d.SourceNote?.Title,
             CreatedAt = d.CreatedAt,
             Cards = d.Flashcards
                 .OrderBy(c => c.Order)
-                .Select(ToDto)
+                .Select(c => ToDto(c, today))
                 .ToList()
         };
     }

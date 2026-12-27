@@ -10,6 +10,9 @@ namespace PursuitHQ.API.DTOs.StudyTools
         public bool IsAiGenerated { get; set; }
         public int CardCount { get; set; }
 
+        /// <summary>Cards whose turn it is today, new ones included.</summary>
+        public int DueCount { get; set; }
+
         /// <summary>The file or note this came from, for showing where it started.</summary>
         public string? SourceName { get; set; }
 

@@ -248,6 +248,8 @@ export default function CourseFlashcardsPage() {
                 <p className="truncate font-medium text-slate-900">{deck.title}</p>
                 <p className="truncate text-sm text-slate-500">
                   {deck.cardCount} {deck.cardCount === 1 ? "card" : "cards"}
+                  {deck.cardCount > 0
+                    && (deck.dueCount > 0 ? ` · ${deck.dueCount} due today` : " · done for today")}
                   {deck.isAiGenerated && " · AI generated"}
                   {deck.sourceName && ` · from ${deck.sourceName}`}
                 </p>

@@ -55,6 +55,9 @@ export default function StudyPage() {
 
   const scroller = useRef(null);
 
+  // The session a link asked for (/study?session=12), until it has been opened.
+  const wantedSession = useRef(null);
+
   // --- loading -------------------------------------------------------------
 
   useEffect(() => {
@@ -69,7 +72,24 @@ export default function StudyPage() {
 
         setCourseList(list);
         setAi(aiStatus);
-        if (list.length > 0) setCourseId(list[0].id);
+
+        // Read from the URL directly, as Messages does, rather than through
+        // useSearchParams. A session decides its own course.
+        const wanted = Number(new URLSearchParams(window.location.search).get("session"));
+        let firstCourse = list[0]?.id ?? null;
+
+        if (wanted) {
+          try {
+            const session = await studyApi.conversation(wanted);
+            wantedSession.current = session.id;
+            firstCourse = session.courseId;
+          } catch (err) {
+            // Deleted since the link was made. Say so, and open Study anyway.
+            setError(err.message);
+          }
+        }
+
+        if (firstCourse) setCourseId(firstCourse);
       } catch (err) {
         setError(err.message);
       } finally {
@@ -100,10 +120,11 @@ export default function StudyPage() {
 
       // Pick up where you left off rather than starting blank, which is the
       // whole point of saving conversations.
-      setConversation(
-        conversations.length > 0 ? await studyApi.conversation(conversations[0].id) : null
-      );
-      setError("");
+      const open =
+        conversations.find((c) => c.id === wantedSession.current) ?? conversations[0];
+      wantedSession.current = null;
+
+      setConversation(open ? await studyApi.conversation(open.id) : null);
     } catch (err) {
       setError(err.message);
     }
@@ -295,6 +316,12 @@ export default function StudyPage() {
         >
           Go to Courses
         </Link>
+        <p className="mt-6 text-sm text-slate-600">
+          Just stuck on a problem?{" "}
+          <Link href="/study/homework" className="font-medium text-indigo-600 hover:underline">
+            Get homework help
+          </Link>
+        </p>
       </div>
     );
   }
@@ -318,9 +345,20 @@ export default function StudyPage() {
           </p>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+        <Link
+          href="/study/homework"
+          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+        >
+          Homework help
+        </Link>
         <select
+          aria-label="Course"
           value={courseId ?? ""}
-          onChange={(e) => setCourseId(Number(e.target.value))}
+          onChange={(e) => {
+            setError("");
+            setCourseId(Number(e.target.value));
+          }}
           className="rounded-md border border-slate-300 px-3 py-2 text-sm"
         >
           {courseList.map((c) => (
@@ -329,6 +367,7 @@ export default function StudyPage() {
             </option>
           ))}
         </select>
+        </div>
       </div>
       </div>
 

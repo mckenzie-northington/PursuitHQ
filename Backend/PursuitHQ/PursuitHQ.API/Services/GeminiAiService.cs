@@ -36,7 +36,8 @@ namespace PursuitHQ.API.Services
             _gate.EnsureOpen();
 
             using var json = await SendAsync(
-                prompt.Input, settings, ct, systemInstruction: prompt.System, responseSchema: prompt.ResponseSchema);
+                BuildInput(prompt), settings, ct,
+                systemInstruction: prompt.System, responseSchema: prompt.ResponseSchema);
 
             _gate.Record(ReadUsage(json, settings.Model));
 
@@ -67,6 +68,23 @@ namespace PursuitHQ.API.Services
             }
 
             return text;
+        }
+
+        /// <summary>Plain text, or text and pictures as a list of parts.</summary>
+        private static object BuildInput(AiPrompt prompt)
+        {
+            if (prompt.Images.Count == 0) return prompt.Input;
+
+            var parts = new List<object> { new { type = "text", text = prompt.Input } };
+
+            parts.AddRange(prompt.Images.Select(image => (object)new
+            {
+                type = "image",
+                data = Convert.ToBase64String(image.Bytes),
+                mime_type = image.ContentType
+            }));
+
+            return parts;
         }
 
         /// <summary>
@@ -121,7 +139,7 @@ namespace PursuitHQ.API.Services
             status is 500 or 502 or 503 or 504;
 
         private async Task<JsonDocument> SendAsync(
-            string prompt, AiCallSettings settings, CancellationToken ct,
+            object prompt, AiCallSettings settings, CancellationToken ct,
             string? systemInstruction = null, object? responseSchema = null)
         {
             if (!IsConfigured)

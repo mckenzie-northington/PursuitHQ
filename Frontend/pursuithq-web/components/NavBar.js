@@ -249,7 +249,8 @@ export default function NavBar() {
 
             <div className="my-2 border-t border-slate-200" />
 
-            {DRAWER_EXTRAS.map((link) => (
+            {/* Already on Pro: nothing to buy, so no Student Pro link. */}
+            {DRAWER_EXTRAS.filter((link) => link.href !== "/pricing" || showUpgrade).map((link) => (
               <Link
                 key={link.href}
                 href={link.href}

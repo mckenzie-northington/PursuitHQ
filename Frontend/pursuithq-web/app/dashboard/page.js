@@ -5,6 +5,7 @@ import Link from "next/link";
 import { assignments as assignmentsApi, dashboard as dashboardApi } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import AssignmentCheckbox from "@/components/calendar/AssignmentCheckbox";
+import DashboardPlan from "@/components/DashboardPlan";
 import {
   TYPE_LABEL,
   colorOf,
@@ -110,6 +111,8 @@ export default function DashboardPage() {
           </dl>
         )}
       </header>
+
+      <DashboardPlan />
 
       {error && (
         <div className="mt-6 flex items-start justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">

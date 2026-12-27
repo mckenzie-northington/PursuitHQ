@@ -336,7 +336,7 @@ export default function Landing() {
             </div>
 
             <p data-hero-cta className="mt-4 text-sm" style={{ color: BAND_INK_2 }}>
-              Free to use. No card, no trial countdown.
+              The planner is free, with some AI to try. No card needed.
             </p>
           </div>
 
@@ -415,7 +415,7 @@ export default function Landing() {
         <div className="mx-auto max-w-6xl">
           <div data-reveal className="max-w-2xl">
             <h2 className="text-balance font-serif text-4xl font-medium tracking-tight">
-              Free to use. Pay only for more AI.
+              The planner is free. Pay only for more AI.
             </h2>
             <p className="mt-4 text-base leading-relaxed text-slate-600">
               Courses, calendar, assignments and group chats stay free on every

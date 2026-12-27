@@ -43,10 +43,10 @@ namespace PursuitHQ.Tests
             {
                 ["StudyChat"] = new FeatureLimit { FreeLimit = 10, FreePeriod = LimitPeriod.Lifetime, ProLimit = 300 },
                 ["StudyTools"] = new FeatureLimit { FreeLimit = 2, FreePeriod = LimitPeriod.Lifetime, ProLimit = 50 },
-                ["ResumeAi"] = new FeatureLimit { FreeLimit = 1, FreePeriod = LimitPeriod.Lifetime, ProLimit = 30 },
-                ["JobMatch"] = new FeatureLimit { FreeLimit = 1, FreePeriod = LimitPeriod.Lifetime, ProLimit = 40 },
-                ["SyllabusImport"] = new FeatureLimit { FreeLimit = 2, FreePeriod = LimitPeriod.Lifetime, ProLimit = 20 },
-                ["HomeworkHelp"] = new FeatureLimit { FreeLimit = 3, FreePeriod = LimitPeriod.Lifetime, ProLimit = 50 }
+                ["ResumeAi"] = new FeatureLimit { FreeLimit = 1, FreePeriod = LimitPeriod.Lifetime, ProLimit = 15 },
+                ["JobMatch"] = new FeatureLimit { FreeLimit = 1, FreePeriod = LimitPeriod.Lifetime, ProLimit = 20 },
+                ["SyllabusImport"] = new FeatureLimit { FreeLimit = 2, FreePeriod = LimitPeriod.Lifetime, ProLimit = 10 },
+                ["HomeworkHelp"] = new FeatureLimit { FreeLimit = 3, FreePeriod = LimitPeriod.Lifetime, ProLimit = 100 }
             },
             Calls =
             {
@@ -173,7 +173,7 @@ namespace PursuitHQ.Tests
             var time = new FixedTime(December);
             var service = Service(fixture.Db, time);
 
-            for (var i = 0; i < 20; i++)
+            for (var i = 0; i < 10; i++)
             {
                 Assert.True((await service.ReserveAsync(Alice, AiFeature.SyllabusImport)).Granted);
             }

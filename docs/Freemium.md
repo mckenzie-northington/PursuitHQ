@@ -30,10 +30,10 @@ first proposed in §6.
 |---|---|---|
 | AI study messages | 10 total | 300 |
 | Study tools (flashcard decks + practice tests, shared) | 2 total | 50 |
-| Homework problems (all hints + the solution) | 3 total | 50 |
-| Resume AI (upload/parse + review, shared) | 1 total | 30 |
-| Resume-to-job matches | 1 total | 40 |
-| Syllabus imports | 2 total | 20 |
+| Homework problems (all hints + the solution) | 3 total | 100 |
+| Resume AI (upload/parse + review, shared) | 1 total | 15 |
+| Resume-to-job matches | 1 total | 20 |
+| Syllabus imports | 2 total | 10 |
 
 - Grading a test's written answers is included in that test's credit, with at
   most **2** graded submissions per test.
@@ -47,8 +47,10 @@ Cost ceiling:
 - A free account can cost at most about **$0.21 once** in normal use, and nothing
   after that. A very long syllabus can cost up to about $0.22 by itself.
 - All free users together are capped at $15 a month.
-- A Pro user who maxes every limit costs about **$4.30 a month** (study chat
-  ~$1.76, study tools ~$1.32, homework ~$0.65, resume ~$0.30, matches ~$0.31).
+- A Pro user who maxes every limit costs about **$4.90 a month** (study chat
+  ~$1.76, study tools ~$1.32, homework ~$1.30, resume ~$0.15, matches ~$0.16,
+  syllabus ~$0.18). A Semester Pass is four of those, about $19.50 of its $24
+  after fees, so do not price it below about $22.
 - Homework help runs on `gemini-3.8-flash`, because a wrong solution costs more
   trust than it saves. Measured on nine real problems: 0.7 to 1.4 cents each.
 

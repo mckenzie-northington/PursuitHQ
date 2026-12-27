@@ -2,6 +2,7 @@ using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats;
 using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.Formats.Png;
+using SixLabors.ImageSharp.Formats.Webp;
 using SixLabors.ImageSharp.Processing;
 
 namespace PursuitHQ.API.Services
@@ -55,6 +56,24 @@ namespace PursuitHQ.API.Services
 
         private const int Quality = 82;
 
+        /// <summary>
+        /// Only the formats the app accepts, and no metadata read on the way in.
+        ///
+        /// Narrower than ImageSharp's default on purpose. Its known flaws in
+        /// this version are in the TIFF decoder and in ICC colour-profile
+        /// parsing (see the csproj); a decoder that is not registered cannot be
+        /// reached, and skipping metadata means a profile is never parsed. The
+        /// metadata would be thrown away by re-encoding regardless.
+        /// </summary>
+        private static readonly DecoderOptions Decoding = new()
+        {
+            Configuration = new Configuration(
+                new JpegConfigurationModule(),
+                new PngConfigurationModule(),
+                new WebpConfigurationModule()),
+            SkipMetadata = true
+        };
+
         private readonly IFileStorageService _storage;
 
         public ProfilePhotoService(IFileStorageService storage)
@@ -75,7 +94,7 @@ namespace PursuitHQ.API.Services
 
             try
             {
-                image = await Image.LoadAsync(upload, ct);
+                image = await Image.LoadAsync(Decoding, upload, ct);
             }
             catch (Exception ex) when (ex is UnknownImageFormatException or InvalidImageContentException)
             {

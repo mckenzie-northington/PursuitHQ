@@ -38,7 +38,12 @@
       The other exit is SkiaSharp (MIT), which would be contained to
       ProfilePhotoService.
     -->
-    <PackageReference Include="SixLabors.ImageSharp" Version="3.2.*" />
+    <!-- Held at 3.1: from 3.2 the build refuses to run without a paid Six
+         Labors licence key. The 3.1 advisories are in TIFF decoding and ICC
+         profile parsing, and ProfilePhotoService never reaches either - it
+         decodes only JPEG, PNG and WebP, with metadata skipped. Moving to a
+         different image library is the lasting fix. -->
+    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
     <PackageReference Include="Stripe.net" Version="53.3.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.3" />
   </ItemGroup>

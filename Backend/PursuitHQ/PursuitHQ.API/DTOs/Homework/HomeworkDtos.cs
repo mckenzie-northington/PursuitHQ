@@ -2,19 +2,35 @@ using System.ComponentModel.DataAnnotations;
 
 namespace PursuitHQ.API.DTOs.Homework
 {
-    /// <summary>A form rather than JSON, because it can carry a photo.</summary>
+    /// <summary>A form rather than JSON, because it can carry a file.</summary>
     public class SolveHomeworkDto
     {
-        /// <summary>The problem, or which one in the photo. Optional with a photo.</summary>
+        /// <summary>The problem, or which one in the file. Optional with a file.</summary>
         [MaxLength(4000)]
         public string? Text { get; set; }
 
-        public IFormFile? Photo { get; set; }
+        /// <summary>A photo or a PDF.</summary>
+        public IFormFile? File { get; set; }
 
         public int? CourseId { get; set; }
 
         /// <summary>Go straight to the full solution instead of the first hint.</summary>
         public bool ShowSolution { get; set; }
+    }
+
+    /// <summary>
+    /// A link for sending one photo from a phone. <see cref="Code"/> goes in the
+    /// QR code and is what lets the phone send; <see cref="Id"/> is how the
+    /// signed-in page asks whether the photo has arrived.
+    /// </summary>
+    public record PhoneLinkDto(string Id, string Code, int ExpiresInSeconds);
+
+    public class PhonePhotoDto
+    {
+        [Required, MaxLength(100)]
+        public string Code { get; set; } = string.Empty;
+
+        public IFormFile? Photo { get; set; }
     }
 
     public class HomeworkSummaryDto

@@ -273,11 +273,13 @@ export default function PrivacyPage() {
         <Section id="ai" number={n("ai")} title="AI features and Google">
           <p>
             Six features send content to Google&apos;s Gemini API for processing: study chat;
-            homework help, including any photo of a problem; flashcard, quiz and study-guide
+            homework help, including any photo or PDF of a problem; flashcard, quiz and study-guide
             generation; resume review; resume-to-job matching; and
             syllabus import. Only the content you submit to these features is sent. No other part
-            of PursuitHQ sends your data to Google. We don&apos;t keep a homework photo after it has
-            been read, only the text of the problem with its hints and solution.
+            of PursuitHQ sends your data to Google. We don&apos;t keep a homework photo or PDF after it
+            has been read, only the text of the problem with its hints and solution. A photo sent from
+            your phone with a QR code is held on our server until your computer collects it, and is
+            deleted then, or shortly after the code runs out.
           </p>
 
           <div className="rounded-md border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm leading-relaxed text-indigo-900">

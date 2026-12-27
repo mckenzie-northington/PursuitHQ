@@ -148,6 +148,8 @@ Turn uploaded course material into things a student can actually study from.
 - Flashcards come back on a schedule: a missed card returns the next day, a known one after 1, 3, 7, 14, 30, then 60 days, in the student's own time zone. Extra practice on the same day never pushes a card further out.
 - AI text shows math (LaTeX, drawn by KaTeX) and tables.
 - **Homework help** (`/study/homework`) — type a problem, or add or paste a photo, then choose a hint, another hint, or the full solution. The solution is always available without opening the hints first.
+  - On a phone: **Take a photo** opens the camera. On a computer: **Use your phone** shows a QR code, and the photo taken on the phone appears in the page. Both can upload a photo or a PDF of up to 10 pages.
+  - The QR code works once, for 10 minutes, with no sign-in on the phone. It can only add a photo. The photo waits in the database (`PhoneLinks`) and is deleted when the laptop collects it, or by the next clean-up after the code runs out.
   - One credit per problem. The solution and three hints are written together, so opening the rest is instant and free.
   - Unopened hints and solutions stay on the server. A photo is read once and not stored; the text of the problem is kept.
   - A photo with no readable problem is refused with a reason, and the credit goes back. Writing assignments get an outline, not a finished essay.

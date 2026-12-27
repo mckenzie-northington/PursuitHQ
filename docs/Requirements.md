@@ -180,7 +180,7 @@ Nothing in this document should be read as promising an application tracker or j
 **Known gaps against the rows above, as of September 2026.** These are stated here rather than quietly left out; `Roadmap.md` §"What is actually next" is where they are being worked through.
 
 - The JWT is held in browser `localStorage`, readable by any script on the page. It belongs in an httpOnly cookie.
-- Rate limiting is in-memory, so limits are per-instance and reset on restart. Fine on one instance; a shared store would be needed behind more than one.
+- Rate limits that protect accounts or money are counted in the database, across restarts and copies. The general 300-a-minute limit is per copy.
 - Read receipts and typing indicators cannot be switched off. Both disclose something about you to other members.
 - List endpoints are not paginated apart from messages (50 at a time) and the capped result sets in student search.
 - There is no error monitoring; a failure in a deployed API would leave no record anybody sees.

@@ -734,6 +734,23 @@ namespace PursuitHQ.API.Migrations
                     b.ToTable("Courses");
                 });
 
+            modelBuilder.Entity("PursuitHQ.API.Models.DataProtectionKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Xml")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DataProtectionKeys");
+                });
+
             modelBuilder.Entity("PursuitHQ.API.Models.Flashcard", b =>
                 {
                     b.Property<int>("Id")
@@ -993,6 +1010,24 @@ namespace PursuitHQ.API.Migrations
                     b.HasIndex("UserId", "Status");
 
                     b.ToTable("JobApplications");
+                });
+
+            modelBuilder.Entity("PursuitHQ.API.Models.JobLease", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("Owner")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UntilUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("JobLeases");
                 });
 
             modelBuilder.Entity("PursuitHQ.API.Models.MaterialFolder", b =>
@@ -1292,6 +1327,36 @@ namespace PursuitHQ.API.Migrations
                     b.ToTable("NotificationPreferences");
                 });
 
+            modelBuilder.Entity("PursuitHQ.API.Models.PhoneLink", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContentType")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LinkId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<byte[]>("Photo")
+                        .HasColumnType("bytea");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("CodeHash")
+                        .IsUnique();
+
+                    b.ToTable("PhoneLinks");
+                });
+
             modelBuilder.Entity("PursuitHQ.API.Models.ProcessedStripeEvent", b =>
                 {
                     b.Property<string>("Id")
@@ -1309,6 +1374,50 @@ namespace PursuitHQ.API.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("ProcessedStripeEvents");
+                });
+
+            modelBuilder.Entity("PursuitHQ.API.Models.QueuedEmail", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("HtmlBody")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("NextAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TextBody")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ToAddress")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ToName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("UnsubscribeUrl")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NextAttemptAtUtc");
+
+                    b.ToTable("QueuedEmails");
                 });
 
             modelBuilder.Entity("PursuitHQ.API.Models.Quiz", b =>
@@ -1463,6 +1572,25 @@ namespace PursuitHQ.API.Migrations
                     b.HasIndex("QuizId");
 
                     b.ToTable("QuizQuestions");
+                });
+
+            modelBuilder.Entity("PursuitHQ.API.Models.RateCounter", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Used")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Key");
+
+                    b.HasIndex("ExpiresAtUtc");
+
+                    b.ToTable("RateCounters");
                 });
 
             modelBuilder.Entity("PursuitHQ.API.Models.Reminder", b =>
@@ -2306,6 +2434,17 @@ namespace PursuitHQ.API.Migrations
                 });
 
             modelBuilder.Entity("PursuitHQ.API.Models.NotificationPreference", b =>
+                {
+                    b.HasOne("PursuitHQ.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PursuitHQ.API.Models.PhoneLink", b =>
                 {
                     b.HasOne("PursuitHQ.API.Models.ApplicationUser", "User")
                         .WithMany()

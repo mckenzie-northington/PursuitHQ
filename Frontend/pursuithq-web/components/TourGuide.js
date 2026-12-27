@@ -94,7 +94,11 @@ const OFF_LIMITS = [
   "/reset-password",
   "/privacy",
   "/terms",
+  "/phone",
 ];
+
+const isOffLimits = (pathname) =>
+  OFF_LIMITS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 export default function TourGuide() {
   const { user, updateUser } = useAuth();
@@ -120,6 +124,10 @@ export default function TourGuide() {
       setRunning(false);
       return;
     }
+
+    // Starting moves them to the dashboard, which would take somebody away
+    // from the photo they just scanned a code to send.
+    if (isOffLimits(pathname)) return;
 
     if (!started.current) {
       started.current = true;
@@ -157,7 +165,7 @@ export default function TourGuide() {
   }, [pathname, running, step]);
 
   if (!running || !user) return null;
-  if (OFF_LIMITS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
+  if (isOffLimits(pathname)) return null;
 
   const current = STEPS[step];
   if (!current) return null;

@@ -47,6 +47,9 @@ const PUBLIC_ROUTES = [
   // Read before buying, and by people who can no longer sign in to ask for
   // a refund.
   "/refunds",
+  // Opened on a phone from the QR code in Homework help. The code in the
+  // address is the permission, so nobody signs in on the phone.
+  "/phone",
 ];
 
 /**

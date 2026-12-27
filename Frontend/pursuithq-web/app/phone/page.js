@@ -1,0 +1,109 @@
+'use client';
+
+// ---------------------------------------------------------------------------
+// What a phone opens after scanning the QR code on Homework help.
+//
+// Usually not signed in, so it can do one thing: send a photo to the computer
+// showing the code. The code is after the # in the address.
+// ---------------------------------------------------------------------------
+
+import { useState } from "react";
+import { homework as homeworkApi } from "@/lib/api";
+import { preparePhoto } from "@/lib/photo";
+import FileButton from "@/components/FileButton";
+
+export default function PhonePage() {
+  // ready | sending | sent | expired
+  const [state, setState] = useState("ready");
+  const [error, setError] = useState("");
+
+  async function send(file) {
+    const code = window.location.hash.slice(1);
+    if (!code) {
+      setState("expired");
+      return;
+    }
+
+    setState("sending");
+    setError("");
+
+    try {
+      await homeworkApi.sendPhonePhoto(code, await preparePhoto(file));
+      setState("sent");
+    } catch (err) {
+      if (err.status === 410) {
+        setState("expired");
+        return;
+      }
+      setError(err.message);
+      setState("ready");
+    }
+  }
+
+  const sending = state === "sending";
+
+  return (
+    <div className="mx-auto flex min-h-[80vh] max-w-sm flex-col justify-center px-6 py-10 text-center">
+      <p className="text-sm font-medium text-indigo-700">PursuitHQ homework help</p>
+
+      <div aria-live="polite">
+        {state === "sent" ? (
+          <>
+            <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight">Photo sent</h1>
+            <p className="mt-2 text-slate-600">It&apos;s on your computer now. You can close this page.</p>
+          </>
+        ) : state === "expired" ? (
+          <>
+            <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight">This code has run out</h1>
+            <p className="mt-2 text-slate-600">
+              Each code works once, for 10 minutes. Get a new one on your computer and scan it.
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight">
+              {sending ? "Sending..." : "Photograph your problem"}
+            </h1>
+            <p className="mt-2 text-slate-600">
+              {sending ? "Keep this page open." : "Get the whole problem in the picture, in good light."}
+            </p>
+          </>
+        )}
+      </div>
+
+      {(state === "ready" || sending) && (
+        <div className="mt-8 flex flex-col gap-3">
+          <FileButton
+            accept="image/*"
+            capture
+            onFile={send}
+            disabled={sending}
+            className="rounded-md bg-indigo-600 px-4 py-3 font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          >
+            Take a photo
+          </FileButton>
+          <FileButton
+            accept="image/*"
+            onFile={send}
+            disabled={sending}
+            className="rounded-md border border-slate-300 px-4 py-3 font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            Choose a photo
+          </FileButton>
+        </div>
+      )}
+
+      {error && (
+        <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      {state === "ready" && (
+        <p className="mt-6 text-xs text-slate-500">
+          The photo goes to the computer showing the code. Only continue if you opened that code yourself.
+        </p>
+      )}
+    </div>
+  );
+}

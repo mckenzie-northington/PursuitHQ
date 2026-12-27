@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using PursuitHQ.API.Models;
@@ -35,6 +35,13 @@ namespace PursuitHQ.API.Data
         public DbSet<StudyConversation> StudyConversations => Set<StudyConversation>();
         public DbSet<StudyMessage> StudyMessages => Set<StudyMessage>();
         public DbSet<HomeworkProblem> HomeworkProblems => Set<HomeworkProblem>();
+
+        // Shared between copies of the API
+        public DbSet<RateCounter> RateCounters => Set<RateCounter>();
+        public DbSet<JobLease> JobLeases => Set<JobLease>();
+        public DbSet<QueuedEmail> QueuedEmails => Set<QueuedEmail>();
+        public DbSet<PhoneLink> PhoneLinks => Set<PhoneLink>();
+        public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
         // Career
         public DbSet<JobApplication> JobApplications => Set<JobApplication>();
@@ -362,6 +369,29 @@ namespace PursuitHQ.API.Data
                 .HasForeignKey(p => p.CourseId).OnDelete(DeleteBehavior.Cascade);
             builder.Entity<HomeworkProblem>()
                 .HasIndex(p => new { p.UserId, p.CreatedAt });
+
+            // --- Shared between copies of the API ---------------------------
+            // The keys are what the upserts in SharedCounter, JobLock and
+            // PhoneUploads target (ON CONFLICT).
+            builder.Entity<RateCounter>(e =>
+            {
+                e.HasKey(c => c.Key);
+                e.Property(c => c.Key).HasMaxLength(120);
+                e.HasIndex(c => c.ExpiresAtUtc);
+            });
+            builder.Entity<JobLease>(e =>
+            {
+                e.HasKey(l => l.Name);
+                e.Property(l => l.Name).HasMaxLength(60);
+            });
+            builder.Entity<QueuedEmail>().HasIndex(m => m.NextAttemptAtUtc);
+            builder.Entity<PhoneLink>(e =>
+            {
+                e.HasKey(l => l.UserId);
+                e.HasIndex(l => l.CodeHash).IsUnique();
+                e.HasOne(l => l.User).WithMany()
+                    .HasForeignKey(l => l.UserId).OnDelete(DeleteBehavior.Cascade);
+            });
 
             // --- Self-referencing folder tree -------------------------------
             // Deleting a folder must not cascade up into its parent, so the

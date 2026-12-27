@@ -57,9 +57,9 @@ A CU-hour is compute size multiplied by time, and the free plan autoscales from 
 
 **The largest of these is already fixed.** `POST /read` used to fire on every poll whether or not anything had arrived — a database write per person per open tab every five seconds. It now writes only when the newest message id actually changed, which removes most of the write traffic. It also made "mark as unread" stick on the conversation you are looking at; the unconditional write used to undo it within five seconds.
 
-Two mitigations remain, neither urgent at one user:
+Two mitigations:
 
-1. **Back off when idle.** Widen the poll interval after a minute with no new messages; snap back on activity.
+1. **Back off when idle: done.** `lib/usePolling.js` drops an open conversation to one check every 30 seconds after a minute without activity, and back to full speed on the first movement or message.
 2. **SignalR.** The real answer, and what the code was structured for — `lib/useUnread.js` is the seam. Replaces nearly all the polling with one connection.
 
 The reads still cost compute even though they no longer write, so watch the Neon dashboard for the first week rather than assuming the problem is gone.
@@ -166,7 +166,8 @@ dotnet ef migrations script --idempotent --output migrate.sql
 
 **Rules**
 - Migrations are committed alongside the entity changes that caused them.
-- Production migrations are a deliberate step you run, never automatic at startup. With more than one instance, auto-migration means two processes racing the same schema change.
+- Production migrations run by themselves when the API starts (`Program.cs`). Copies starting together take turns, using a lock in the database.
+- The old version keeps running until the new one is up, so a migration must not break it. Add columns in one release, and drop the old ones in a later release.
 - Back up before applying anything that drops or renames.
 
 **Read every generated migration before applying it.** EF's ordering has been wrong twice in this project, both times when a migration both added and dropped a column: it generated the `DropColumn` before the `AddColumn`, which would have destroyed the data being copied. Both were caught by reading the file. It also ignores C# property initialisers in some cases, so a column meant to default to `true` can be generated as `false` and silently opt every existing row out.
@@ -178,7 +179,8 @@ Reminders run **in-process**, on a timer inside the API (`ReminderBackgroundServ
 Two consequences:
 
 - On a host that sleeps, the timer sleeps too. A reminder due during a nap goes out late, when the next request wakes the service. The keep-warm ping in §8 also keeps reminders punctual.
-- Email is queued in memory (`EmailQueue`) and sent by a background worker. **Anything still queued when the process stops is lost.** That was an acceptable trade when the queue only carried "you added a course" confirmations; it now also carries message notifications and connection requests, which matter more. Revisit when the API stops sleeping.
+- Email waits in the `QueuedEmails` table and is retried for about an hour if the provider is down. A restart loses nothing.
+- With several copies running, one of them does each round of reminders (`Architecture.md` §7c).
 
 ## 7. File Storage
 
@@ -213,6 +215,32 @@ Two endpoints, deliberately different:
 **The keep-warm cron must hit `/health`, never `/health/ready`.** A database-touching ping every 10 minutes would keep Neon permanently awake and spend the whole monthly compute allowance proving the app is alive — see §2a. That is the only reason there are two.
 
 Set Render's own Health Check Path to `/health` too.
+
+## 8a. Scaling Up
+
+The code can run as several copies at once. Nothing below needs a code change unless it says so. Do these in order, when the sign appears, not before. Prices are from when this was written; check them.
+
+| Step | When | What to do | About |
+|---|---|---|---|
+| 1 | **Before taking any payment** | Vercel Pro. The Hobby plan is for non-commercial use only | $20/month |
+| 2 | Before real users | Render Starter, so the API never sleeps. Sleeping also stops reminders | $7/month |
+| 3 | Before real users | Neon Launch. Open conversations use up the free hours in about two weeks (§2a), and then the app goes down | $19/month |
+| 4 | More than 100 emails a day | Resend Pro | $20/month |
+| 5 | Memory near 512 MB, or slow AI and uploads | A bigger Render instance | $25/month |
+| 6 | One instance is not enough, or a deploy must never interrupt anyone | Two or more instances in Render's Scaling settings | per instance |
+| 7 | A few hundred people messaging at once | SignalR instead of polling. **Needs code**, and a shared backplane once there are two instances | — |
+| 8 | Tens of thousands of accounts | A trigram index for the student search. **Needs a migration** | — |
+
+**Before running two copies**
+- `FileStorage__Provider=S3` must be set. Files on local disk exist on one copy only.
+- `Jwt__Key` must be the same on every copy. Render does this.
+- **Database connections.** Each copy opens up to 30. Keep copies × 30 under the database's limit, or use Neon's pooled connection string (the host name contains `-pooler`). `Maximum Pool Size` in the connection string changes the number.
+
+**What limits it after that**
+- **Gemini's quota** is per project. Ask Google for more before a launch.
+- **AI cost** grows with paying students. Credits cap each one (`Freemium.md`).
+
+**What has been tested:** two copies on one database, in December 2026: starting together on an empty database, the phone link, reset links, shared limits, reminders and the email queue. No load test with many simultaneous users has been run, so there is no measured number of students per instance.
 
 ## 9. Custom Domain
 

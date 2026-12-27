@@ -9,6 +9,8 @@ using PursuitHQ.API.Models;
 using PursuitHQ.API.Services;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
+using UglyToad.PdfPig.Content;
+using UglyToad.PdfPig.Writer;
 using Xunit;
 
 namespace PursuitHQ.Tests
@@ -24,9 +26,13 @@ namespace PursuitHQ.Tests
 
         private readonly TestDb _fixture = new();
         private readonly FakeAi _ai = new();
+        private readonly Clock _clock = new();
+        private readonly PhoneUploads _phone;
 
         public HomeworkTests()
         {
+            _phone = new PhoneUploads(_fixture.Db, _clock);
+
             foreach (var id in new[] { Alice, Bob })
             {
                 _fixture.AddUser(id, id.Replace("user-", "")).EmailConfirmed = true;
@@ -99,7 +105,7 @@ namespace PursuitHQ.Tests
             _ai.Reply = f => $"{f("UNREADABLE")}The photo is too blurry.{f("END UNREADABLE")}";
 
             var result = Assert.IsType<ObjectResult>(
-                (await Controller(Alice).Solve(new SolveHomeworkDto { Photo = Png() }, default)).Result);
+                (await Controller(Alice).Solve(new SolveHomeworkDto { File = Png() }, default)).Result);
 
             Assert.Equal(422, result.StatusCode);
             Assert.Contains("too blurry", result.Value!.ToString() + System.Text.Json.JsonSerializer.Serialize(result.Value));
@@ -134,11 +140,11 @@ namespace PursuitHQ.Tests
         [Fact]
         public async Task A_photo_reaches_the_ai_and_a_fake_one_does_not()
         {
-            await SolveAsync(new SolveHomeworkDto { Photo = Png() });
-            Assert.Equal("image/png", Assert.Single(_ai.Last!.Images).ContentType);
+            await SolveAsync(new SolveHomeworkDto { File = Png() });
+            Assert.Equal("image/png", Assert.Single(_ai.Last!.Attachments).ContentType);
 
             var fake = await Controller(Alice).Solve(
-                new SolveHomeworkDto { Photo = File("not a picture"u8.ToArray()) }, default);
+                new SolveHomeworkDto { File = File("not a picture"u8.ToArray()) }, default);
 
             Assert.IsType<BadRequestObjectResult>(fake.Result);
             Assert.Equal(1, _ai.Calls);
@@ -177,7 +183,117 @@ namespace PursuitHQ.Tests
             Assert.Empty(_fixture.Db.HomeworkProblems);
         }
 
+        // ---------- PDFs ----------
+
+        [Fact]
+        public async Task A_pdf_goes_to_the_ai_as_a_pdf()
+        {
+            await SolveAsync(new SolveHomeworkDto { File = File(Pdf(2)) });
+
+            Assert.Equal("application/pdf", Assert.Single(_ai.Last!.Attachments).ContentType);
+        }
+
+        [Fact]
+        public async Task A_long_or_broken_pdf_is_refused_before_the_ai()
+        {
+            foreach (var bytes in new[] { Pdf(11), "%PDF-1.7 nonsense"u8.ToArray() })
+            {
+                var result = await Controller(Alice).Solve(new SolveHomeworkDto { File = File(bytes) }, default);
+                Assert.IsType<BadRequestObjectResult>(result.Result);
+            }
+
+            Assert.Equal(0, _ai.Calls);
+            Assert.Equal(0, CreditsUsed(Alice));
+        }
+
+        // ---------- a photo from the phone ----------
+
+        [Fact]
+        public async Task A_photo_sent_with_the_code_reaches_the_laptop_once()
+        {
+            var link = await NewLink(Alice);
+            Assert.IsType<NoContentResult>(await Controller(Alice).TakePhonePhoto(link.Id, default));
+
+            Assert.IsType<NoContentResult>(await SendAsync(link.Code, Png()));
+
+            Assert.Equal("image/png",
+                Assert.IsType<FileContentResult>(await Controller(Alice).TakePhonePhoto(link.Id, default)).ContentType);
+            Assert.Equal(410, Status(await Controller(Alice).TakePhonePhoto(link.Id, default)));
+        }
+
+        [Fact]
+        public async Task A_code_works_once()
+        {
+            var link = await NewLink(Alice);
+            await SendAsync(link.Code, Png());
+
+            Assert.Equal(410, Status(await SendAsync(link.Code, Png())));
+        }
+
+        [Fact]
+        public async Task A_code_runs_out_and_takes_its_photo_with_it()
+        {
+            var link = await NewLink(Alice);
+            await SendAsync(link.Code, Png());
+            _clock.Now += PhoneUploads.Lifetime;
+
+            Assert.Equal(410, Status(await Controller(Alice).TakePhonePhoto(link.Id, default)));
+            Assert.Equal(410, Status(await SendAsync((await NewLink(Alice)).Code[1..], Png())));
+        }
+
+        [Fact]
+        public async Task A_new_code_replaces_the_old_one()
+        {
+            var old = await NewLink(Alice);
+            await NewLink(Alice);
+
+            Assert.Equal(410, Status(await SendAsync(old.Code, Png())));
+        }
+
+        [Fact]
+        public async Task Another_student_cannot_collect_the_photo()
+        {
+            var link = await NewLink(Alice);
+            await NewLink(Bob);
+            await SendAsync(link.Code, Png());
+
+            Assert.Equal(410, Status(await Controller(Bob).TakePhonePhoto(link.Id, default)));
+            Assert.IsType<FileContentResult>(await Controller(Alice).TakePhonePhoto(link.Id, default));
+        }
+
+        [Fact]
+        public async Task A_file_that_is_not_a_photo_leaves_the_code_usable()
+        {
+            var link = await NewLink(Alice);
+
+            Assert.IsType<BadRequestObjectResult>(await SendAsync(link.Code, File("no"u8.ToArray())));
+            Assert.IsType<NoContentResult>(await SendAsync(link.Code, Png()));
+        }
+
         // ---------- fixtures ----------
+
+        private sealed class Clock : TimeProvider
+        {
+            public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;
+            public override DateTimeOffset GetUtcNow() => Now;
+        }
+
+        private async Task<PhoneLinkDto> NewLink(string userId) =>
+            Assert.IsType<PhoneLinkDto>(
+                Assert.IsType<OkObjectResult>((await Controller(userId).CreatePhoneLink(default)).Result).Value);
+
+        private Task<IActionResult> SendAsync(string code, IFormFile photo) =>
+            new PhoneUploadController(_phone, new ProfilePhotoService(new NoStorage()))
+                .Send(new PhonePhotoDto { Code = code, Photo = photo }, default);
+
+        private static int? Status(IActionResult result) => Assert.IsType<ObjectResult>(result).StatusCode;
+
+        private static byte[] Pdf(int pages)
+        {
+            var builder = new PdfDocumentBuilder();
+            for (var i = 0; i < pages; i++) builder.AddPage(PageSize.A4);
+            return builder.Build();
+        }
 
         private async Task<HomeworkDto> SolveAsync(SolveHomeworkDto dto)
         {
@@ -198,6 +314,7 @@ namespace PursuitHQ.Tests
                 _fixture.Db,
                 new HomeworkAiService(_ai, options),
                 new ProfilePhotoService(new NoStorage()),
+                _phone,
                 new EntitlementService(_fixture.Db, options, new AiCallGate(), TimeProvider.System,
                     NullLogger<EntitlementService>.Instance),
                 NullLogger<HomeworkController>.Instance).AsUser(userId);

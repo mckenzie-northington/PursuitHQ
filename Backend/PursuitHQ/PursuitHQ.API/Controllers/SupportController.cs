@@ -26,27 +26,22 @@ namespace PursuitHQ.API.Controllers
         /// </summary>
         private const int MaxPerDay = 10;
 
-        /// <summary>
-        /// Counted in memory rather than stored. A problem report is not a
-        /// record worth a database table - the email is the record - and a
-        /// counter that resets when the server restarts is a fine trade for
-        /// not adding a migration to ship a contact form.
-        /// </summary>
-        private static readonly Dictionary<string, (DateTime Day, int Count)> Sent = new();
-
         private readonly ApplicationDbContext _db;
         private readonly IEmailQueue _queue;
+        private readonly SharedCounter _counter;
         private readonly EmailOptions _options;
         private readonly ILogger<SupportController> _logger;
 
         public SupportController(
             ApplicationDbContext db,
             IEmailQueue queue,
+            SharedCounter counter,
             IOptions<EmailOptions> options,
             ILogger<SupportController> logger)
         {
             _db = db;
             _queue = queue;
+            _counter = counter;
             _options = options.Value;
             _logger = logger;
         }
@@ -55,7 +50,7 @@ namespace PursuitHQ.API.Controllers
         public async Task<ActionResult<ProblemReportResponseDto>> ReportProblem(
             ProblemReportDto dto, CancellationToken ct)
         {
-            if (!UnderDailyLimit(CurrentUserId))
+            if (!await _counter.TryTakeAsync("support", CurrentUserId, MaxPerDay, TimeSpan.FromDays(1), ct))
             {
                 return BadRequest(new ApiErrorDto(
                     "TooManyReports",
@@ -143,28 +138,6 @@ namespace PursuitHQ.API.Controllers
             {
                 Message = "Thanks - your report is on its way. We have emailed you a copy."
             });
-        }
-
-        /// <summary>
-        /// Counts today's reports for one account, rolling over at UTC midnight.
-        /// </summary>
-        private static bool UnderDailyLimit(string userId)
-        {
-            var today = DateTime.UtcNow.Date;
-
-            lock (Sent)
-            {
-                if (Sent.TryGetValue(userId, out var entry) && entry.Day == today)
-                {
-                    if (entry.Count >= MaxPerDay) return false;
-
-                    Sent[userId] = (today, entry.Count + 1);
-                    return true;
-                }
-
-                Sent[userId] = (today, 1);
-                return true;
-            }
         }
 
         private static string Encode(string value) => WebUtility.HtmlEncode(value);

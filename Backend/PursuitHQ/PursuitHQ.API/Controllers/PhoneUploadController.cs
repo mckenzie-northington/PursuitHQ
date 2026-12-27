@@ -1,0 +1,65 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using PursuitHQ.API.DTOs;
+using PursuitHQ.API.DTOs.Homework;
+using PursuitHQ.API.Services;
+
+namespace PursuitHQ.API.Controllers
+{
+    /// <summary>
+    /// Where a phone sends the photo after scanning the code on a laptop.
+    ///
+    /// Anonymous, because the phone is usually not signed in: the code is the
+    /// permission. See <see cref="PhoneUploads"/> for what it does and does not
+    /// allow. The code travels in the body, never the address, so that it does
+    /// not end up in a log.
+    /// </summary>
+    [ApiController]
+    [AllowAnonymous]
+    [Route("api/phone-upload")]
+    public class PhoneUploadController : ControllerBase
+    {
+        private const long MaxBytes = 10 * 1024 * 1024;
+
+        private readonly PhoneUploads _phone;
+        private readonly IProfilePhotoService _photos;
+
+        public PhoneUploadController(PhoneUploads phone, IProfilePhotoService photos)
+        {
+            _phone = phone;
+            _photos = photos;
+        }
+
+        [HttpPost]
+        [EnableRateLimiting("phone-upload")]
+        [RequestSizeLimit(MaxBytes)]
+        public async Task<IActionResult> Send([FromForm] PhonePhotoDto dto, CancellationToken ct)
+        {
+            // Before decoding anything: a stranger with no code gets no work done.
+            if (!await _phone.IsOpenAsync(dto.Code, ct)) return Expired();
+
+            if (dto.Photo is not { Length: > 0 })
+            {
+                return BadRequest(new ApiErrorDto("NoFile", "Choose a photo first."));
+            }
+
+            try
+            {
+                await using var upload = dto.Photo.OpenReadStream();
+                var photo = await _photos.EncodeAsync(upload, ct);
+
+                return await _phone.TryAddAsync(dto.Code, photo, ct) ? NoContent() : Expired();
+            }
+            catch (InvalidImageException ex)
+            {
+                return BadRequest(new ApiErrorDto("InvalidImage", ex.Message));
+            }
+        }
+
+        private ObjectResult Expired() =>
+            StatusCode(410, new ApiErrorDto(
+                "LinkExpired",
+                "This code has expired or was already used. Get a new one on your computer and scan it again."));
+    }
+}

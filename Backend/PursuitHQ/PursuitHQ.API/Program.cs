@@ -2,6 +2,8 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Identity;
@@ -11,6 +13,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.OpenApi;
+using Npgsql;
 using PursuitHQ.API.Data;
 using PursuitHQ.API.DTOs;
 using PursuitHQ.API.Models;
@@ -21,8 +24,26 @@ var builder = WebApplication.CreateBuilder(args);
 // ---------------------------------------------------------------------------
 // Database
 // ---------------------------------------------------------------------------
+var database = new NpgsqlConnectionStringBuilder(
+    builder.Configuration.GetConnectionString("DefaultConnection"));
+
+// Per copy of the API. The driver's default of 100 is about all a small
+// database accepts in total, so a second copy would be refused connections.
+// Each is held only while a query runs, never during an AI call, so this many
+// go a long way. "Maximum Pool Size" in the connection string overrides it.
+if (!database.ContainsKey("Maximum Pool Size")) database.MaxPoolSize = 30;
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(database.ConnectionString));
+
+// The keys that sign password reset and verification links. In the database,
+// because by default they live in the container: every deploy would break the
+// links already sent, and one copy of the API would reject another's.
+builder.Services.AddDataProtection()
+    .SetApplicationName("PursuitHQ")
+    .Services.AddOptions<KeyManagementOptions>()
+    .Configure<IServiceScopeFactory>((options, scopes) =>
+        options.XmlRepository = new DataProtectionKeyStore(scopes));
 
 // ---------------------------------------------------------------------------
 // Identity - accounts, password hashing, lockout policy
@@ -129,10 +150,10 @@ else
 // preview now, and the AI study tools later.
 builder.Services.AddScoped<ITextExtractionService, TextExtractionService>();
 
-// Job search against an external board. A typed HttpClient gives connection
-// pooling and a timeout; IMemoryCache keeps repeated searches inside the free
-// tier's daily call limit.
-builder.Services.AddMemoryCache();
+// What copies of the API share: limits counted once, and background jobs done
+// once. Both keep their state in the database.
+builder.Services.AddSingleton<SharedCounter>();
+builder.Services.AddSingleton<JobLock>();
 
 // AI. Everything that talks to Gemini goes through IAiService, so the provider
 // can change in one place. A typed HttpClient gives pooling and a timeout.
@@ -148,6 +169,8 @@ builder.Services.AddHttpClient<IAiService, GeminiAiService>(client =>
 builder.Services.AddScoped<IStudyToolAiService, StudyToolAiService>();
 builder.Services.AddScoped<IStudyChatService, StudyChatService>();
 builder.Services.AddScoped<IHomeworkAiService, HomeworkAiService>();
+
+builder.Services.AddScoped<PhoneUploads>();
 
 // The merged calendar feed. Scoped, because it holds a DbContext - and because
 // the calendar page and the dashboard must not answer differently.
@@ -220,7 +243,7 @@ builder.Services.AddHostedService<ReminderBackgroundService>();
 
 // Plans and AI credits. Limits, models and output caps all come from the
 // "Plans" section. Credits are counted in the database, atomically, so they
-// survive restarts and would hold across more than one instance.
+// survive restarts and hold across more than one instance.
 //
 // AiCallGate is per request: EntitlementService opens it when a credit is
 // reserved, and GeminiAiService refuses to call the model while it is closed.
@@ -345,18 +368,27 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(1)
             }));
 
+    // The limits below protect accounts and money, so they are counted in the
+    // database and hold across every copy of the API. The one above only stops
+    // a flood, runs on every request, and stays in memory: with two copies it
+    // is twice as generous, which does no harm.
+    static RateLimitPartition<string> Shared(
+        HttpContext context, string policy, bool byUser, int limit, TimeSpan window)
+    {
+        var who = (byUser ? context.User.FindFirstValue(ClaimTypes.NameIdentifier) : null)
+            ?? context.Connection.RemoteIpAddress?.ToString()
+            ?? "anonymous";
+
+        var counter = context.RequestServices.GetRequiredService<SharedCounter>();
+        return RateLimitPartition.Get(who, _ => new SharedRateLimiter(counter, policy, who, limit, window));
+    }
+
     // Sign-in, registration and password reset, by IP rather than by user -
     // the whole point is to limit somebody working through a list of accounts
     // they do not own. Identity's five-attempt lockout protects one account;
     // this protects every account at once.
     options.AddPolicy("auth", context =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 20,
-                Window = TimeSpan.FromMinutes(15)
-            }));
+        Shared(context, "auth", byUser: false, 20, TimeSpan.FromMinutes(15)));
 
     // AI endpoints, by user.
     //
@@ -364,8 +396,8 @@ builder.Services.AddRateLimiter(options =>
     // take seconds rather than milliseconds, so they get their own ceiling
     // instead of sharing the generous global one tuned for message polling.
     //
-    // A burst guard, not a bill guard: it lives in this process's memory and
-    // stops one person hammering the endpoint. Four controls stack:
+    // A burst guard, not a bill guard: it stops one person hammering the
+    // endpoint. Four controls stack:
     //
     //   this limiter          - burst protection per user
     //   EntitlementService    - monthly / one-time credits per student, in
@@ -381,51 +413,27 @@ builder.Services.AddRateLimiter(options =>
     // Resending the verification email, by user. Each one is a real email
     // against the provider's daily allowance, so a handful an hour is plenty.
     options.AddPolicy("verify-email", context =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
-                ?? context.Connection.RemoteIpAddress?.ToString()
-                ?? "anonymous",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 3,
-                Window = TimeSpan.FromHours(1)
-            }));
+        Shared(context, "verify-email", byUser: true, 3, TimeSpan.FromHours(1)));
 
     // Group invite links, by IP: the preview is anonymous. Tokens are 256
     // random bits, so this is not what stops guessing - it stops one client
     // hammering the lookup.
     options.AddPolicy("invite", context =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 30,
-                Window = TimeSpan.FromMinutes(10)
-            }));
+        Shared(context, "invite", byUser: false, 30, TimeSpan.FromMinutes(10)));
+
+    // Photos sent from a phone by QR code, by IP: the phone is not signed in.
+    // Roomy, because a whole campus can share one address, and the code is
+    // what actually keeps strangers out.
+    options.AddPolicy("phone-upload", context =>
+        Shared(context, "phone-upload", byUser: false, 100, TimeSpan.FromMinutes(10)));
 
     // Starting checkout or opening the portal, by user. Each one is a Stripe
     // API call; a person needs a handful, not dozens.
     options.AddPolicy("billing", context =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
-                ?? context.Connection.RemoteIpAddress?.ToString()
-                ?? "anonymous",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 20,
-                Window = TimeSpan.FromMinutes(10)
-            }));
+        Shared(context, "billing", byUser: true, 20, TimeSpan.FromMinutes(10)));
 
     options.AddPolicy("ai", context =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
-                ?? context.Connection.RemoteIpAddress?.ToString()
-                ?? "anonymous",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 8,
-                Window = TimeSpan.FromMinutes(5)
-            }));
+        Shared(context, "ai", byUser: true, 8, TimeSpan.FromMinutes(5)));
 });
 
 builder.Services.AddCors(options =>
@@ -460,14 +468,30 @@ var app = builder.Build();
 // exist. Applying migrations here keeps the deployed schema in step with the
 // code that was just deployed, with no manual step to forget.
 //
-// This is safe because a single instance of this service runs at a time. If
-// that ever changes, move this into a separate release command so two starting
-// instances cannot race each other applying the same migration.
+// Several copies may start together, so one migrates while the others wait.
+// EF's own lock is not enough: two copies starting on an empty database did
+// collide. This one is held by a transaction on its own connection, which also
+// works through a connection pooler.
+//
+// What a migration must still not do is break the version that is running until
+// the deploy finishes, so drop a column one release after the code stops using
+// it.
 // ---------------------------------------------------------------------------
 using (var migrationScope = app.Services.CreateScope())
 {
     var migrationDb = migrationScope.ServiceProvider
         .GetRequiredService<ApplicationDbContext>();
+
+    await using var gate = new NpgsqlConnection(database.ConnectionString);
+    await gate.OpenAsync();
+    await using var held = await gate.BeginTransactionAsync();
+
+    // Any fixed number will do, as long as nothing else uses it.
+    await using var wait = new NpgsqlCommand("SELECT pg_advisory_xact_lock(7203111)", gate, held)
+    {
+        CommandTimeout = 300
+    };
+    await wait.ExecuteNonQueryAsync();
 
     await migrationDb.Database.MigrateAsync();
     app.Logger.LogInformation("Database migrations applied.");

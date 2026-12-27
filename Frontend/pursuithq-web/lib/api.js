@@ -689,11 +689,11 @@ export const homework = {
   list: () => api.get("/api/homework"),
   get: (id) => api.get(`/api/homework/${id}`),
 
-  /** Sends a problem as text, a photo, or both. Uses one homework credit. */
-  solve: ({ text, photo, courseId, showSolution }) => {
+  /** Sends a problem as text, a photo or PDF, or both. Uses one homework credit. */
+  solve: ({ text, file, courseId, showSolution }) => {
     const form = new FormData();
     if (text) form.append("text", text);
-    if (photo) form.append("photo", photo);
+    if (file) form.append("file", file);
     if (courseId) form.append("courseId", courseId);
     form.append("showSolution", showSolution ? "true" : "false");
     return upload("/api/homework/solve", form);
@@ -703,6 +703,24 @@ export const homework = {
   hint: (id) => api.post(`/api/homework/${id}/hint`),
   solution: (id) => api.post(`/api/homework/${id}/solution`),
   remove: (id) => api.del(`/api/homework/${id}`),
+
+  /** A one-time code for sending a photo from a phone: { id, code, expiresInSeconds }. */
+  phoneLink: () => api.post("/api/homework/phone-link"),
+
+  /** The photo as a File, or null while the phone has not sent it. */
+  takePhonePhoto: async (id) => {
+    const { blob, url } = await fetchBlob(`/api/homework/phone-link/${id}`);
+    URL.revokeObjectURL(url);
+    return blob.size > 0 ? new File([blob], "problem.jpg", { type: blob.type }) : null;
+  },
+
+  /** From the phone, which is not signed in. The code is what allows it. */
+  sendPhonePhoto: (code, photo) => {
+    const form = new FormData();
+    form.append("code", code);
+    form.append("photo", photo);
+    return upload("/api/phone-upload", form);
+  },
 };
 
 export const study = {

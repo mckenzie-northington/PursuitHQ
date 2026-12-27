@@ -136,9 +136,10 @@ short or a file that cannot be read costs nothing.
 
 **Polling.** No SignalR. Messages every 5s, presence every 2.5s, conversation
 list every 15s, unread dot every 30s. **All loops already pause on hidden
-tabs** (`visibilityState`, 5 places). Not built yet: backing off when idle.
+tabs** (`visibilityState`, 5 places). An open conversation also slows to
+one check every 30 seconds after a minute without activity.
 
-**Rate limiting** (`Program.cs:300+`, in memory):
+**Rate limiting** (`Program.cs`; all but the global one counted in the database):
 - Global: 300/min per user or IP.
 - `auth`: 20 per 15 min per IP.
 - `ai`: 8 per 5 min per user.

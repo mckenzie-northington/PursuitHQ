@@ -1,4 +1,5 @@
-﻿using System.Text;
+using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 
@@ -70,18 +71,20 @@ namespace PursuitHQ.API.Services
             return text;
         }
 
-        /// <summary>Plain text, or text and pictures as a list of parts.</summary>
+        /// <summary>Plain text, or text and attachments as a list of parts.</summary>
         private static object BuildInput(AiPrompt prompt)
         {
-            if (prompt.Images.Count == 0) return prompt.Input;
+            if (prompt.Attachments.Count == 0) return prompt.Input;
 
             var parts = new List<object> { new { type = "text", text = prompt.Input } };
 
-            parts.AddRange(prompt.Images.Select(image => (object)new
+            parts.AddRange(prompt.Attachments.Select(file => (object)new
             {
-                type = "image",
-                data = Convert.ToBase64String(image.Bytes),
-                mime_type = image.ContentType
+                type = file.ContentType == "application/pdf" ? "document" : "image",
+                // Written as base64 by the serializer, which saves holding a
+                // second, larger copy of the file as text.
+                data = file.Bytes,
+                mime_type = file.ContentType
             }));
 
             return parts;
@@ -194,7 +197,7 @@ namespace PursuitHQ.API.Services
                 };
             }
 
-            var serialized = JsonSerializer.Serialize(payload);
+            var serialized = JsonSerializer.SerializeToUtf8Bytes(payload);
 
             for (var attempt = 0; ; attempt++)
             {
@@ -202,7 +205,10 @@ namespace PursuitHQ.API.Services
                 // builds its own.
                 using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint)
                 {
-                    Content = new StringContent(serialized, Encoding.UTF8, "application/json")
+                    Content = new ByteArrayContent(serialized)
+                    {
+                        Headers = { ContentType = new MediaTypeHeaderValue("application/json") { CharSet = "utf-8" } }
+                    }
                 };
 
                 request.Headers.Add("x-goog-api-key", _options.ApiKey);

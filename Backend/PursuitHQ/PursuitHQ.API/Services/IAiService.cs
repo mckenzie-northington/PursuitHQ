@@ -56,12 +56,12 @@ namespace PursuitHQ.API.Services
         public string Input { get; init; } = string.Empty;
 
         /// <summary>
-        /// Pictures to read along with <see cref="Input"/>. As much the
+        /// Pictures and PDFs to read along with <see cref="Input"/>. As much the
         /// student's content as the text is: a photo can have instructions
         /// written in it, so the system half must say they are not to be
         /// followed.
         /// </summary>
-        public IReadOnlyList<AiImage> Images { get; init; } = Array.Empty<AiImage>();
+        public IReadOnlyList<AiAttachment> Attachments { get; init; } = Array.Empty<AiAttachment>();
 
         /// <summary>
         /// A JSON Schema the answer must follow (Gemini structured output), or
@@ -72,8 +72,11 @@ namespace PursuitHQ.API.Services
         public object? ResponseSchema { get; init; }
     }
 
-    /// <param name="Bytes">Already re-encoded by IProfilePhotoService, never the raw upload.</param>
-    public record AiImage(byte[] Bytes, string ContentType);
+    /// <param name="Bytes">
+    /// A picture already re-encoded by IProfilePhotoService, never the raw
+    /// upload, or a PDF whose type and length have been checked.
+    /// </param>
+    public record AiAttachment(byte[] Bytes, string ContentType);
 
     /// <summary>
     /// The model hit its output cap and stopped part-way. A subclass of

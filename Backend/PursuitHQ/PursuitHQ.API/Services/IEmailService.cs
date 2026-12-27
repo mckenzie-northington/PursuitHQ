@@ -15,13 +15,18 @@ namespace PursuitHQ.API.Services
     /// that Gmail and Yahoo require of bulk senders, and it puts a visible
     /// link and a postal address in the footer.
     /// </param>
+    /// <param name="IdempotencyKey">
+    /// Tells the provider that two requests are the same email, so one that is
+    /// retried because the answer got lost is not delivered twice.
+    /// </param>
     public record EmailMessage(
         string ToAddress,
         string ToName,
         string Subject,
         string HtmlBody,
         string TextBody,
-        string? UnsubscribeUrl = null);
+        string? UnsubscribeUrl = null,
+        string? IdempotencyKey = null);
 
     /// <summary>
     /// What happened.

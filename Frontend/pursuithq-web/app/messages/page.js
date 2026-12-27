@@ -16,6 +16,7 @@ import {
 import { useAuth } from "@/components/AuthProvider";
 import Avatar, { forgetPhoto } from "@/components/Avatar";
 import { filterStudents } from "@/lib/studentSearch";
+import { usePolling } from "@/lib/usePolling";
 import EmojiPicker, { QUICK_REACTIONS } from "@/components/EmojiPicker";
 import ContextMenu from "@/components/ContextMenu";
 import GroupSettings, { ROLE } from "@/components/GroupSettings";
@@ -872,6 +873,9 @@ function Thread({ conversation, me, onChanged, onClosed }) {
   // database billed by compute-hour that is the difference between a free plan
   // lasting a month and lasting a few days.
   const readUpTo = useRef(0);
+
+  // What the last answer looked like, so polling can tell news from silence.
+  const lastSeen = useRef("");
   const pinned = useRef(true);
 
   // Cleared the first time real messages are laid out - and only then. The
@@ -887,9 +891,11 @@ function Thread({ conversation, me, onChanged, onClosed }) {
 
         // Only re-render when something actually changed, so the poll does not
         // fight with the text box or reset the scroll position every 5 seconds.
-        setMessages((current) =>
-          signature(current) === signature(found) ? current : found
-        );
+        const seen = signature(found);
+        const news = seen !== lastSeen.current;
+        lastSeen.current = seen;
+
+        setMessages((current) => (signature(current) === seen ? current : found));
 
         // Only when the newest message actually moved. This also makes "mark as
         // unread" stick on the conversation you are looking at - the old
@@ -901,6 +907,8 @@ function Thread({ conversation, me, onChanged, onClosed }) {
           await conversationsApi.markRead(id);
           onChanged?.();
         }
+
+        return news;
       } catch (err) {
         setError(err.message);
       } finally {
@@ -910,41 +918,27 @@ function Thread({ conversation, me, onChanged, onClosed }) {
     [id, onChanged]
   );
 
-  useEffect(() => {
-    load(true);
-
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") load(true);
-    }, POLL_MS);
-
-    return () => clearInterval(timer);
-  }, [load]);
+  usePolling(useCallback(() => load(true), [load]), POLL_MS);
 
   // Its own loop, on its own clock. Failures are swallowed: a typing bubble
   // that does not arrive is a missing nicety, not something to put a red error
   // bar across somebody's conversation for.
-  useEffect(() => {
-    let live = true;
+  usePolling(
+    useCallback(
+      async (isLive) => {
+        try {
+          const found = await conversationsApi.presence(id);
+          if (isLive()) setPresence(found);
 
-    async function tick() {
-      if (document.visibilityState !== "visible") return;
-
-      try {
-        const found = await conversationsApi.presence(id);
-        if (live) setPresence(found);
-      } catch {
-        /* decoration only */
-      }
-    }
-
-    tick();
-    const timer = setInterval(tick, PRESENCE_POLL_MS);
-
-    return () => {
-      live = false;
-      clearInterval(timer);
-    };
-  }, [id]);
+          return found.typing?.length > 0;
+        } catch {
+          /* decoration only */
+        }
+      },
+      [id]
+    ),
+    PRESENCE_POLL_MS
+  );
 
   function pingTyping() {
     const now = Date.now();

@@ -76,7 +76,14 @@ namespace PursuitHQ.API.Services
             HttpResponseMessage response;
             try
             {
-                response = await _http.PostAsJsonAsync("emails", payload, ct);
+                using var request = new HttpRequestMessage(HttpMethod.Post, "emails")
+                {
+                    Content = JsonContent.Create(payload)
+                };
+
+                if (message.IdempotencyKey is { } key) request.Headers.Add("Idempotency-Key", key);
+
+                response = await _http.SendAsync(request, ct);
             }
             catch (TaskCanceledException) when (!ct.IsCancellationRequested)
             {

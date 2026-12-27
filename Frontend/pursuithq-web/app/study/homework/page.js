@@ -1,14 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { courses as coursesApi, homework as homeworkApi, isAiLimitError } from "@/lib/api";
 import { preparePhoto } from "@/lib/photo";
 import { useAuth } from "@/components/AuthProvider";
 import AiNotice from "@/components/AiNotice";
+import FileButton from "@/components/FileButton";
 import Markdown from "@/components/Markdown";
+import PhonePhotoDialog from "@/components/PhonePhotoDialog";
 import RichText from "@/components/RichText";
 import UsageBadge from "@/components/UsageBadge";
+
+const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
 const primary =
   "rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50";
@@ -176,49 +180,61 @@ function preview(text) {
 function AskForm({ courseList, onSolved }) {
   const [text, setText] = useState("");
   const [courseId, setCourseId] = useState("");
-  const [photo, setPhoto] = useState(null);
+  const [file, setFile] = useState(null);
+  // Set for a photo, which gets a preview. A PDF shows its name instead.
   const [photoUrl, setPhotoUrl] = useState(null);
+  const [usingPhone, setUsingPhone] = useState(false);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState("");
-  const picker = useRef(null);
+  const textarea = useRef(null);
+  const closePhone = useCallback(() => setUsingPhone(false), []);
 
   // The preview is a temporary address the browser holds until told not to.
   useEffect(() => () => {
     if (photoUrl) URL.revokeObjectURL(photoUrl);
   }, [photoUrl]);
 
-  async function choosePhoto(file) {
-    if (!file) return;
+  async function chooseFile(chosen) {
     setError("");
 
+    if (chosen.type === "application/pdf") {
+      if (chosen.size > MAX_PDF_BYTES) {
+        setError("That PDF is over 10MB. Try a smaller one, or a photo of just the problem.");
+        return;
+      }
+      setFile(chosen);
+      setPhotoUrl(null);
+      return;
+    }
+
     try {
-      const ready = await preparePhoto(file);
-      setPhoto(ready);
+      const ready = await preparePhoto(chosen);
+      setFile(ready);
       setPhotoUrl(URL.createObjectURL(ready));
     } catch (err) {
       setError(err.message);
     }
   }
 
-  function removePhoto() {
-    setPhoto(null);
+  function removeFile() {
+    setFile(null);
     setPhotoUrl(null);
-    picker.current?.focus();
+    textarea.current?.focus();
   }
 
   function onPaste(e) {
-    const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
-    if (!file) return;
+    const pasted = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
+    if (!pasted) return;
     e.preventDefault();
-    choosePhoto(file);
+    chooseFile(pasted);
   }
 
   async function submit(e) {
     e.preventDefault();
     if (busy) return;
 
-    if (!text.trim() && !photo) {
-      setError("Type the problem or add a photo of it.");
+    if (!text.trim() && !file) {
+      setError("Type the problem, or add a photo or PDF of it.");
       return;
     }
 
@@ -228,7 +244,7 @@ function AskForm({ courseList, onSolved }) {
     setError("");
 
     try {
-      onSolved(await homeworkApi.solve({ text: text.trim(), photo, courseId, showSolution }));
+      onSolved(await homeworkApi.solve({ text: text.trim(), file, courseId, showSolution }));
     } catch (err) {
       // Out of credits is already explained by the upgrade window.
       if (!isAiLimitError(err)) setError(err.message);
@@ -237,23 +253,27 @@ function AskForm({ courseList, onSolved }) {
   }
 
   return (
+    <>
     <form onSubmit={submit} onPaste={onPaste} className="mt-6 rounded-xl border border-slate-200 bg-white p-5">
       <label htmlFor="problem" className="block text-sm font-medium text-slate-700">
-        {photo ? "Which problem, or where are you stuck? (optional)" : "Your problem"}
+        {file ? "Which problem, or where are you stuck? (optional)" : "Your problem"}
       </label>
       <textarea
         id="problem"
-        rows={photo ? 2 : 5}
+        ref={textarea}
+        rows={file ? 2 : 5}
         maxLength={4000}
         value={text}
         onChange={(e) => setText(e.target.value)}
         disabled={Boolean(busy)}
-        placeholder={photo ? "Number 4, part b" : "Type it, or paste a screenshot here"}
+        placeholder={file ? "Number 4, part b" : "Type it, or paste a screenshot here"}
         className={field}
       />
 
-      {photoUrl ? (
+      {file ? (
         <div className="mt-3 flex items-start gap-3">
+          {photoUrl ? (
+            <>
           {/* A local preview: next/image has nothing to optimise here. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -261,32 +281,47 @@ function AskForm({ courseList, onSolved }) {
             alt="The problem you are sending"
             className="max-h-64 min-w-0 rounded-md border border-slate-200 object-contain"
           />
-          <button type="button" onClick={removePhoto} disabled={Boolean(busy)} className={`shrink-0 ${secondary}`}>
+            </>
+          ) : (
+            <p className="min-w-0 flex-1 truncate rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+              {file.name}
+            </p>
+          )}
+          <button type="button" onClick={removeFile} disabled={Boolean(busy)} className={`shrink-0 ${secondary}`}>
             Remove
           </button>
         </div>
       ) : (
-        <button
-          type="button"
-          ref={picker}
-          onClick={() => document.getElementById("problem-photo").click()}
-          disabled={Boolean(busy)}
-          className={`mt-3 ${secondary}`}
-        >
-          Add a photo
-        </button>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {/* Which one shows depends on the device: a touch screen has a camera
+              worth using, and a computer borrows the phone's. */}
+          <FileButton
+            accept="image/*"
+            capture
+            onFile={chooseFile}
+            disabled={Boolean(busy)}
+            className={`hidden pointer-coarse:block ${secondary}`}
+          >
+            Take a photo
+          </FileButton>
+          <button
+            type="button"
+            onClick={() => setUsingPhone(true)}
+            disabled={Boolean(busy)}
+            className={`pointer-coarse:hidden ${secondary}`}
+          >
+            Use your phone
+          </button>
+          <FileButton
+            accept="image/*,application/pdf"
+            onFile={chooseFile}
+            disabled={Boolean(busy)}
+            className={secondary}
+          >
+            Upload a photo or PDF
+          </FileButton>
+        </div>
       )}
-      {/* On a phone, accept="image/*" offers the camera as well as the library. */}
-      <input
-        id="problem-photo"
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(e) => {
-          choosePhoto(e.target.files[0]);
-          e.target.value = "";
-        }}
-      />
 
       {courseList.length > 0 && (
         <div className="mt-4 sm:max-w-xs">
@@ -336,6 +371,17 @@ function AskForm({ courseList, onSolved }) {
         <AiNotice what="the hints and solution" when="before" />
       </div>
     </form>
+
+    {usingPhone && (
+      <PhonePhotoDialog
+        onClose={closePhone}
+        onPhoto={(photo) => {
+          closePhone();
+          chooseFile(photo);
+        }}
+      />
+    )}
+    </>
   );
 }
 

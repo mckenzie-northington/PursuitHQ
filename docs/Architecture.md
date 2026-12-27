@@ -272,8 +272,8 @@ requests at once cannot both take the last one, and the counts survive restarts
 and would hold across instances. `AiSpends` adds up estimated Gemini cost per
 month, and free-tier AI pauses when `Plans:FreeMonthlyBudgetUsd` is reached.
 
-On top of that, the `ai` rate-limit policy caps request bursts. Like every
-rate-limit policy it is in memory and per instance.
+On top of that, the `ai` rate-limit policy caps request bursts. It is counted in
+the database, like every policy that protects accounts or money (§7c).
 
 The old in-memory daily limiter (`AiUsageLimiter`) was removed in December 2026.
 
@@ -295,22 +295,23 @@ Which `IEmailService` is registered depends on whether a key and a verified from
 No email is sent from inside a request. Adding a course, sending a message and accepting an invitation all hand a rendered email to a queue and return:
 
 ```
-request thread          EmailQueueWorker (BackgroundService)
+request thread          EmailQueueWorker (BackgroundService, in every copy)
    │                             │
-   │ Enqueue(EmailMessage)       │ await foreach over the channel
-   ├────────────────────────────►│ scope per message → IEmailService.SendAsync
-   │ returns immediately         │ one failure logs and the loop carries on
+   │ insert into QueuedEmails    │ claim a row → IEmailService.SendAsync
+   ├────────────────────────────►│ sent: delete the row
+   │ returns                     │ failed: try again later, 5 times in all
    ▼                             ▼
  response
 ```
 
 **Why this design**
 - "Add course" must not sit waiting on an HTTP call to Resend, and a provider having a bad minute must not turn a successful save into a 500.
-- The channel is **bounded at 500 and drops rather than blocks** when full. Unbounded would let a runaway loop eat memory until the process dies; blocking would stall the request that queued it. A dropped confirmation is a nuisance, a stalled request is a bug.
+- The queue is a **table**, so an email survives a restart or a deploy. It used to be in memory, which was fine for confirmations and not for password resets and billing terms.
+- A sender claims a row with one `UPDATE` that only one copy of the API can win, so nothing is sent twice. Each email also carries an idempotency key, in case the provider accepted it and the answer got lost.
 - A scope per message, because `IEmailService` may be a typed `HttpClient` and must not be held for the life of the application.
 - One bad email must not end the loop — that would stop every later one, silently.
 
-**The trade-off, stated plainly:** the queue is in memory, so anything still in it when the API stops is lost. That is acceptable for a *confirmation* — it is a courtesy, and the thing it confirms is already in the database. Reminders, which actually matter, do not go through here (§7b).
+**The trade-off:** message text sits in the database until it is sent, normally for a second or two. The row is deleted as soon as it has gone.
 
 Three notifiers use the queue. All three swallow their own exceptions and log, because every one of them is called after the thing it describes is already saved.
 
@@ -357,6 +358,24 @@ Moving to a secured endpoint plus a hosted cron later changes nothing in `Notifi
 - The run is idempotent: running it twice sends nothing twice, because `Notification` records what already went out.
 - One student's bad data never aborts the run — each kind of reminder is isolated and failures are counted, not thrown.
 - Every time comparison is against that student's wall clock, never the server's. Comparing wall-clock values against UTC is how people get emailed at 4am.
+
+### 7c. Running More Than One Copy
+
+Nothing the API has to remember lives in one process. What copies share is in PostgreSQL, so there is no extra service to run:
+
+| What | Where | Without it |
+|---|---|---|
+| Rate limits for sign-in, AI, billing, invites, phone uploads, email lookups and problem reports | `RateCounters` (`SharedCounter`) | Two copies would double every limit |
+| Whose turn it is to send reminders | `JobLeases` (`JobLock`) | Every reminder would go out once per copy |
+| Email waiting to be sent | `QueuedEmails` | Lost on restart |
+| A photo on its way from a phone to a laptop | `PhoneLinks` | Phone and laptop on different copies would never meet |
+| Keys that sign reset and verification links | `DataProtectionKeys` | One copy rejects links made by another, and every deploy breaks links already sent |
+
+The general limit of 300 requests a minute stays in memory on purpose: it runs on every request, and twice as generous does no harm.
+
+Each claim is a single SQL statement. A lease is used instead of a PostgreSQL session lock because those do not survive a connection pooler.
+
+Adding a `static` collection, an `IMemoryCache` or a singleton that remembers something breaks this. Use one of the above.
 
 ## 8. The Social Layer
 

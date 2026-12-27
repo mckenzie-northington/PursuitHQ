@@ -211,7 +211,7 @@ Ordered by how much they matter. These are real, current, and none of them is se
 4. **No virus scanning on uploads.**
 5. **Read receipts and typing cannot be switched off.** §7.
 5a. **No data export.** Deletion works; `FR-9` also promises export and that half does not exist. A request would have to be handled by hand.
-6. **Rate limiting is in-memory**, so limits are per-instance and reset on restart. Fine on one instance; a shared store is needed behind more than one. AI credits are in the database (`AiUsageCounters`), so they already hold across instances.
+6. **The general rate limit (300 a minute) is in memory**, so it is per copy. The limits on sign-in, reset, AI, billing and email lookups are counted in the database. AI credits are in the database (`AiUsageCounters`), so they already hold across instances.
 7. **Attachment orphans.** If a file fails to decode partway through a multi-file upload, files already stored are left behind with no message referencing them.
 
 Closed on 16 September 2026: general and auth rate limiting, account deletion leaving files behind, and file storage being local-disk-only.

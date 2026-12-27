@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 using PursuitHQ.API.Data;
 using PursuitHQ.API.DTOs;
 using PursuitHQ.API.DTOs.Students;
@@ -41,14 +40,14 @@ namespace PursuitHQ.API.Controllers
 
         private readonly ApplicationDbContext _db;
         private readonly IConnectionService _connections;
-        private readonly IMemoryCache _cache;
+        private readonly SharedCounter _counter;
 
         public StudentsController(
-            ApplicationDbContext db, IConnectionService connections, IMemoryCache cache)
+            ApplicationDbContext db, IConnectionService connections, SharedCounter counter)
         {
             _db = db;
             _connections = connections;
-            _cache = cache;
+            _counter = counter;
         }
 
         [HttpGet("search")]
@@ -95,7 +94,7 @@ namespace PursuitHQ.API.Controllers
                 return BadRequest(new ApiErrorDto("EmailRequired", "Enter an email address."));
             }
 
-            if (!TakeLookupAllowance())
+            if (!await _counter.TryTakeAsync("email-lookup", CurrentUserId, EmailLookupsPerHour, TimeSpan.FromHours(1), ct))
             {
                 return StatusCode(429, new ApiErrorDto(
                     "TooManyLookups",
@@ -231,29 +230,6 @@ namespace PursuitHQ.API.Controllers
             }
 
             return cards;
-        }
-
-        /// <summary>
-        /// A fixed number of email lookups per hour, counted in memory.
-        ///
-        /// In memory is the right size for this: it resets if the API restarts,
-        /// which is fine, because the thing being prevented is one person
-        /// working through a list in a sitting - not a determined attacker with
-        /// a botnet, who this could never stop anyway.
-        /// </summary>
-        private bool TakeLookupAllowance()
-        {
-            var key = $"email-lookup:{CurrentUserId}:{DateTime.UtcNow:yyyy-MM-dd-HH}";
-            var used = _cache.GetOrCreate(key, entry =>
-            {
-                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1);
-                return 0;
-            });
-
-            if (used >= EmailLookupsPerHour) return false;
-
-            _cache.Set(key, used + 1, TimeSpan.FromHours(1));
-            return true;
         }
 
         /// <summary>

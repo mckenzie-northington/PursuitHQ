@@ -440,9 +440,9 @@ Tracked in `docs/README.md`, repeated here so they are not forgotten:
 - **The tests cover the risky parts, not everything.** `PursuitHQ.Tests` proves
   conversation isolation, billing, entitlements, email verification and the age
   check. Most other endpoints and every page are still checked by hand.
-- **Rate limits are in memory.** `auth`, `verify-email`, `ai`, `billing` and
-  `invite` policies cover login, password reset, verification, the AI endpoints,
-  checkout and invites, but the counters are per instance and reset on restart.
+- **Only the general rate limit is in memory.** The policies for login, password
+  reset, verification, AI, checkout and invites are counted in the database and
+  hold across restarts and several copies (`docs/Architecture.md` §7c).
 - **Messaging polls.** Four timers, the fastest every 2.5 seconds. It works and
   it is wasteful; SignalR replaces the timers and nothing else.
 - **Nothing reports a 500 from a deployed API.** Today the only record of a

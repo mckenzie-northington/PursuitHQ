@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using PursuitHQ.API.Data;
+
 namespace PursuitHQ.API.Services
 {
     /// <summary>
@@ -8,6 +11,9 @@ namespace PursuitHQ.API.Services
     /// same <see cref="INotificationService"/> gets a secured /api/jobs/run
     /// endpoint in front of it and a hosted cron calls that instead; nothing in
     /// the reminder logic changes, because none of it lives here.
+    ///
+    /// Every copy of the API runs this timer, and <see cref="JobLock"/> lets one
+    /// of them do each round.
     ///
     /// The cost of running in-process: reminders only go out while the API is
     /// up. That is what the grace period in NotificationService is for.
@@ -22,13 +28,18 @@ namespace PursuitHQ.API.Services
         /// </summary>
         private static readonly TimeSpan StartupDelay = TimeSpan.FromSeconds(30);
 
+        /// <summary>Under the interval, so the next round is never missed.</summary>
+        private static readonly TimeSpan Rest = TimeSpan.FromMinutes(4);
+
         private readonly IServiceProvider _services;
+        private readonly JobLock _lock;
         private readonly ILogger<ReminderBackgroundService> _logger;
 
         public ReminderBackgroundService(
-            IServiceProvider services, ILogger<ReminderBackgroundService> logger)
+            IServiceProvider services, JobLock jobLock, ILogger<ReminderBackgroundService> logger)
         {
             _services = services;
+            _lock = jobLock;
             _logger = logger;
         }
 
@@ -52,14 +63,7 @@ namespace PursuitHQ.API.Services
             {
                 try
                 {
-                    // A scope per run: NotificationService holds a DbContext,
-                    // which is scoped and must not be kept alive for the life of
-                    // the application.
-                    using var scope = _services.CreateScope();
-
-                    var notifications = scope.ServiceProvider.GetRequiredService<INotificationService>();
-
-                    await notifications.RunAsync(stoppingToken);
+                    await _lock.RunAsync("reminders", Rest, RunOnceAsync, stoppingToken);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
@@ -78,6 +82,22 @@ namespace PursuitHQ.API.Services
             while (await SafeWaitAsync(timer, stoppingToken));
 
             _logger.LogInformation("Reminder service stopped.");
+        }
+
+        private async Task RunOnceAsync(CancellationToken ct)
+        {
+            // A scope per run: NotificationService holds a DbContext, which is
+            // scoped and must not be kept alive for the life of the application.
+            using var scope = _services.CreateScope();
+
+            await scope.ServiceProvider.GetRequiredService<INotificationService>().RunAsync(ct);
+
+            // Then clear out what has expired.
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var now = DateTime.UtcNow;
+
+            await db.RateCounters.Where(c => c.ExpiresAtUtc < now).ExecuteDeleteAsync(ct);
+            await db.PhoneLinks.Where(l => l.ExpiresAtUtc < now).ExecuteDeleteAsync(ct);
         }
 
         private static async Task<bool> SafeWaitAsync(PeriodicTimer timer, CancellationToken ct)

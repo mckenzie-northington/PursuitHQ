@@ -7,6 +7,7 @@ using PursuitHQ.API.DTOs;
 using PursuitHQ.API.DTOs.Homework;
 using PursuitHQ.API.Models;
 using PursuitHQ.API.Services;
+using UglyToad.PdfPig;
 
 namespace PursuitHQ.API.Controllers
 {
@@ -20,11 +21,17 @@ namespace PursuitHQ.API.Controllers
     [Route("api/homework")]
     public class HomeworkController : ApiControllerBase
     {
-        /// <summary>The website shrinks photos first; this is for whatever it could not.</summary>
-        private const long MaxPhotoBytes = 10 * 1024 * 1024;
+        /// <summary>The website shrinks photos first, so in practice this is for PDFs.</summary>
+        private const long MaxFileBytes = 10 * 1024 * 1024;
 
-        /// <summary>The photo, plus room for the text sent with it.</summary>
-        private const long MaxRequestBytes = MaxPhotoBytes + 1024 * 1024;
+        /// <summary>The file, plus room for the text sent with it.</summary>
+        private const long MaxRequestBytes = MaxFileBytes + 1024 * 1024;
+
+        /// <summary>
+        /// A problem set, not a textbook: every page is read, and paid for,
+        /// however few of them matter.
+        /// </summary>
+        private const int MaxPdfPages = 10;
 
         private const int MaxListed = 50;
         private const int PreviewLength = 160;
@@ -32,6 +39,7 @@ namespace PursuitHQ.API.Controllers
         private readonly ApplicationDbContext _db;
         private readonly IHomeworkAiService _homework;
         private readonly IProfilePhotoService _photos;
+        private readonly PhoneUploads _phone;
         private readonly IEntitlementService _entitlements;
         private readonly ILogger<HomeworkController> _logger;
 
@@ -39,12 +47,14 @@ namespace PursuitHQ.API.Controllers
             ApplicationDbContext db,
             IHomeworkAiService homework,
             IProfilePhotoService photos,
+            PhoneUploads phone,
             IEntitlementService entitlements,
             ILogger<HomeworkController> logger)
         {
             _db = db;
             _homework = homework;
             _photos = photos;
+            _phone = phone;
             _entitlements = entitlements;
             _logger = logger;
         }
@@ -89,18 +99,18 @@ namespace PursuitHQ.API.Controllers
                     "AI is not set up on this server. Set the Ai:ApiKey user secret and restart the API."));
             }
 
-            var hasPhoto = dto.Photo is { Length: > 0 };
+            var hasFile = dto.File is { Length: > 0 };
 
-            if (!hasPhoto && string.IsNullOrWhiteSpace(dto.Text))
+            if (!hasFile && string.IsNullOrWhiteSpace(dto.Text))
             {
                 return BadRequest(new ApiErrorDto(
-                    "NoProblem", "Type the problem or add a photo of it."));
+                    "NoProblem", "Type the problem, or add a photo or PDF of it."));
             }
 
-            if (hasPhoto && dto.Photo!.Length > MaxPhotoBytes)
+            if (hasFile && dto.File!.Length > MaxFileBytes)
             {
                 return BadRequest(new ApiErrorDto(
-                    "FileTooLarge", "That photo is over 10MB. Try a smaller one."));
+                    "FileTooLarge", "That file is over 10MB. Try a smaller one, or a photo of just the problem."));
             }
 
             Course? course = null;
@@ -116,18 +126,16 @@ namespace PursuitHQ.API.Controllers
                 }
             }
 
-            AiImage? photo = null;
-            if (hasPhoto)
+            AiAttachment? file = null;
+            if (hasFile)
             {
                 try
                 {
-                    await using var upload = dto.Photo!.OpenReadStream();
-                    var encoded = await _photos.EncodeAsync(upload, ct);
-                    photo = new AiImage(encoded.Bytes, encoded.ContentType);
+                    file = await ReadFileAsync(dto.File!, ct);
                 }
                 catch (InvalidImageException ex)
                 {
-                    return BadRequest(new ApiErrorDto("InvalidImage", ex.Message));
+                    return BadRequest(new ApiErrorDto("InvalidFile", ex.Message));
                 }
             }
 
@@ -141,7 +149,7 @@ namespace PursuitHQ.API.Controllers
                 SolvedProblem solved;
                 try
                 {
-                    solved = await _homework.SolveAsync(dto.Text, photo, course?.Name, ct);
+                    solved = await _homework.SolveAsync(dto.Text, file, course?.Name, ct);
                 }
                 catch (StudyToolException ex)
                 {
@@ -223,7 +231,77 @@ namespace PursuitHQ.API.Controllers
             return NoContent();
         }
 
+        // ---------- a photo from the phone ----------
+
+        /// <summary>Opens a link for one photo, replacing any the student already had.</summary>
+        [HttpPost("phone-link")]
+        public async Task<ActionResult<PhoneLinkDto>> CreatePhoneLink(CancellationToken ct)
+        {
+            var (id, code) = await _phone.CreateAsync(CurrentUserId, ct);
+            return Ok(new PhoneLinkDto(id, code, (int)PhoneUploads.Lifetime.TotalSeconds));
+        }
+
+        /// <summary>
+        /// The photo, once, as soon as the phone has sent it. 204 until then,
+        /// and 410 when the link has run out or been replaced.
+        /// </summary>
+        [HttpGet("phone-link/{id}")]
+        public async Task<IActionResult> TakePhonePhoto(string id, CancellationToken ct)
+        {
+            var (found, photo) = await _phone.TakeAsync(CurrentUserId, id, ct);
+
+            if (!found)
+            {
+                return StatusCode(410, new ApiErrorDto("LinkExpired", "That code has expired. Get a new one."));
+            }
+
+            if (photo is null) return NoContent();
+
+            Response.Headers.CacheControl = "no-store";
+            return File(photo.Bytes, photo.ContentType);
+        }
+
         // ---------- helpers ----------
+
+        /// <summary>
+        /// Decided by what the file holds, not its name. A PDF starts with
+        /// %PDF; anything else has to survive being decoded as an image.
+        /// </summary>
+        private async Task<AiAttachment> ReadFileAsync(IFormFile upload, CancellationToken ct)
+        {
+            // Exactly the right size from the start: growing a buffer as the
+            // file arrives would briefly hold two or three copies of it.
+            var bytes = new byte[upload.Length];
+            await using (var stream = upload.OpenReadStream()) await stream.ReadExactlyAsync(bytes, ct);
+
+            if (!bytes.AsSpan().StartsWith("%PDF"u8))
+            {
+                using var content = new MemoryStream(bytes);
+                var photo = await _photos.EncodeAsync(content, ct);
+                return new AiAttachment(photo.Bytes, photo.ContentType);
+            }
+
+            int pages;
+            try
+            {
+                using var pdf = PdfDocument.Open(bytes);
+                pages = pdf.NumberOfPages;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // PdfPig throws many types for a damaged or locked file.
+                throw new InvalidImageException(
+                    "That PDF could not be opened. If it has a password, remove it, or send a photo instead.");
+            }
+
+            if (pages > MaxPdfPages)
+            {
+                throw new InvalidImageException(
+                    $"That PDF has {pages} pages, and the most is {MaxPdfPages}. Send just the page with the problem.");
+            }
+
+            return new AiAttachment(bytes, "application/pdf");
+        }
 
         private Task<HomeworkProblem?> FindAsync(int id, CancellationToken ct) =>
             _db.HomeworkProblems

@@ -27,7 +27,7 @@ import { useRouter } from "next/navigation";
 import { getToken } from "@/lib/api";
 import Wordmark from "@/components/Wordmark";
 import { SUPPORT_EMAIL } from "@/lib/support";
-import { PLAN_LIMITS, PRO_MONTHLY, SEMESTER_PASS } from "@/lib/plans";
+import { CREDIT_REFILLS, PLAN_LIMITS, PRO_MONTHLY, SEMESTER_PASS } from "@/lib/plans";
 
 // The green band. Matches the panel in AuthShell.
 const BAND = "#0c442d";
@@ -447,14 +447,17 @@ export default function Landing() {
               price={SEMESTER_PASS.price}
               per={SEMESTER_PASS.per}
               note={SEMESTER_PASS.note}
-              limits={PLAN_LIMITS.map((l) => ({ label: l.label, value: l.pro }))}
+              limits={PLAN_LIMITS.map((l) => ({
+                label: l.label,
+                value: l.pro.replace("a month", "per 30 days"),
+              }))}
               cta={{ href: "/pricing", label: "See the semester plan" }}
             />
           </div>
 
           <p data-reveal className="mt-6 text-sm text-slate-500">
             Paid plans are plus sales tax where it applies, shown before you pay.
-            Free AI amounts are one-time and don&apos;t refill each month.{" "}
+            {CREDIT_REFILLS} Free AI amounts are one-time and don&apos;t refill each month.{" "}
             <Link href="/refunds" className="font-medium text-indigo-600 hover:underline">
               Refunds and cancelling
             </Link>
@@ -650,7 +653,7 @@ function PlanCard({ name, price, per, note, limits, cta, featured = false }) {
         <span className="font-serif text-4xl font-medium tracking-tight">{price}</span>{" "}
         <span className="text-sm text-slate-600">{per}</span>
       </p>
-      <p className="md:min-h-[7.5rem] lg:min-h-20 mt-1 text-sm text-slate-600">{note}</p>
+      <p className="md:min-h-[12.5rem] lg:min-h-[6.25rem] mt-1 text-sm text-slate-600">{note}</p>
 
       <ul className="mt-6 flex-1 divide-y divide-slate-100 border-t border-slate-100 text-sm">
         {limits.map((l) => (

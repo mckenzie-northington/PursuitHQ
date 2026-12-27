@@ -321,8 +321,21 @@ export default function TermsPage() {
           <p>
             Student Pro, which provides additional AI credits, is available as Student Pro
             Monthly for $9 per month, or as Student Pro Semester (the &quot;Semester Pass&quot;) for
-            $29, which provides 120 days of Student Pro. Applicable sales tax is added at checkout. Payments are processed by Stripe; we do not receive or store your
+            $29, which provides 120 days of Student Pro. Applicable sales tax
+            is added at checkout. Payments are processed by Stripe; we do not receive or store your
             card details.
+          </p>
+          <p>
+            Student Pro includes a set number of AI credits for each AI feature, listed on the{" "}
+            <a href="/pricing" className="font-medium text-indigo-600 hover:text-indigo-700">
+              pricing page
+            </a>
+            . With Student Pro Monthly, you receive a full set when your plan starts and another
+            each time it renews. With Student Pro Semester, you receive a full set when your plan
+            starts and another every 30 days until it ends, which is four sets over the 120 days.
+            Unused credits do not roll over: they expire at the next refill or when your plan ends,
+            whichever comes first. Credits have no cash value and cannot be transferred to another
+            account. The one-time AI credits on the free plan do not refill.
           </p>
           <p>
             Student Pro is sold through Stripe Managed Payments. Stripe acts as the seller of record

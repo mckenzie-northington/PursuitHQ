@@ -59,7 +59,8 @@ namespace PursuitHQ.API.Services
         SubscriptionStatus Status,
         bool IsPro,
         DateTime? PlanExpiresAtUtc,
-        bool EmailVerified);
+        bool EmailVerified,
+        bool CancelAtPeriodEnd = false);
 
     public record FeatureUsage(
         AiFeature Feature,
@@ -145,6 +146,7 @@ namespace PursuitHQ.API.Services
                     u.PlanTier,
                     u.SubscriptionStatus,
                     u.PlanExpiresAtUtc,
+                    u.PlanCancelAtPeriodEnd,
                     u.EmailConfirmed
                 })
                 .FirstOrDefaultAsync(ct);
@@ -161,7 +163,8 @@ namespace PursuitHQ.API.Services
                 user.SubscriptionStatus,
                 isPro,
                 user.PlanExpiresAtUtc,
-                user.EmailConfirmed);
+                user.EmailConfirmed,
+                user.PlanCancelAtPeriodEnd);
         }
 
         // ---------- periods ----------
@@ -172,17 +175,59 @@ namespace PursuitHQ.API.Services
             return isPro ? (limit.ProLimit, limit.ProPeriod) : (limit.FreeLimit, limit.FreePeriod);
         }
 
-        public static string PeriodKeyFor(LimitPeriod period, DateTime nowUtc) =>
-            period == LimitPeriod.Lifetime
-                ? LifetimePeriodKey
-                : nowUtc.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        /// <summary>A Semester Pass refills this often, so 120 days is exactly four sets.</summary>
+        public const int PassRefillDays = 30;
 
-        public static DateTime? ResetFor(LimitPeriod period, DateTime nowUtc) =>
-            period == LimitPeriod.Lifetime
-                ? null
-                : new DateTime(nowUtc.Year, nowUtc.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(1);
+        /// <summary>
+        /// The counter a credit comes out of now, and when the next full set
+        /// arrives (null if none will).
+        ///
+        /// Pro credits follow the days paid for, not the calendar: a set that
+        /// refilled on the 1st would give a pass bought mid-month five sets
+        /// instead of four, and a new subscriber two for one payment.
+        ///   Semester Pass  - every 30 days, counted back from its end. A second
+        ///                    pass or a refund moves the end by whole blocks (as
+        ///                    long as SemesterPassDays is a multiple of 30), so
+        ///                    the current block keeps its counter.
+        ///   Monthly        - when Stripe renews it, which moves the expiry.
+        ///   Anything else  - the calendar month, in UTC.
+        /// </summary>
+        public static (string Key, DateTime? ResetsAtUtc) PeriodFor(
+            LimitPeriod period, PlanSnapshot plan, DateTime nowUtc)
+        {
+            if (period == LimitPeriod.Lifetime) return (LifetimePeriodKey, null);
 
-        private static string MonthKey(DateTime nowUtc) => PeriodKeyFor(LimitPeriod.Monthly, nowUtc);
+            if (!plan.IsPro || plan.PlanExpiresAtUtc is not { } stored)
+            {
+                return (MonthKey(nowUtc), NextMonth(nowUtc));
+            }
+
+            var planEnd = DateTime.SpecifyKind(stored, DateTimeKind.Utc);
+
+            if (plan.Tier != PlanTier.SemesterPass)
+            {
+                var renews = plan.Status == SubscriptionStatus.Active && !plan.CancelAtPeriodEnd;
+                return (KeyEnding(planEnd), renews ? planEnd : null);
+            }
+
+            var block = TimeSpan.FromDays(PassRefillDays);
+            var blocksAfterThis = (planEnd - nowUtc).Ticks / block.Ticks;
+
+            // Exactly on a boundary, the new block has begun.
+            if ((planEnd - nowUtc).Ticks % block.Ticks == 0) blocksAfterThis--;
+
+            var blockEnd = planEnd - blocksAfterThis * block;
+            return (KeyEnding(blockEnd), blocksAfterThis > 0 ? blockEnd : null);
+        }
+
+        private static string KeyEnding(DateTime endUtc) =>
+            "to:" + endUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        private static string MonthKey(DateTime nowUtc) =>
+            nowUtc.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+
+        private static DateTime NextMonth(DateTime nowUtc) =>
+            new DateTime(nowUtc.Year, nowUtc.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(1);
 
         // ---------- usage ----------
 
@@ -202,11 +247,11 @@ namespace PursuitHQ.API.Services
             foreach (var feature in Enum.GetValues<AiFeature>())
             {
                 var (limit, period) = LimitFor(feature, plan.IsPro);
-                var key = PeriodKeyFor(period, now);
+                var (key, resets) = PeriodFor(period, plan, now);
                 var used = counters.FirstOrDefault(c => c.Feature == feature && c.PeriodKey == key)?.Used ?? 0;
 
                 features.Add(new FeatureUsage(
-                    feature, limit, used, Math.Max(0, limit - used), period, ResetFor(period, now)));
+                    feature, limit, used, Math.Max(0, limit - used), period, resets));
             }
 
             var paused = !plan.IsPro && await FreeBudgetExhaustedAsync(now, ct);
@@ -223,7 +268,7 @@ namespace PursuitHQ.API.Services
             if (!plan.IsPro && await FreeBudgetExhaustedAsync(now, ct)) return false;
 
             var (limit, period) = LimitFor(feature, plan.IsPro);
-            var key = PeriodKeyFor(period, now);
+            var (key, _) = PeriodFor(period, plan, now);
 
             var used = await _db.AiUsageCounters
                 .Where(c => c.UserId == userId && c.Feature == feature && c.PeriodKey == key)
@@ -247,8 +292,7 @@ namespace PursuitHQ.API.Services
             var plan = await GetPlanAsync(userId, ct);
             var now = UtcNow;
             var (limit, period) = LimitFor(feature, plan.IsPro);
-            var key = PeriodKeyFor(period, now);
-            var resets = ResetFor(period, now);
+            var (key, resets) = PeriodFor(period, plan, now);
 
             AiReservation Denied(string reason, int used) => new()
             {
@@ -258,7 +302,7 @@ namespace PursuitHQ.API.Services
                 Limit = limit,
                 Used = used,
                 Period = period,
-                ResetsAtUtc = reason == "FreeTierPaused" ? ResetFor(LimitPeriod.Monthly, now) : resets,
+                ResetsAtUtc = reason == "FreeTierPaused" ? NextMonth(now) : resets,
                 IsFreeTier = !plan.IsPro
             };
 

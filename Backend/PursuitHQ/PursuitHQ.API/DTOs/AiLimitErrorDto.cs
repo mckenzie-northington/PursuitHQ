@@ -26,7 +26,7 @@ namespace PursuitHQ.API.DTOs
         /// <summary>"Monthly" or "Lifetime".</summary>
         public string Period { get; set; } = string.Empty;
 
-        /// <summary>When credits come back, UTC with a "Z". Null for one-time credits.</summary>
+        /// <summary>When credits come back, UTC with a "Z". Null for one-time credits, or when Pro ends first.</summary>
         public DateTime? ResetsAtUtc { get; set; }
 
         public bool IsFreeTier { get; set; }
@@ -59,8 +59,11 @@ namespace PursuitHQ.API.DTOs
                     $"You have used all {r.Limit} free {label} for this month. They reset on "
                     + $"{resets}, or upgrade to Student Pro for more.",
 
+                _ when resets is null =>
+                    $"You have used all {r.Limit} {label}, and your Student Pro ends before they refill.",
+
                 _ =>
-                    $"You have used all {r.Limit} {label} for this month. They reset on {resets}."
+                    $"You have used all {r.Limit} {label} for this month. They refill on {resets}."
             };
 
             return new AiLimitErrorDto

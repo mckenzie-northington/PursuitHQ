@@ -81,7 +81,7 @@ namespace PursuitHQ.API.Controllers
         /// <summary>"Monthly" or "Lifetime".</summary>
         public string Period { get; set; } = string.Empty;
 
-        /// <summary>UTC with a "Z". Null for one-time credits.</summary>
+        /// <summary>UTC with a "Z". Null for one-time credits, or when Pro ends first.</summary>
         public DateTime? ResetsAtUtc { get; set; }
     }
 }

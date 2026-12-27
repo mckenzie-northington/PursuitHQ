@@ -13,7 +13,7 @@ namespace PursuitHQ.Tests
 {
     /// <summary>
     /// AI credits are money. These tests hold the rules that keep them honest:
-    /// limits are enforced, a new month starts at zero, a failed call gives the
+    /// limits are enforced, credits refill once per period paid for, a failed call gives the
     /// credit back, requests sent at once cannot beat the limit, an expired
     /// pass is Free, and one student's usage never touches another's.
     /// </summary>
@@ -165,29 +165,94 @@ namespace PursuitHQ.Tests
             Assert.Null(refused.ResetsAtUtc);
         }
 
-        [Fact]
-        public async Task Monthly_limits_start_at_zero_in_a_new_month()
+        private static async Task UseAllSyllabusImports(EntitlementService service)
         {
-            using var fixture = WithUsers(Alice);
-            MakePro(fixture.Db, Alice, PlanTier.ProMonthly, SubscriptionStatus.Active, December.AddDays(60));
-            var time = new FixedTime(December);
-            var service = Service(fixture.Db, time);
-
             for (var i = 0; i < 10; i++)
             {
                 Assert.True((await service.ReserveAsync(Alice, AiFeature.SyllabusImport)).Granted);
             }
 
+            Assert.False((await service.ReserveAsync(Alice, AiFeature.SyllabusImport)).Granted);
+        }
+
+        [Fact]
+        public async Task A_semester_pass_gives_exactly_four_sets_of_credits()
+        {
+            using var fixture = WithUsers(Alice);
+            var ends = December.AddDays(120);
+            MakePro(fixture.Db, Alice, PlanTier.SemesterPass, SubscriptionStatus.Active, ends);
+            var time = new FixedTime(December);
+            var service = Service(fixture.Db, time);
+
+            for (var set = 1; set <= 4; set++)
+            {
+                await UseAllSyllabusImports(service);
+
+                // Still none a second before the refill, whatever the calendar says.
+                var refill = December.AddDays(30 * set);
+                time.Now = new DateTimeOffset(refill.AddSeconds(-1));
+                var refused = await service.ReserveAsync(Alice, AiFeature.SyllabusImport);
+                Assert.False(refused.Granted);
+                Assert.Equal(set < 4 ? refill : null, refused.ResetsAtUtc);
+
+                time.Now = new DateTimeOffset(refill);
+            }
+
+            Assert.False((await service.GetPlanAsync(Alice)).IsPro);
+        }
+
+        [Fact]
+        public async Task A_second_pass_adds_sets_without_refilling_the_current_one()
+        {
+            using var fixture = WithUsers(Alice);
+            MakePro(fixture.Db, Alice, PlanTier.SemesterPass, SubscriptionStatus.Active, December.AddDays(10));
+            var service = Service(fixture.Db, new FixedTime(December));
+            await UseAllSyllabusImports(service);
+
+            MakePro(fixture.Db, Alice, PlanTier.SemesterPass, SubscriptionStatus.Active, December.AddDays(130));
+
             var refused = await service.ReserveAsync(Alice, AiFeature.SyllabusImport);
             Assert.False(refused.Granted);
-            Assert.Equal(new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc), refused.ResetsAtUtc);
+            Assert.Equal(December.AddDays(10), refused.ResetsAtUtc);
+        }
 
-            // One second into January, with no reset job anywhere.
-            time.Now = new DateTimeOffset(new DateTime(2027, 1, 1, 0, 0, 1, DateTimeKind.Utc));
+        [Fact]
+        public async Task Monthly_credits_refill_when_the_subscription_renews_not_on_the_first()
+        {
+            using var fixture = WithUsers(Alice);
+            var renews = December.AddMonths(1);
+            MakePro(fixture.Db, Alice, PlanTier.ProMonthly, SubscriptionStatus.Active, renews);
+            var time = new FixedTime(December);
+            var service = Service(fixture.Db, time);
+            await UseAllSyllabusImports(service);
 
-            var january = await service.ReserveAsync(Alice, AiFeature.SyllabusImport);
-            Assert.True(january.Granted);
-            Assert.Equal(1, january.Used);
+            time.Now = new DateTimeOffset(new DateTime(2027, 1, 2, 0, 0, 0, DateTimeKind.Utc));
+            var refused = await service.ReserveAsync(Alice, AiFeature.SyllabusImport);
+            Assert.False(refused.Granted);
+            Assert.Equal(renews, refused.ResetsAtUtc);
+
+            // Stripe took the next payment and moved the period on.
+            time.Now = new DateTimeOffset(renews.AddMinutes(1));
+            MakePro(fixture.Db, Alice, PlanTier.ProMonthly, SubscriptionStatus.Active, renews.AddMonths(1));
+
+            var renewed = await service.ReserveAsync(Alice, AiFeature.SyllabusImport);
+            Assert.True(renewed.Granted);
+            Assert.Equal(1, renewed.Used);
+        }
+
+        [Fact]
+        public async Task A_cancelled_subscription_promises_no_refill()
+        {
+            using var fixture = WithUsers(Alice);
+            MakePro(fixture.Db, Alice, PlanTier.ProMonthly, SubscriptionStatus.Active, December.AddDays(20));
+            fixture.Db.Users.Single(u => u.Id == Alice).PlanCancelAtPeriodEnd = true;
+            fixture.Db.SaveChanges();
+            var service = Service(fixture.Db, new FixedTime(December));
+            await UseAllSyllabusImports(service);
+
+            var refused = await service.ReserveAsync(Alice, AiFeature.SyllabusImport);
+            Assert.Null(refused.ResetsAtUtc);
+            Assert.Contains("ends before they refill", PursuitHQ.API.DTOs.AiLimitErrorDto.From(refused).Message);
         }
 
         [Fact]

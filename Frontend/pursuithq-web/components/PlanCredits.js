@@ -144,7 +144,9 @@ export default function PlanCredits({ card }) {
                   <p className="text-xs text-slate-500">
                     {f.period === "Lifetime"
                       ? "One-time, doesn't refill"
-                      : `Resets ${formatResetDate(f.resetsAtUtc)}`}
+                      : f.resetsAtUtc
+                        ? `Refills ${formatResetDate(f.resetsAtUtc)}`
+                        : "Last set before your plan ends"}
                   </p>
                 </div>
                 <p className="text-sm text-slate-700">

@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { billing } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
-import { PLAN_LIMITS, PRO_MONTHLY, SEMESTER_PASS } from "@/lib/plans";
+import { CREDIT_REFILLS, PLAN_LIMITS, PRO_MONTHLY, SEMESTER_PASS } from "@/lib/plans";
 import { SUPPORT_EMAIL, supportMailto } from "@/lib/support";
 
 export default function PricingPage() {
@@ -184,6 +184,8 @@ export default function PricingPage() {
         </table>
       </div>
 
+      <p className="mt-3 text-sm text-slate-700">{CREDIT_REFILLS}</p>
+
       <p className="mt-6 text-sm text-slate-600">
         By buying Student Pro you agree to the{" "}
         <Link href="/terms" className="font-medium text-indigo-600 hover:underline">
@@ -193,7 +195,7 @@ export default function PricingPage() {
         <Link href="/refunds" className="font-medium text-indigo-600 hover:underline">
           Refund and Cancellation Policy
         </Link>
-        , and confirm that you are 18 or older or have a parent or guardian&apos;s permission.
+        . If you are under 18, you can still buy it with a parent or guardian&apos;s permission.
         Monthly plans renew every month until you cancel, which you can do any time in Settings →
         Plan &amp; AI credits → Manage billing. Not happy with your first purchase? Ask for a full
         refund within 7 days.

@@ -72,6 +72,7 @@ export default function RefundsPage() {
             </li>
             <li>You may request a full refund within {REFUND_DAYS} days of your first purchase.</li>
             <li>Billing errors are refunded in full, whenever they occurred.</li>
+            <li>Unused AI credits do not roll over.</li>
             <li>
               For any billing question, contact <Email subject="Billing question" />.
             </li>
@@ -96,6 +97,11 @@ export default function RefundsPage() {
               sales tax, for 120 days of Student Pro. It does not renew.
             </li>
           </ul>
+          <p>
+            AI credits refill each time a monthly plan renews, and every 30 days on Student Pro
+            Semester (four full sets over the 120 days). Unused credits do not roll over: they
+            expire at the next refill or when your plan ends, whichever comes first.
+          </p>
           <p>
             Payments are processed by Stripe. We do not receive or store your card details. The price
             and any tax are shown on the checkout page before you pay. Stripe sends you a receipt by
@@ -143,7 +149,10 @@ export default function RefundsPage() {
           <ul className="list-disc space-y-1.5 pl-5">
             <li>monthly renewals that were not cancelled before the renewal date;</li>
             <li>any unused portion of a billing period or Semester Pass; and</li>
-            <li>unused AI credits, which are a usage allowance rather than individual purchases.</li>
+            <li>
+              unused AI credits, including credits that expired at a refill or when your plan ended.
+              They are a usage allowance rather than individual purchases.
+            </li>
           </ul>
           <p>
             If you believe your situation warrants an exception, please contact us. We review every

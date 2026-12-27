@@ -16,7 +16,7 @@ first proposed in §6.
 | Always free | Courses, calendar, assignments, group chats |
 | Auth | Keep the custom JWT + 2FA. No third-party auth provider |
 | Free AI | **One-time starter credits per account** (never reset), except syllabus imports (monthly) |
-| Pro AI | Monthly, UTC calendar month. A new month starts at zero; no reset job |
+| Pro AI | A full set per period paid for: every 30 days on a Semester Pass, at each renewal on monthly. No reset job |
 | Free-tier budget cap | All free users together may spend at most `Plans:FreeMonthlyBudgetUsd` (default **$15**) of AI per UTC month. After that, free AI pauses until the 1st with an upgrade message. Pro is never affected |
 | Email verification | **Required before any AI credit works.** One starter pack per verified email |
 | Billing/usage timestamps | UTC, names end in `Utc`, commented why |
@@ -38,6 +38,8 @@ first proposed in §6.
 - Grading a test's written answers is included in that test's credit, with at
   most **2** graded submissions per test.
 - Each limit has a period in config, `Lifetime` or `Monthly`, per plan.
+- Pro credits refill by what was paid for, not on the 1st: every 30 days for a
+  Semester Pass (120 days, so four sets) and at each renewal for monthly.
 - Pages say "10 total", not "10 to start", so nobody expects a monthly refill.
 - Existing users get a fresh starter pack when this ships.
 - An expired Semester Pass counts as Free. Starter credits already used stay
@@ -51,8 +53,7 @@ Cost ceiling:
   (study chat ~$1.76, study tools ~$1.32, resume ~$0.15, matches ~$0.16,
   syllabus ~$0.18). 80 homework problems, all very hard, add about $3.30, so
   about **$6.90** in all. After fees $9 leaves ~$8.30 a month and a $29 pass
-  ~$6.90 a month. Credits reset on the 1st, so a pass bought mid-month gets five
-  sets, not four, and can then cost more than it earns. Everyday
+  ~$6.90 a month. Everyday
   problems cost less, but have not been measured on this model yet.
 - Homework help will move to `gemini-4-hydrogen` at low thinking once photos
   are checked on it (the figures above assume it), because a wrong

@@ -62,7 +62,10 @@ namespace PursuitHQ.API.Models
 
         public AiFeature Feature { get; set; }
 
-        /// <summary>"yyyy-MM" in UTC, or "lifetime".</summary>
+        /// <summary>
+        /// "lifetime", "to:yyyy-MM-dd" (the end of a Pro credit period) or
+        /// "yyyy-MM", in UTC. See EntitlementService.PeriodFor.
+        /// </summary>
         public string PeriodKey { get; set; } = string.Empty;
 
         public int Used { get; set; }

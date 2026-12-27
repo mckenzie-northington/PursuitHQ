@@ -40,7 +40,8 @@ namespace PursuitHQ.API.Controllers
                     u.SubscriptionStatus,
                     u.PlanExpiresAtUtc,
                     u.PlanCancelAtPeriodEnd,
-                    u.StripeCustomerId
+                    u.StripeCustomerId,
+                    u.DateOfBirth
                 })
                 .FirstOrDefaultAsync(ct);
 
@@ -57,7 +58,8 @@ namespace PursuitHQ.API.Controllers
                 PastDue = isPro && user.SubscriptionStatus == SubscriptionStatus.PastDue,
                 CancelAtPeriodEnd = isPro && user.PlanCancelAtPeriodEnd,
                 PlanExpiresAtUtc = user.PlanExpiresAtUtc is { } at ? DateTime.SpecifyKind(at, DateTimeKind.Utc) : null,
-                CanManage = _billing.Options.Enabled && !string.IsNullOrEmpty(user.StripeCustomerId)
+                CanManage = _billing.Options.Enabled && !string.IsNullOrEmpty(user.StripeCustomerId),
+                NeedsGuardianPermission = AgePolicy.NeedsGuardianPermission(user.DateOfBirth, AgePolicy.Today)
             });
         }
 
@@ -142,5 +144,8 @@ namespace PursuitHQ.API.Controllers
 
         /// <summary>Has a Stripe customer, so the portal has something to show.</summary>
         public bool CanManage { get; set; }
+
+        /// <summary>Under 18 or unknown: the pricing page asks for a parent or guardian's permission.</summary>
+        public bool NeedsGuardianPermission { get; set; }
     }
 }

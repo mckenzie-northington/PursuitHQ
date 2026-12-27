@@ -19,15 +19,18 @@ namespace PursuitHQ.API.Controllers
     public class AuthController : ControllerBase
     {
         /// <summary>
-        /// The youngest somebody may be to hold an account.
+        /// What somebody below the minimum age is told, at sign-up and after.
         ///
-        /// Sixteen rather than thirteen: the rules protecting children are
-        /// strict, vary by country and state, and are a poor fit for a project
-        /// maintained by one person. Setting the line above where most of them
-        /// begin is the proportionate answer for an app aimed at college
-        /// students in the first place.
+        /// Deliberately silent about the age itself. Naming the line ("you need
+        /// to be 16") tells a 14-year-old exactly which year to type next time;
+        /// the FTC's guidance on age screens says not to. The same words cover a
+        /// date that makes no sense, so a refusal never reads as "try another".
         /// </summary>
-        private const int MinimumAge = 16;
+        private const string AgeRefusal =
+            "Sorry, we can't create a PursuitHQ account for you. If you think this is a mistake, email support.";
+
+        private const string AgeBlocked =
+            "Sorry, this account can't be used. If you think this is a mistake, email support.";
 
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
@@ -78,14 +81,11 @@ namespace PursuitHQ.API.Controllers
                     "You need to accept the terms and privacy policy to create an account."));
             }
 
-            if (dto.DateOfBirth is not DateOnly birthday || !IsOldEnough(birthday))
+            if (dto.DateOfBirth is not DateOnly birthday || !AgePolicy.IsOldEnough(birthday, AgePolicy.Today))
             {
-                // One message for "too young" and for "that date makes no
-                // sense", so a refusal does not read as an invitation to try
-                // again with a different year.
-                return BadRequest(new ApiErrorDto(
-                    "AgeRequirement",
-                    $"You need to be at least {MinimumAge} to use PursuitHQ."));
+                // Before anything else is looked at or stored: nothing about
+                // somebody too young is kept, not even a failed attempt.
+                return BadRequest(new ApiErrorDto("AgeRequirement", AgeRefusal));
             }
 
             var existing = await _userManager.FindByEmailAsync(dto.Email);
@@ -204,6 +204,13 @@ namespace PursuitHQ.API.Controllers
             }
 
             await _userManager.ResetAccessFailedCountAsync(user);
+
+            // An account found to be under the minimum age stays shut, with or
+            // without two-step.
+            if (AgePolicy.IsBlocked(user.DateOfBirth, AgePolicy.Today))
+            {
+                return StatusCode(403, new ApiErrorDto("AgeRequirement", AgeBlocked));
+            }
 
             // The password was right. With two-step on, that is only half of
             // it: what goes back names the user and grants nothing at all
@@ -484,6 +491,61 @@ namespace PursuitHQ.API.Controllers
             var user = await GetCurrentUserAsync();
             if (user is null) return Unauthorized();
 
+            // A token issued before the account was blocked still has up to an
+            // hour to run. The website loads this first, and signs out on 403.
+            if (AgePolicy.IsBlocked(user.DateOfBirth, AgePolicy.Today))
+            {
+                return StatusCode(403, new ApiErrorDto("AgeRequirement", AgeBlocked));
+            }
+
+            return Ok(ToProfileDto(user));
+        }
+
+        /// <summary>
+        /// Answers the one-time date-of-birth question, for accounts made before
+        /// sign-up asked.
+        ///
+        /// Once only: a date already on the account is not replaced here. Under
+        /// the minimum age, the date is still saved - that is what keeps the
+        /// account shut - and the answer is the same neutral refusal sign-up
+        /// gives. Nothing is deleted automatically; a typo should not cost
+        /// somebody their coursework. Support removes an account that really is
+        /// under age, as the terms say.
+        /// </summary>
+        [HttpPut("me/date-of-birth")]
+        [Authorize]
+        public async Task<ActionResult<UserProfileDto>> SetDateOfBirth(SetDateOfBirthDto dto)
+        {
+            var user = await GetCurrentUserAsync();
+            if (user is null) return Unauthorized();
+
+            if (user.DateOfBirth is not null)
+            {
+                return Conflict(new ApiErrorDto(
+                    "DateOfBirthAlreadySet",
+                    "Your date of birth is already saved. To correct it, email support."));
+            }
+
+            var today = AgePolicy.Today;
+            if (dto.DateOfBirth is not DateOnly birthday || AgePolicy.AgeOn(birthday, today) is null)
+            {
+                return BadRequest(new ApiErrorDto("InvalidDateOfBirth", "Check the date and try again."));
+            }
+
+            user.DateOfBirth = birthday;
+
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                return BadRequest(new ApiErrorDto("UpdateFailed", "Could not save your date of birth."));
+            }
+
+            if (AgePolicy.IsBlocked(birthday, today))
+            {
+                _logger.LogWarning("Account {UserId} gave a date of birth under the minimum age and is now blocked.", user.Id);
+                return StatusCode(403, new ApiErrorDto("AgeRequirement", AgeBlocked));
+            }
+
             return Ok(ToProfileDto(user));
         }
 
@@ -665,24 +727,6 @@ namespace PursuitHQ.API.Controllers
             }
 
             return NoContent();
-        }
-
-        /// <summary>
-        /// Whether somebody born on this date has already had their birthday
-        /// this year, rather than simply subtracting the years.
-        /// </summary>
-        private static bool IsOldEnough(DateOnly birthday)
-        {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-
-            // A date in the future, or one implying somebody older than anyone
-            // alive, is a typo or a probe rather than an answer.
-            if (birthday > today || birthday.Year < today.Year - 120) return false;
-
-            var age = today.Year - birthday.Year;
-            if (birthday > today.AddYears(-age)) age--;
-
-            return age >= MinimumAge;
         }
 
         // ---------- helpers ----------
@@ -1026,6 +1070,8 @@ namespace PursuitHQ.API.Controllers
             HasPhoto = !string.IsNullOrEmpty(user.PhotoPath),
             HasSeenTour = user.HasSeenTour,
             EmailVerified = user.EmailConfirmed,
+            NeedsDateOfBirth = user.DateOfBirth is null,
+            NeedsGuardianPermission = AgePolicy.NeedsGuardianPermission(user.DateOfBirth, AgePolicy.Today),
             CreatedAt = user.CreatedAt
         };
     }

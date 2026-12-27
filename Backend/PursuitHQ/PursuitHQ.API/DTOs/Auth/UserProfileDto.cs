@@ -37,6 +37,18 @@ namespace PursuitHQ.API.DTOs.Auth
         /// </summary>
         public bool EmailVerified { get; set; }
 
+        /// <summary>
+        /// The account predates the date-of-birth question and has not answered
+        /// it. The website asks, once, before anything else.
+        /// </summary>
+        public bool NeedsDateOfBirth { get; set; }
+
+        /// <summary>
+        /// Under 18, or not known: buying Student Pro needs a parent or
+        /// guardian's permission. The date of birth itself is never sent.
+        /// </summary>
+        public bool NeedsGuardianPermission { get; set; }
+
         public DateTime CreatedAt { get; set; }
     }
 }

@@ -1,5 +1,6 @@
 import { IBM_Plex_Sans, Newsreader } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
+import DateOfBirthPrompt from "@/components/DateOfBirthPrompt";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import NavBar from "@/components/NavBar";
 import TourGuide from "@/components/TourGuide";
@@ -98,6 +99,10 @@ export default function RootLayout({ children }) {
             {/* One for the whole app: lib/api.js announces every refused AI
                 credit, so pages with AI buttons need nothing of their own. */}
             <UpgradeModal />
+
+            {/* Accounts from before sign-up asked for a date of birth: asked
+                once, over everything, until answered. */}
+            <DateOfBirthPrompt />
           </AuthProvider>
         </ThemeProvider>
       </body>

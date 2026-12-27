@@ -456,6 +456,9 @@ export const auth = {
   /** Only the zone. updateProfile would blank every field it was not given. */
   updateTimeZone: (timeZone) => api.put("/api/auth/me/timezone", { timeZone }),
 
+  /** The one-time question for accounts made before sign-up asked. "YYYY-MM-DD". */
+  setDateOfBirth: (dateOfBirth) => api.put("/api/auth/me/date-of-birth", { dateOfBirth }),
+
   /**
    * Marks the walkthrough as seen, or false to ask for it again. Returns the
    * updated profile, so the caller can put it straight into updateUser.

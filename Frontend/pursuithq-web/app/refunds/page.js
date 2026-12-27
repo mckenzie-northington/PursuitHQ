@@ -145,6 +145,11 @@ export default function RefundsPage() {
             <li>paying but never getting Student Pro;</li>
             <li>Student Pro&apos;s AI features not working for a large part of the time you paid for.</li>
           </ul>
+          <p>
+            We also give a full refund, whenever it happened, if someone under 18 bought Student
+            Pro without a parent or guardian&apos;s permission. The parent or guardian can email
+            support to ask.
+          </p>
         </Section>
 
         <Section id="after" title="What happens after a refund">

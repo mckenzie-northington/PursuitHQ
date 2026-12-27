@@ -85,6 +85,15 @@ export default function PricingPage() {
         </p>
       )}
 
+      {/* Under 18, or a date of birth not given yet. Shown before the
+          buttons, not buried in the agreement line under them. */}
+      {!isPro && status?.needsGuardianPermission && (
+        <p className="mt-6 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          If you&apos;re under 18, ask a parent or guardian before you buy, and have them pay or
+          agree to the payment.
+        </p>
+      )}
+
       <div className="mt-8 grid gap-4 md:grid-cols-2">
         {[PRO_MONTHLY, SEMESTER_PASS].map((offer) => (
           <div key={offer.plan} className="flex flex-col rounded-xl border border-slate-200 bg-white p-6">
@@ -156,7 +165,8 @@ export default function PricingPage() {
         <Link href="/refunds" className="font-medium text-indigo-600 hover:underline">
           Refund and cancellation policy
         </Link>
-        . Monthly plans renew every month until you cancel, which you can do any time in Settings →
+        , and confirm that you are 18 or older or have a parent or guardian&apos;s permission.
+        Monthly plans renew every month until you cancel, which you can do any time in Settings →
         Plan &amp; AI credits → Manage billing. Not happy with your first purchase? Ask for a full
         refund within 7 days.
       </p>

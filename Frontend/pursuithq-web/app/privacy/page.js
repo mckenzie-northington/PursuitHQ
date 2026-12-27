@@ -27,7 +27,7 @@ export const metadata = {
     "What PursuitHQ stores, who else it is sent to, and what you can change or delete.",
 };
 
-const LAST_UPDATED = "29 October 2026";
+const LAST_UPDATED = "26 December 2026";
 
 const SECTIONS = [
   { id: "who", title: "Who runs PursuitHQ" },
@@ -71,6 +71,7 @@ const LABEL = [
   ["Get a copy of your data", "By emailing support. There is no self-serve export yet."],
   ["Encrypted in transit", "Yes, everywhere."],
   ["Two-step verification", "Available, and worth turning on."],
+  ["Payment details", "Handled by Stripe. PursuitHQ never sees or stores your card."],
   ["Minimum age", "16."],
 ];
 
@@ -192,6 +193,7 @@ export default function PrivacyPage() {
               "Your email address, which is also how you sign in.",
               "A password. It is stored only as a PBKDF2 hash, through ASP.NET Identity. The password you typed is never written down anywhere, so nobody - including whoever is running the app - can read it back.",
               "Your time zone, so that due dates and reminder times mean what you expect.",
+              "Your date of birth, to check you are old enough to have an account and to tell you when buying Student Pro needs a parent or guardian's permission. It is never shown to anyone, including other students.",
               "The date the account was created.",
             ]}
           />
@@ -200,6 +202,13 @@ export default function PrivacyPage() {
             your school, your major, your graduation year, your education level
             (not set, high school, college, university, or other) and a profile
             photo. You can leave all of it blank and the app still works.
+          </p>
+          <p>
+            If you buy Student Pro, you type your card into Stripe&apos;s checkout page, not into
+            PursuitHQ. PursuitHQ keeps only what it needs to know which plan you have: your
+            Stripe customer and subscription ids, the plan, its status and when it renews or
+            ends, and which Semester Pass purchases you made. It never receives your card
+            number.
           </p>
         </Section>
 
@@ -334,6 +343,7 @@ export default function PrivacyPage() {
               "Cloudflare R2 - stores uploaded files: study materials, message attachments and profile photos.",
               "Vercel - hosts the website.",
               "Render - hosts the API.",
+              "Stripe - takes payments for Student Pro, if you buy it. Stripe receives your name, your email address, your card and your billing address, and keeps the payment records the law requires it to keep. Through Stripe Managed Payments, Stripe is also the seller on record and handles sales tax.",
             ]}
           />
           <p>
@@ -501,7 +511,7 @@ export default function PrivacyPage() {
           <p>
             Deleting something here does not reach into the companies in section{" "}
             {n("third-parties")}. Database backups at Neon, email delivery logs
-            at Resend and abuse-detection logs at Google each have their own
+            at Resend, payment records at Stripe and abuse-detection logs at Google each have their own
             retention, set by them and not by PursuitHQ. In practice that means a
             deleted item can persist in somebody&apos;s backup for a while after
             it is gone from here. That is true of essentially every web app, and
@@ -552,9 +562,10 @@ export default function PrivacyPage() {
 
         <Section id="age" number={n("age")} title="Age">
           <p>
-            You have to be at least 16 to have a PursuitHQ account. If an account
-            turns out to belong to somebody younger, it will be removed along with
-            the data attached to it.
+            You have to be at least 16 to have a PursuitHQ account. Sign-up asks
+            for your date of birth, and an account whose date of birth is under
+            16 cannot be used. If an account turns out to belong to somebody
+            younger, it will be removed along with the data attached to it.
           </p>
         </Section>
 

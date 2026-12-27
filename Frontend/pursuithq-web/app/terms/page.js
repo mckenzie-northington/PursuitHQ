@@ -157,9 +157,9 @@ export default function TermsPage() {
 
         <Section id="who" number={n("who")} title="Who can use it">
           <p>
-            You must be at least 16 years old to create an account. A check for
-            this is being added to registration; in the meantime, the rule still
-            applies. If an account turns out to belong to somebody under 16, it
+            You must be at least 16 years old to create an account. Sign-up asks
+            for your date of birth, and accounts made before it did are asked
+            once. If an account turns out to belong to somebody under 16, it
             will be removed.
           </p>
           <p>
@@ -340,6 +340,13 @@ export default function TermsPage() {
             A monthly plan renews every month until you cancel it, which you can do at any time
             in Settings → Plan &amp; AI credits → Manage billing. It then runs to the end of the
             month you paid for. A Semester Pass does not renew.
+          </p>
+          <p>
+            If you are under 18, ask a parent or guardian before you buy Student Pro, and have
+            them pay or agree to the payment. By buying it, you confirm that you are 18 or older
+            or that a parent or guardian has agreed. If a purchase was made by someone under 18
+            without that permission, a parent or guardian can email support and it will be
+            refunded in full.
           </p>
           <p>
             You can get a full refund within 7 days of your first purchase, and any billing

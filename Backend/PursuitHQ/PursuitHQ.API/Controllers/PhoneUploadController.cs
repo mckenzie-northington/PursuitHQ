@@ -37,7 +37,7 @@ namespace PursuitHQ.API.Controllers
         public async Task<IActionResult> Send([FromForm] PhonePhotoDto dto, CancellationToken ct)
         {
             // Before decoding anything: a stranger with no code gets no work done.
-            if (!await _phone.IsOpenAsync(dto.Code, ct)) return Expired();
+            if (await RefusalAsync(dto.Code, ct) is { } refusal) return refusal;
 
             if (dto.Photo is not { Length: > 0 })
             {
@@ -49,7 +49,10 @@ namespace PursuitHQ.API.Controllers
                 await using var upload = dto.Photo.OpenReadStream();
                 var photo = await _photos.EncodeAsync(upload, ct);
 
-                return await _phone.TryAddAsync(dto.Code, photo, ct) ? NoContent() : Expired();
+                if (await _phone.TryAddAsync(dto.Code, photo, ct)) return NoContent();
+
+                // Something changed while the photo was being read.
+                return await RefusalAsync(dto.Code, ct) ?? NotCollected();
             }
             catch (InvalidImageException ex)
             {
@@ -57,9 +60,19 @@ namespace PursuitHQ.API.Controllers
             }
         }
 
-        private ObjectResult Expired() =>
-            StatusCode(410, new ApiErrorDto(
-                "LinkExpired",
-                "This code has expired or was already used. Get a new one on your computer and scan it again."));
+        private async Task<ObjectResult?> RefusalAsync(string code, CancellationToken ct) =>
+            await _phone.StateAsync(code, ct) switch
+            {
+                PhoneLinkState.Ready => null,
+                PhoneLinkState.PhotoWaiting => NotCollected(),
+                _ => StatusCode(410, new ApiErrorDto(
+                    "LinkExpired",
+                    "This code no longer works. Get a new one on your computer and scan it."))
+            };
+
+        private ObjectResult NotCollected() =>
+            StatusCode(409, new ApiErrorDto(
+                "PhotoWaiting",
+                "Your computer hasn't picked up the last photo yet. Open Homework help on it, then send this one again."));
     }
 }

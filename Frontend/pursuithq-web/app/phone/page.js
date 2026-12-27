@@ -3,8 +3,8 @@
 // ---------------------------------------------------------------------------
 // What a phone opens after scanning the QR code on Homework help.
 //
-// Usually not signed in, so it can do one thing: send a photo to the computer
-// showing the code. The code is after the # in the address.
+// Usually not signed in, so it can do one thing: send photos to the computer
+// that showed the code. The code is after the # in the address.
 // ---------------------------------------------------------------------------
 
 import { useState } from "react";
@@ -12,8 +12,23 @@ import { homework as homeworkApi } from "@/lib/api";
 import { preparePhoto } from "@/lib/photo";
 import FileButton from "@/components/FileButton";
 
+/**
+ * The computer collects one photo at a time, every couple of seconds. A second
+ * one sent too soon gets a 409, so wait a moment and send it again.
+ */
+async function deliver(code, photo) {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await homeworkApi.sendPhonePhoto(code, photo);
+    } catch (err) {
+      if (err.status !== 409 || tries === 4) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 2_500));
+    }
+  }
+}
+
 export default function PhonePage() {
-  // ready | sending | sent | expired
+  // ready | sending | sent | expired. "sent" can send the next one.
   const [state, setState] = useState("ready");
   const [error, setError] = useState("");
 
@@ -28,7 +43,7 @@ export default function PhonePage() {
     setError("");
 
     try {
-      await homeworkApi.sendPhonePhoto(code, await preparePhoto(file));
+      await deliver(code, await preparePhoto(file));
       setState("sent");
     } catch (err) {
       if (err.status === 410) {
@@ -50,13 +65,13 @@ export default function PhonePage() {
         {state === "sent" ? (
           <>
             <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight">Photo sent</h1>
-            <p className="mt-2 text-slate-600">It&apos;s on your computer now. You can close this page.</p>
+            <p className="mt-2 text-slate-600">It&apos;s on its way to your computer. Keep this page open for the next problem.</p>
           </>
         ) : state === "expired" ? (
           <>
-            <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight">This code has run out</h1>
+            <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight">This code no longer works</h1>
             <p className="mt-2 text-slate-600">
-              Each code works once, for 10 minutes. Get a new one on your computer and scan it.
+              Your phone disconnects after an hour without a photo. Get a new code on your computer and scan it.
             </p>
           </>
         ) : (
@@ -71,7 +86,7 @@ export default function PhonePage() {
         )}
       </div>
 
-      {(state === "ready" || sending) && (
+      {state !== "expired" && (
         <div className="mt-8 flex flex-col gap-3">
           <FileButton
             accept="image/*"
@@ -80,7 +95,7 @@ export default function PhonePage() {
             disabled={sending}
             className="rounded-md bg-indigo-600 px-4 py-3 font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           >
-            Take a photo
+            {state === "sent" ? "Photograph the next problem" : "Take a photo"}
           </FileButton>
           <FileButton
             accept="image/*"

@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { courses as coursesApi, homework as homeworkApi, isAiLimitError } from "@/lib/api";
 import { preparePhoto } from "@/lib/photo";
+import { usePhoneLink } from "@/lib/usePhoneLink";
 import { useAuth } from "@/components/AuthProvider";
 import AiNotice from "@/components/AiNotice";
 import FileButton from "@/components/FileButton";
@@ -21,6 +22,8 @@ const secondary =
 const field =
   "mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500";
 
+const EMPTY_DRAFT = { text: "", file: null, photoUrl: null };
+
 /** Keeps the open problem in the address, so a refresh or the back button finds it. */
 function rememberInUrl(id) {
   window.history.replaceState(null, "", id ? `/study/homework?problem=${id}` : "/study/homework");
@@ -34,6 +37,30 @@ export default function HomeworkPage() {
   const [problem, setProblem] = useState(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
+
+  // The form's contents live here, because a photo can arrive from the phone
+  // while a solved problem is on screen. The course carries over: the next
+  // problem is usually from the same homework.
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [courseId, setCourseId] = useState("");
+  // "hint" or "solution" while one is being worked out.
+  const [solving, setSolving] = useState(null);
+
+  // Photos that arrived while another problem was still in hand.
+  const [queue, setQueue] = useState([]);
+  const [showingCode, setShowingCode] = useState(false);
+
+  const phone = usePhoneLink((photo) => {
+    setShowingCode(false);
+    if (solving || queue.length > 0 || (!problem && draft.file)) setQueue((list) => [...list, photo]);
+    else startWith(photo);
+  });
+
+  // The preview is a temporary address the browser holds until told not to.
+  const { photoUrl } = draft;
+  useEffect(() => () => {
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+  }, [photoUrl]);
 
   useEffect(() => {
     if (loading || !user) return;
@@ -68,6 +95,52 @@ export default function HomeworkPage() {
     setProblem(next);
     rememberInUrl(next?.id);
     window.scrollTo({ top: 0 });
+  }
+
+  /** Opens the form with this file in it, keeping anything already typed. */
+  function startWith(file) {
+    // The form is in use, even if an older problem is on screen.
+    if (solving) {
+      setQueue((list) => [...list, file]);
+      return;
+    }
+
+    if (problem) show(null);
+    setError("");
+    setDraft((d) => ({
+      ...d,
+      file,
+      photoUrl: file.type === "application/pdf" ? null : URL.createObjectURL(file),
+    }));
+  }
+
+  function startNext() {
+    startWith(queue[0]);
+    setQueue((list) => list.slice(1));
+  }
+
+  async function chooseFile(chosen) {
+    setError("");
+
+    if (chosen.type === "application/pdf") {
+      if (chosen.size > MAX_PDF_BYTES) {
+        setError("That PDF is over 10MB. Try a smaller one, or a photo of just the problem.");
+      } else {
+        startWith(chosen);
+      }
+      return;
+    }
+
+    try {
+      startWith(await preparePhoto(chosen));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  function openPhone() {
+    setShowingCode(true);
+    if (!phone.started) phone.connect();
   }
 
   async function open(id) {
@@ -115,17 +188,38 @@ export default function HomeworkPage() {
         </div>
       )}
 
+      {(phone.connected || queue.length > 0) && (
+        <PhoneBar
+          connected={phone.connected}
+          waiting={queue.length}
+          busy={Boolean(solving)}
+          onNext={startNext}
+          onDisconnect={phone.disconnect}
+          error={phone.error}
+        />
+      )}
+
       {problem ? (
         <Problem
           key={problem.id}
           problem={problem}
           onChange={setProblem}
-          onNew={() => show(null)}
+          onNew={() => (queue.length > 0 && !solving ? startNext() : show(null))}
+          onPhoto={chooseFile}
         />
       ) : (
         <AskForm
           courseList={courseList}
+          courseId={courseId}
+          onCourse={setCourseId}
+          draft={draft}
+          onDraft={setDraft}
+          busy={solving}
+          onBusy={setSolving}
+          onFile={chooseFile}
+          onUsePhone={phone.connected ? null : openPhone}
           onSolved={(solved) => {
+            setDraft(EMPTY_DRAFT);
             setHistory((list) => [solved, ...list]);
             show(solved);
           }}
@@ -166,6 +260,36 @@ export default function HomeworkPage() {
           ))}
         </ul>
       )}
+
+      {showingCode && <PhonePhotoDialog phone={phone} onClose={() => setShowingCode(false)} />}
+    </div>
+  );
+}
+
+/** Says the phone is connected, and holds the photos that are waiting. */
+function PhoneBar({ connected, waiting, busy, onNext, onDisconnect, error }) {
+  return (
+    <div className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p role="status" className="text-sm text-slate-600">
+          {waiting > 0
+            ? `${waiting} more ${waiting === 1 ? "photo" : "photos"} from your phone`
+            : "Phone connected. Photograph the next problem and it opens here."}
+        </p>
+        <div className="flex items-center gap-3">
+          {waiting > 0 && (
+            <button type="button" onClick={onNext} disabled={busy} className={secondary}>
+              Next photo
+            </button>
+          )}
+          {connected && (
+            <button type="button" onClick={onDisconnect} className="text-sm text-slate-500 hover:underline">
+              Disconnect
+            </button>
+          )}
+        </div>
+      </div>
+      {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
     </div>
   );
 }
@@ -177,48 +301,13 @@ function preview(text) {
 
 // ---------- asking ----------
 
-function AskForm({ courseList, onSolved }) {
-  const [text, setText] = useState("");
-  const [courseId, setCourseId] = useState("");
-  const [file, setFile] = useState(null);
-  // Set for a photo, which gets a preview. A PDF shows its name instead.
-  const [photoUrl, setPhotoUrl] = useState(null);
-  const [usingPhone, setUsingPhone] = useState(false);
-  const [busy, setBusy] = useState(null);
+function AskForm({ courseList, courseId, onCourse, draft, onDraft, busy, onBusy, onFile, onUsePhone, onSolved }) {
+  const { text, file, photoUrl } = draft;
   const [error, setError] = useState("");
   const textarea = useRef(null);
-  const closePhone = useCallback(() => setUsingPhone(false), []);
-
-  // The preview is a temporary address the browser holds until told not to.
-  useEffect(() => () => {
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
-  }, [photoUrl]);
-
-  async function chooseFile(chosen) {
-    setError("");
-
-    if (chosen.type === "application/pdf") {
-      if (chosen.size > MAX_PDF_BYTES) {
-        setError("That PDF is over 10MB. Try a smaller one, or a photo of just the problem.");
-        return;
-      }
-      setFile(chosen);
-      setPhotoUrl(null);
-      return;
-    }
-
-    try {
-      const ready = await preparePhoto(chosen);
-      setFile(ready);
-      setPhotoUrl(URL.createObjectURL(ready));
-    } catch (err) {
-      setError(err.message);
-    }
-  }
 
   function removeFile() {
-    setFile(null);
-    setPhotoUrl(null);
+    onDraft((d) => ({ ...d, file: null, photoUrl: null }));
     textarea.current?.focus();
   }
 
@@ -226,7 +315,7 @@ function AskForm({ courseList, onSolved }) {
     const pasted = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
     if (!pasted) return;
     e.preventDefault();
-    chooseFile(pasted);
+    onFile(pasted);
   }
 
   async function submit(e) {
@@ -240,7 +329,7 @@ function AskForm({ courseList, onSolved }) {
 
     // Which of the two buttons was pressed. Enter in the form means a hint.
     const showSolution = e.nativeEvent.submitter?.value === "solution";
-    setBusy(showSolution ? "solution" : "hint");
+    onBusy(showSolution ? "solution" : "hint");
     setError("");
 
     try {
@@ -248,12 +337,12 @@ function AskForm({ courseList, onSolved }) {
     } catch (err) {
       // Out of credits is already explained by the upgrade window.
       if (!isAiLimitError(err)) setError(err.message);
-      setBusy(null);
+    } finally {
+      onBusy(null);
     }
   }
 
   return (
-    <>
     <form onSubmit={submit} onPaste={onPaste} className="mt-6 rounded-xl border border-slate-200 bg-white p-5">
       <label htmlFor="problem" className="block text-sm font-medium text-slate-700">
         {file ? "Which problem, or where are you stuck? (optional)" : "Your problem"}
@@ -264,7 +353,7 @@ function AskForm({ courseList, onSolved }) {
         rows={file ? 2 : 5}
         maxLength={4000}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => onDraft((d) => ({ ...d, text: e.target.value }))}
         disabled={Boolean(busy)}
         placeholder={file ? "Number 4, part b" : "Type it, or paste a screenshot here"}
         className={field}
@@ -298,23 +387,25 @@ function AskForm({ courseList, onSolved }) {
           <FileButton
             accept="image/*"
             capture
-            onFile={chooseFile}
+            onFile={onFile}
             disabled={Boolean(busy)}
             className={`hidden pointer-coarse:block ${secondary}`}
           >
             Take a photo
           </FileButton>
-          <button
-            type="button"
-            onClick={() => setUsingPhone(true)}
-            disabled={Boolean(busy)}
-            className={`pointer-coarse:hidden ${secondary}`}
-          >
-            Use your phone
-          </button>
+          {onUsePhone && (
+            <button
+              type="button"
+              onClick={onUsePhone}
+              disabled={Boolean(busy)}
+              className={`pointer-coarse:hidden ${secondary}`}
+            >
+              Use your phone
+            </button>
+          )}
           <FileButton
             accept="image/*,application/pdf"
-            onFile={chooseFile}
+            onFile={onFile}
             disabled={Boolean(busy)}
             className={secondary}
           >
@@ -331,7 +422,7 @@ function AskForm({ courseList, onSolved }) {
           <select
             id="problem-course"
             value={courseId}
-            onChange={(e) => setCourseId(e.target.value)}
+            onChange={(e) => onCourse(e.target.value)}
             disabled={Boolean(busy)}
             className={field}
           >
@@ -371,23 +462,12 @@ function AskForm({ courseList, onSolved }) {
         <AiNotice what="the hints and solution" when="before" />
       </div>
     </form>
-
-    {usingPhone && (
-      <PhonePhotoDialog
-        onClose={closePhone}
-        onPhoto={(photo) => {
-          closePhone();
-          chooseFile(photo);
-        }}
-      />
-    )}
-    </>
   );
 }
 
 // ---------- one problem ----------
 
-function Problem({ problem, onChange, onNew }) {
+function Problem({ problem, onChange, onNew, onPhoto }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -472,6 +552,15 @@ function Problem({ problem, onChange, onNew }) {
           </span>
         </div>
       )}
+
+      <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4">
+        <FileButton accept="image/*" capture onFile={onPhoto} className={`hidden pointer-coarse:block ${primary}`}>
+          Photograph the next problem
+        </FileButton>
+        <button type="button" onClick={onNew} className={secondary}>
+          New problem
+        </button>
+      </div>
 
       <AiNotice what={solution ? "this solution" : "these hints"} />
     </div>

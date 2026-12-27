@@ -1,76 +1,15 @@
 'use client';
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { homework as homeworkApi } from "@/lib/api";
-
-const POLL_MS = 2000;
 
 /**
- * Shows a QR code, waits for a phone to send a photo with it, and hands that
- * photo to `onPhoto`.
- *
- * The code sits after the # in the address, which browsers never send to a
- * server, so it does not end up in anybody's logs.
+ * Shows the QR code that connects a phone. `phone` comes from usePhoneLink,
+ * which does the waiting, so closing this does not stop a photo arriving.
  */
-export default function PhonePhotoDialog({ onPhoto, onClose }) {
-  const [link, setLink] = useState(null);
-  const [expired, setExpired] = useState(false);
-  const [error, setError] = useState("");
-  // Changing this asks for a fresh code.
-  const [attempt, setAttempt] = useState(0);
+export default function PhonePhotoDialog({ phone, onClose }) {
+  const { url, error, expired } = phone;
   const closeButton = useRef(null);
-
-  // The latest callback, so that a re-render of the page behind does not
-  // restart the wait with a new code.
-  const deliver = useRef(onPhoto);
-  useEffect(() => {
-    deliver.current = onPhoto;
-  });
-
-  useEffect(() => {
-    let active = true;
-    let timer;
-
-    async function check(id, until) {
-      if (Date.now() > until) {
-        setExpired(true);
-        return;
-      }
-
-      try {
-        const photo = await homeworkApi.takePhonePhoto(id);
-        if (!active) return;
-        if (photo) {
-          deliver.current(photo);
-          return;
-        }
-      } catch (err) {
-        if (!active) return;
-        if (err.status === 410) {
-          setExpired(true);
-          return;
-        }
-        // One dropped request on bad wifi is not worth stopping for.
-      }
-
-      timer = setTimeout(() => check(id, until), POLL_MS);
-    }
-
-    homeworkApi
-      .phoneLink()
-      .then((created) => {
-        if (!active) return;
-        setLink(`${window.location.origin}/phone#${created.code}`);
-        check(created.id, Date.now() + created.expiresInSeconds * 1000);
-      })
-      .catch((err) => active && setError(err.message));
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [attempt]);
 
   // Focus moves in, and goes back to the button that opened this on the way out.
   useEffect(() => {
@@ -84,13 +23,6 @@ export default function PhonePhotoDialog({ onPhoto, onClose }) {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
-
-  function restart() {
-    setLink(null);
-    setExpired(false);
-    setError("");
-    setAttempt((n) => n + 1);
-  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-6 py-6">
@@ -131,14 +63,14 @@ export default function PhonePhotoDialog({ onPhoto, onClose }) {
             {error || expired ? (
               <button
                 type="button"
-                onClick={restart}
+                onClick={phone.connect}
                 className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
               >
                 Get a new code
               </button>
-            ) : link ? (
+            ) : url ? (
               // Always black on white: many cameras cannot read an inverted code.
-              <QRCodeSVG value={link} size={224} marginSize={4} title="QR code to open on your phone" />
+              <QRCodeSVG value={url} size={224} marginSize={4} title="QR code to open on your phone" />
             ) : null}
           </div>
 
@@ -148,14 +80,14 @@ export default function PhonePhotoDialog({ onPhoto, onClose }) {
             <p role="status" className="mt-4 text-sm text-slate-600">
               {expired
                 ? "That code ran out."
-                : link
-                  ? "Waiting for your photo..."
+                : url
+                  ? "Waiting for your first photo..."
                   : "Making a code..."}
             </p>
           )}
 
           <p className="mt-2 text-xs text-slate-500">
-            No sign-in needed on your phone. The code works once, for 10 minutes.
+            You only scan once. Keep the page open on your phone and every photo comes here.
           </p>
         </div>
       </div>

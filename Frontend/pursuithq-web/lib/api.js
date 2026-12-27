@@ -704,15 +704,17 @@ export const homework = {
   solution: (id) => api.post(`/api/homework/${id}/solution`),
   remove: (id) => api.del(`/api/homework/${id}`),
 
-  /** A one-time code for sending a photo from a phone: { id, code, expiresInSeconds }. */
+  /** A code for sending photos from a phone: { id, code, expiresInSeconds }. */
   phoneLink: () => api.post("/api/homework/phone-link"),
 
-  /** The photo as a File, or null while the phone has not sent it. */
+  /** The next photo as a File, or null while the phone has not sent one. */
   takePhonePhoto: async (id) => {
     const { blob, url } = await fetchBlob(`/api/homework/phone-link/${id}`);
     URL.revokeObjectURL(url);
     return blob.size > 0 ? new File([blob], "problem.jpg", { type: blob.type }) : null;
   },
+
+  disconnectPhone: () => api.del("/api/homework/phone-link"),
 
   /** From the phone, which is not signed in. The code is what allows it. */
   sendPhonePhoto: (code, photo) => {

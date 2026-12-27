@@ -62,8 +62,8 @@ namespace PursuitHQ.API.Models
     }
 
     /// <summary>
-    /// A one-time link for sending a homework photo from a phone. One per
-    /// student. The photo is here only until the laptop collects it. See
+    /// A link for sending homework photos from a phone. One per student. A
+    /// photo is here only until the laptop collects it. See
     /// PhoneUploads.
     /// </summary>
     public class PhoneLink

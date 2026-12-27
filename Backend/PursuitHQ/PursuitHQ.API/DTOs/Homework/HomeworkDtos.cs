@@ -19,9 +19,9 @@ namespace PursuitHQ.API.DTOs.Homework
     }
 
     /// <summary>
-    /// A link for sending one photo from a phone. <see cref="Code"/> goes in the
+    /// A link for sending photos from a phone. <see cref="Code"/> goes in the
     /// QR code and is what lets the phone send; <see cref="Id"/> is how the
-    /// signed-in page asks whether the photo has arrived.
+    /// signed-in page asks whether a photo has arrived.
     /// </summary>
     public record PhoneLinkDto(string Id, string Code, int ExpiresInSeconds);
 

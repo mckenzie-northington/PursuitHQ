@@ -279,7 +279,7 @@ export default function PrivacyPage() {
             of PursuitHQ sends your data to Google. We don&apos;t keep a homework photo or PDF after it
             has been read, only the text of the problem with its hints and solution. A photo sent from
             your phone with a QR code is held on our server until your computer collects it, and is
-            deleted then, or shortly after the code runs out.
+            deleted then, or shortly after your phone disconnects, an hour after the last photo.
           </p>
 
           <div className="rounded-md border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm leading-relaxed text-indigo-900">

@@ -233,7 +233,7 @@ namespace PursuitHQ.API.Controllers
 
         // ---------- a photo from the phone ----------
 
-        /// <summary>Opens a link for one photo, replacing any the student already had.</summary>
+        /// <summary>Opens a link for a phone, replacing any the student already had.</summary>
         [HttpPost("phone-link")]
         public async Task<ActionResult<PhoneLinkDto>> CreatePhoneLink(CancellationToken ct)
         {
@@ -242,7 +242,7 @@ namespace PursuitHQ.API.Controllers
         }
 
         /// <summary>
-        /// The photo, once, as soon as the phone has sent it. 204 until then,
+        /// The next photo, once, when the phone has sent it. 204 until then,
         /// and 410 when the link has run out or been replaced.
         /// </summary>
         [HttpGet("phone-link/{id}")]
@@ -259,6 +259,14 @@ namespace PursuitHQ.API.Controllers
 
             Response.Headers.CacheControl = "no-store";
             return File(photo.Bytes, photo.ContentType);
+        }
+
+        /// <summary>Disconnects the phone.</summary>
+        [HttpDelete("phone-link")]
+        public async Task<IActionResult> ClosePhoneLink(CancellationToken ct)
+        {
+            await _phone.CloseAsync(CurrentUserId, ct);
+            return NoContent();
         }
 
         // ---------- helpers ----------

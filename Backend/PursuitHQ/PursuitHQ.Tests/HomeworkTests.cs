@@ -209,36 +209,69 @@ namespace PursuitHQ.Tests
         // ---------- a photo from the phone ----------
 
         [Fact]
-        public async Task A_photo_sent_with_the_code_reaches_the_laptop_once()
+        public async Task One_code_sends_many_photos_and_each_arrives_once()
         {
             var link = await NewLink(Alice);
             Assert.IsType<NoContentResult>(await Controller(Alice).TakePhonePhoto(link.Id, default));
 
-            Assert.IsType<NoContentResult>(await SendAsync(link.Code, Png()));
+            for (var i = 0; i < 3; i++)
+            {
+                Assert.IsType<NoContentResult>(await SendAsync(link.Code, Png()));
+                Assert.Equal("image/png",
+                    Assert.IsType<FileContentResult>(await Controller(Alice).TakePhonePhoto(link.Id, default)).ContentType);
+                Assert.IsType<NoContentResult>(await Controller(Alice).TakePhonePhoto(link.Id, default));
+            }
 
-            Assert.Equal("image/png",
-                Assert.IsType<FileContentResult>(await Controller(Alice).TakePhonePhoto(link.Id, default)).ContentType);
-            Assert.Equal(410, Status(await Controller(Alice).TakePhonePhoto(link.Id, default)));
+            Assert.Null((await _fixture.Db.PhoneLinks.AsNoTracking().SingleAsync()).Photo);
         }
 
         [Fact]
-        public async Task A_code_works_once()
+        public async Task A_photo_still_waiting_is_not_replaced()
         {
             var link = await NewLink(Alice);
             await SendAsync(link.Code, Png());
 
+            Assert.Equal(409, Status(await SendAsync(link.Code, Png())));
+            Assert.IsType<FileContentResult>(await Controller(Alice).TakePhonePhoto(link.Id, default));
+            Assert.IsType<NoContentResult>(await SendAsync(link.Code, Png()));
+        }
+
+        [Fact]
+        public async Task A_code_nobody_uses_runs_out()
+        {
+            var link = await NewLink(Alice);
+            _clock.Now += PhoneUploads.Lifetime;
+
+            Assert.Equal(410, Status(await SendAsync(link.Code, Png())));
+            Assert.Equal(410, Status(await Controller(Alice).TakePhonePhoto(link.Id, default)));
+        }
+
+        [Fact]
+        public async Task Each_photo_keeps_the_phone_connected_until_an_hour_without_one()
+        {
+            var link = await NewLink(Alice);
+
+            for (var i = 0; i < 3; i++)
+            {
+                Assert.IsType<NoContentResult>(await SendAsync(link.Code, Png()));
+                await Controller(Alice).TakePhonePhoto(link.Id, default);
+                _clock.Now += PhoneUploads.Connected - TimeSpan.FromMinutes(1);
+            }
+
+            _clock.Now += TimeSpan.FromMinutes(1);
             Assert.Equal(410, Status(await SendAsync(link.Code, Png())));
         }
 
         [Fact]
-        public async Task A_code_runs_out_and_takes_its_photo_with_it()
+        public async Task Disconnecting_stops_the_code_and_only_your_own()
         {
-            var link = await NewLink(Alice);
-            await SendAsync(link.Code, Png());
-            _clock.Now += PhoneUploads.Lifetime;
+            var alice = await NewLink(Alice);
+            var bob = await NewLink(Bob);
 
-            Assert.Equal(410, Status(await Controller(Alice).TakePhonePhoto(link.Id, default)));
-            Assert.Equal(410, Status(await SendAsync((await NewLink(Alice)).Code[1..], Png())));
+            await Controller(Alice).ClosePhoneLink(default);
+
+            Assert.Equal(410, Status(await SendAsync(alice.Code, Png())));
+            Assert.IsType<NoContentResult>(await SendAsync(bob.Code, Png()));
         }
 
         [Fact]

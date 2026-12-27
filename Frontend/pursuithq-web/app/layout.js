@@ -1,6 +1,7 @@
 import { IBM_Plex_Sans, Newsreader } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
 import DateOfBirthPrompt from "@/components/DateOfBirthPrompt";
+import SiteFooter from "@/components/SiteFooter";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import NavBar from "@/components/NavBar";
 import TourGuide from "@/components/TourGuide";
@@ -89,6 +90,7 @@ export default function RootLayout({ children }) {
             <NavBar />
             <VerifyEmailBanner />
             <main>{children}</main>
+            <SiteFooter />
 
             {/* Inside AuthProvider, and outside <main>, so it survives moving
                 between pages - which is the whole trick: the walkthrough

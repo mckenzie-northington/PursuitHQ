@@ -26,6 +26,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getToken } from "@/lib/api";
 import Wordmark from "@/components/Wordmark";
+import { SUPPORT_EMAIL } from "@/lib/support";
 
 // The green band. Matches the panel in AuthShell.
 const BAND = "#12382b";
@@ -466,6 +467,7 @@ export default function Landing() {
             <Link href="/refunds" className="transition hover:text-slate-900">Refunds</Link>
             <Link href="/support" className="transition hover:text-slate-900">Report a problem</Link>
             <Link href="/login" className="transition hover:text-slate-900">Sign in</Link>
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="transition hover:text-slate-900">{SUPPORT_EMAIL}</a>
           </nav>
         </div>
       </footer>

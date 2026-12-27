@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Wordmark from "./Wordmark";
+import { SUPPORT_EMAIL } from "@/lib/support";
 
 /**
  * The frame around sign in, register and the two password pages.
@@ -61,6 +62,10 @@ export default function AuthShell({ title, subtitle, wide = false, children }) {
           <Link href="/refunds" className="hover:text-[#eef3ef]">
             Refunds
           </Link>
+          <span className="mx-2">·</span>
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-[#eef3ef]">
+            {SUPPORT_EMAIL}
+          </a>
         </p>
       </aside>
 
@@ -76,6 +81,17 @@ export default function AuthShell({ title, subtitle, wide = false, children }) {
           {subtitle && <p className="mt-2 text-sm text-slate-600">{subtitle}</p>}
 
           <div className="mt-8">{children}</div>
+
+          {/* The green panel, with these links, is hidden on narrow screens. */}
+          <p className="mt-10 text-center text-xs text-slate-500 lg:hidden">
+            <Link href="/privacy" className="hover:text-slate-900">Privacy</Link>
+            <span className="mx-2">·</span>
+            <Link href="/terms" className="hover:text-slate-900">Terms</Link>
+            <span className="mx-2">·</span>
+            <Link href="/refunds" className="hover:text-slate-900">Refunds</Link>
+            <span className="mx-2">·</span>
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-slate-900">{SUPPORT_EMAIL}</a>
+          </p>
         </div>
       </div>
     </div>

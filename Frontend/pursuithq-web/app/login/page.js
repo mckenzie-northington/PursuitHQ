@@ -205,19 +205,6 @@ export default function LoginPage() {
               Create one
             </Link>
           </p>
-
-          {/* Reachable without an account, which is the point - somebody
-              deciding whether to sign up is exactly who needs to read them.
-              The wide layout has them in the side panel; this is for phones. */}
-          <p className="text-center text-xs text-slate-400 lg:hidden">
-            <Link href="/privacy" className="hover:text-slate-600 hover:underline">
-              Privacy
-            </Link>
-            {" · "}
-            <Link href="/terms" className="hover:text-slate-600 hover:underline">
-              Terms
-            </Link>
-          </p>
         </form>
       )}
     </AuthShell>

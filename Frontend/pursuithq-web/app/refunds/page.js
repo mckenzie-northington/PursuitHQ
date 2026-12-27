@@ -4,7 +4,10 @@
   Written to match what the app does: Student Pro is sold through Stripe,
   monthly plans are cancelled in the Stripe customer portal (Settings → Plan
   & AI credits → Manage billing) and run to the end of the paid month, and
-  refunds are issued by hand from the Stripe dashboard.
+  refunds are issued by hand from the Stripe dashboard. Sales go through
+  Stripe Managed Payments, so Stripe is the seller of record, handles sales
+  tax, and can receive refund requests itself (set to email the operator for
+  approval first).
 
   It is not legal advice. Consumer rules on refunds and automatic renewal
   differ by place (some US states, the EU and the UK in particular), and the
@@ -25,7 +28,7 @@ export const metadata = {
     "How to cancel Student Pro, when refunds are available, and how to contact us about a payment.",
 };
 
-const LAST_UPDATED = "26 December 2026";
+const LAST_UPDATED = "27 December 2026";
 
 /** How many days after a first purchase a refund can be asked for, no questions asked. */
 const REFUND_DAYS = 7;
@@ -97,6 +100,11 @@ export default function RefundsPage() {
             and any tax are shown on the checkout page before you pay. Stripe sends you a receipt by
             email, and we send a confirmation setting out your plan&apos;s renewal terms and how to
             cancel.
+          </p>
+          <p>
+            Student Pro is sold through Stripe Managed Payments, so Stripe acts as the seller of
+            record and handles sales tax. The charge appears on your statement as PURSUIT-HQ,
+            sometimes with a prefix from Stripe or Link (for example, LINK.COM* PURSUIT-HQ).
           </p>
         </Section>
 
@@ -171,7 +179,9 @@ export default function RefundsPage() {
         <Section id="contact" title="Contacting us about billing">
           <p>
             To request a refund, query a charge you do not recognize, resolve a payment failure or
-            ask any other billing question, email <Email subject="Billing question" />. Please
+            ask any other billing question, email <Email subject="Billing question" />. Because
+            Stripe is the seller of record, you can also contact Stripe about a charge. Stripe
+            checks refund requests with us before deciding them. Please
             include:
           </p>
           <ul className="list-disc space-y-1.5 pl-5">

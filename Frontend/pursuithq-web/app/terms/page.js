@@ -51,7 +51,7 @@ export const metadata = {
     "The terms that govern your use of PursuitHQ, including eligibility, acceptable use, paid plans and dispute resolution.",
 };
 
-const LAST_UPDATED = "26 December 2026";
+const LAST_UPDATED = "27 December 2026";
 
 const SECTIONS = [
   { id: "what", title: "About PursuitHQ" },
@@ -323,6 +323,12 @@ export default function TermsPage() {
             a Semester Pass for $25, which provides 120 days of Student Pro. Applicable sales tax
             is added at checkout. Payments are processed by Stripe; we do not receive or store your
             card details.
+          </p>
+          <p>
+            Student Pro is sold through Stripe Managed Payments. Stripe acts as the seller of record
+            for your purchase and is responsible for calculating, collecting and paying any sales
+            tax on it. Your bank or card statement shows the charge as PURSUIT-HQ, sometimes with a
+            prefix from Stripe or Link (for example, LINK.COM* PURSUIT-HQ).
           </p>
           <p>
             Monthly plans renew automatically each month until cancelled. Before you subscribe, we

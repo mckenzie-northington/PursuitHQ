@@ -15,14 +15,26 @@
 // List-Unsubscribe-Post header.
 // ---------------------------------------------------------------------------
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import AuthShell from "@/components/AuthShell";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5051";
 
+// useSearchParams needs a Suspense boundary, or the production build fails
+// to prerender this page. Same pattern as verify-email.
 export default function UnsubscribePage() {
+  return (
+    <Suspense
+      fallback={<div className="px-6 py-10 text-center text-slate-500">Loading...</div>}
+    >
+      <Unsubscribe />
+    </Suspense>
+  );
+}
+
+function Unsubscribe() {
   const token = useSearchParams().get("token") || "";
 
   const [state, setState] = useState("ready");

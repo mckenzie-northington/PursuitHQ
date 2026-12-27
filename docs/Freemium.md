@@ -127,10 +127,9 @@ would skip that check (question Q5).
 
 **Resume builder.** Upload → extract text → `ParseAsync` → editable resume;
 `ReviewAsync` for content feedback; `MatchAsync` scores a resume against a job
-posting (pasted text, uploaded file, or URL via `JobDescriptionFetcher`, which
-has SSRF protection: each hop is checked, 2MB cap, max 5 redirects).
-**The posting is read before any credit is used**, so a failed link already
-costs nothing, and a paste box is already offered.
+posting (pasted text or an uploaded file; there is no link input).
+**The posting is read before any credit is used**, so a posting that is too
+short or a file that cannot be read costs nothing.
 
 **Polling.** No SignalR. Messages every 5s, presence every 2.5s, conversation
 list every 15s, unread dot every 30s. **All loops already pause on hidden

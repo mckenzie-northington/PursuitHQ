@@ -13,7 +13,6 @@ flowchart LR
     Email["Resend<br/>(send.pursuit-hq.com)"]
     Inbox["Cloudflare Email Routing<br/>(support@ inbox)"]
     Stripe["Stripe<br/>Checkout, Portal,<br/>Managed Payments tax"]
-    Posting["A job posting URL<br/>(any public site)"]
     Ping["External uptime ping<br/>(free scheduler)"]
 
     Browser --> Next
@@ -26,7 +25,6 @@ flowchart LR
     Email -.->|"problem reports"| Inbox
     API -->|"creates checkout and portal sessions,<br/>reads subscriptions"| Stripe
     Stripe -->|"signed webhook<br/>POST /api/stripe/webhook"| API
-    API -->|"fetched and checked hop by hop"| Posting
     Ping -->|"GET /health<br/>keeps the free instance warm"| API
 ```
 
@@ -84,7 +82,6 @@ PursuitHQ.API
 │                    ITextExtractionService, TextExtractionService,
 │                    IAiService, GeminiAiService,
 │                    IResumeAiService, ResumeAiService, ResumeFormatChecker,
-│                    IJobDescriptionFetcher, JobDescriptionFetcher,
 │                    IStudyToolAiService, StudyToolAiService,
 │                    IStudyChatService, StudyChatService,
 │                    ICalendarFeedService, CalendarFeedService,
@@ -112,7 +109,7 @@ PursuitHQ.API
 
 - There is **no internship tracker and no job search**. Both were removed in September 2026. No controller, service, or page remains. The `JobApplication` table is still in the model and still has its index, unused, so the feature could return without a migration. Do not read it as a live feature.
 - There is **no `JobSearchService`** and **no `StudyPlannerAiService`**. Older documents name both; neither has a class. AI-generated study plans were never built, and `StudySession` is an unused table that `CalendarFeedService` stopped reading in September 2026 for the same reason — nothing ever created one.
-- `SavedJob` is *not* job search. It is a posting the student pasted or linked while matching a resume against it, kept with the score it got (§6d).
+- `SavedJob` is *not* job search. It is a posting the student pasted or uploaded while matching a resume against it, kept with the score it got (§6d).
 
 ## 4. Time: Wall Clock, Not Instants
 
@@ -280,28 +277,14 @@ rate-limit policy it is in memory and per instance.
 
 The old in-memory daily limiter (`AiUsageLimiter`) was removed in December 2026.
 
-### 6d. Reading a Job Posting from a URL
+### 6d. Why the Matcher Takes No Links
 
-The resume matcher accepts a link instead of pasted text. Taking a URL from a user and asking the server to open it is the exact shape of a server-side request forgery, so `JobDescriptionFetcher` is built around that:
+The resume matcher takes a job posting two ways: pasted text or an uploaded file (PDF, Word or plain text). It used to accept a link as well, fetched by a `JobDescriptionFetcher` that checked every redirect hop against private addresses. That was removed in December 2026, for two reasons:
 
-```
-for each hop (max 5):
-    resolve the host
-    ├─ every address it answers with is checked
-    └─ refuse loopback, 10/8, 172.16/12, 192.168/16, 169.254/16 (cloud metadata),
-       0/8, multicast and reserved, and the IPv6 equivalents
-    request it with AllowAutoRedirect = false
-    if 301/302/303/307/308 → take Location, loop (and check it again)
-    else → read at most 2MB, strip to text, return
-```
+- **It rarely worked.** Workday, Greenhouse, LinkedIn and Indeed build postings in the browser or block anything that is not one, so the page came back as a login wall or an empty shell, and the student was told to paste the text anyway.
+- **It was the API's only server-side fetch of a user-supplied URL**, the exact shape of a server-side request forgery. A guarded fetcher is still attack surface; no fetcher is none.
 
-**Why it is written this way**
-- `AllowAutoRedirect` is turned off on the handler in `Program.cs` and redirects are followed by hand, so **every hop is checked**. A public URL that redirects to `localhost` is the usual way past a naive check that only validates what the user typed.
-- The host is resolved and *every* returned address is checked, because a perfectly ordinary-looking name can point anywhere.
-- The response is capped at 2MB while streaming, so a huge page cannot exhaust memory.
-- Only `text/*` and HTML are accepted; anything else is refused with advice to upload the file.
-
-It also fails honestly. Workday, Greenhouse, LinkedIn and Indeed build postings in the browser or block anything that is not one, so what comes back is a login wall or an empty shell. That is not fixable from here, which is why the API never throws from this path — it returns `Ok = false` with a message that says to paste the text instead, and pasting is always offered alongside.
+The API now makes no outbound request to an address a user chose. Any future feature that does must check every redirect hop, not just the first URL (see `docs/Security.md`).
 
 ## 7. Background Work and Email
 

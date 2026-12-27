@@ -104,7 +104,6 @@ export default function ResumeEditorPage() {
   const [matchOpen, setMatchOpen] = useState(false);
   const [matchMode, setMatchMode] = useState("paste");
   const [jobText, setJobText] = useState("");
-  const [jobUrl, setJobUrl] = useState("");
   const [jobFile, setJobFile] = useState(null);
   const [match, setMatch] = useState(null);
   const [matching, setMatching] = useState(false);
@@ -238,9 +237,8 @@ export default function ResumeEditorPage() {
       const saved = await savedJobsApi.create({
         title: match.roleTitle || "Untitled role",
         company: match.company || null,
-        url: matchMode === "url" ? jobUrl.trim() || null : null,
-        // What was actually scored. A link dies when the role closes; the text
-        // is the only durable record of what the number measured.
+        // What was actually scored: the only durable record of what the
+        // number measured, once the posting itself is taken down.
         postingText: matchMode === "paste" ? jobText : match.summary || "",
         score: match.score,
         match,
@@ -258,7 +256,6 @@ export default function ResumeEditorPage() {
   function clearMatch() {
     setSavedJobId(null);
     setJobText("");
-    setJobUrl("");
     setJobFile(null);
     setMatch(null);
     setMatchError("");
@@ -276,7 +273,6 @@ export default function ResumeEditorPage() {
 
       const result = await resumesApi.match(resumeId, {
         text: matchMode === "paste" ? jobText : null,
-        url: matchMode === "url" ? jobUrl : null,
         file: matchMode === "file" ? jobFile : null,
       });
 
@@ -290,10 +286,6 @@ export default function ResumeEditorPage() {
       setMatch(result);
     } catch (err) {
       setMatchError(err.message);
-
-      // A link that could not be read used no credit. Switch straight to the
-      // paste box, so the next step is obvious rather than another link.
-      if (err.code === "PageUnreadable") setMatchMode("paste");
     } finally {
       setMatching(false);
     }
@@ -382,8 +374,6 @@ export default function ResumeEditorPage() {
             setMode={setMatchMode}
             jobText={jobText}
             setJobText={setJobText}
-            jobUrl={jobUrl}
-            setJobUrl={setJobUrl}
             jobFile={jobFile}
             setJobFile={setJobFile}
             busy={matching}
@@ -1372,7 +1362,6 @@ function BulletList({ items }) {
 
 const MATCH_MODES = [
   { value: "paste", label: "Paste text" },
-  { value: "url", label: "Link" },
   { value: "file", label: "Upload file" },
 ];
 
@@ -1385,15 +1374,14 @@ const STATUS_STYLE = {
 /**
  * Compares this resume against one job posting.
  *
- * Three ways in, because postings arrive three ways: copied from the page,
- * linked, or saved as a PDF. The link is the one that fails most - plenty of
- * job boards build the posting in your browser or refuse anything that is not
- * one - so the wording says so rather than leaving you wondering.
+ * Two ways in: the text copied from the posting, or the posting saved as a
+ * file. There is deliberately no "paste a link" option - most job boards build
+ * the posting in the browser or block anything that is not one, so a link
+ * usually arrived empty.
  */
 function MatchPanel({
   mode, setMode,
   jobText, setJobText,
-  jobUrl, setJobUrl,
   jobFile, setJobFile,
   busy, error, match,
   onSubmit, onClear, onClose,
@@ -1405,7 +1393,6 @@ function MatchPanel({
 
   const ready =
     (mode === "paste" && jobText.trim().length >= 100) ||
-    (mode === "url" && jobUrl.trim().length > 3) ||
     (mode === "file" && jobFile != null);
 
   return (
@@ -1459,24 +1446,7 @@ function MatchPanel({
                 className={field}
               />
               <p className="mt-1 text-xs text-slate-500">
-                The most reliable of the three — nothing can block a copy and paste.
-              </p>
-            </>
-          )}
-
-          {mode === "url" && (
-            <>
-              <input
-                type="url"
-                value={jobUrl}
-                onChange={(e) => setJobUrl(e.target.value)}
-                placeholder="https://company.com/careers/software-intern"
-                className={field}
-              />
-              <p className="mt-1 text-xs text-slate-500">
-                Works on plain company careers pages. Workday, Greenhouse, LinkedIn and
-                Indeed usually build the posting in your browser, so it arrives empty —
-                paste the text instead when that happens.
+                The most reliable option — nothing can block a copy and paste.
               </p>
             </>
           )}
@@ -1513,10 +1483,10 @@ function MatchPanel({
           {/*
             Edit the box and press Score again to re-run against the changes.
             Clear is for starting over with a different posting entirely - it
-            empties all three inputs, not just the visible one, so switching
+            empties both inputs, not just the visible one, so switching
             tabs afterwards does not turn up something left behind.
           */}
-          {(match || jobText || jobUrl || jobFile) && (
+          {(match || jobText || jobFile) && (
             <button
               type="button"
               onClick={onClear}

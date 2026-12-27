@@ -388,8 +388,8 @@ The *search* half went with Phase 5. See that section for what was deleted and
 why.
 
 **What survived is the matcher.** `POST /api/resumes/{id}/match` scores one
-resume against one posting — pasted in, or fetched from a link by
-`IJobDescriptionFetcher` — pulling the posting's requirements apart and saying
+resume against one posting — pasted in, or uploaded as a file (a link option
+was removed in December 2026: it rarely worked and was an SSRF risk) — pulling the posting's requirements apart and saying
 with evidence which ones the resume answers. `SavedJobsController` keeps the ones
 worth returning to, listed at `/resume/jobs`, storing the posting text alongside
 the link because a link to a closed role is dead within weeks and a score with

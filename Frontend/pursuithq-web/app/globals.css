@@ -197,6 +197,27 @@ body {
    they win over the utilities on the same element.
 --------------------------------------------------------------------------- */
 
+/* The page behind the cards. Flat grey read as unfinished, so it gets a hint
+   of the brand: a faintly green-tinted base, and two soft washes of light at
+   the top - green on the left, a cool blue on the right - that fade out
+   within the first screen. Scrolls with the page rather than staying fixed,
+   which is cheaper to paint on phones. Cards stay pure white on top, so they
+   lift off it a little more than before. */
+.app-canvas {
+  background-color: #edf0ee;
+  background-image:
+    radial-gradient(60rem 28rem at 0% -8rem, rgb(16 128 79 / 0.09), transparent 70%),
+    radial-gradient(50rem 26rem at 100% -6rem, rgb(80 120 230 / 0.07), transparent 70%);
+  background-repeat: no-repeat;
+}
+
+.dark .app-canvas {
+  background-color: #0b0c0e;
+  background-image:
+    radial-gradient(60rem 28rem at 0% -8rem, rgb(60 203 133 / 0.10), transparent 70%),
+    radial-gradient(50rem 26rem at 100% -6rem, rgb(110 140 255 / 0.07), transparent 70%);
+}
+
 /* Headlines: the display face reads best a little heavy and a little tight.
    Pages still say font-medium next to font-serif from the old serif; this
    replaces it rather than asking 45 headings to change. */
@@ -205,17 +226,21 @@ body {
   letter-spacing: -0.025em;
 }
 
-/* Cards lift off the page by a hair. Flat in dark mode, where a shadow on a
-   dark page only reads as dirt. */
+/* Cards stand clearly off the page: a slightly firmer edge and a soft,
+   short shadow. In dark mode a shadow on a dark page only reads as dirt, so
+   the card is lifted by being a lighter charcoal than the page instead. */
 .rounded-lg.border.bg-white,
 .rounded-xl.border.bg-white,
 .rounded-2xl.border.bg-white {
-  box-shadow: 0 1px 2px rgb(21 23 28 / 0.04), 0 1px 3px rgb(21 23 28 / 0.03);
+  border-color: #dadfe5;
+  box-shadow: 0 1px 2px rgb(21 23 28 / 0.06), 0 4px 14px -4px rgb(21 23 28 / 0.08);
 }
 
 .dark .rounded-lg.border.bg-white,
 .dark .rounded-xl.border.bg-white,
 .dark .rounded-2xl.border.bg-white {
+  background-color: #191c21;
+  border-color: #2b2f37;
   box-shadow: none;
 }
 

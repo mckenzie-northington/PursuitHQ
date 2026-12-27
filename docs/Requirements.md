@@ -119,7 +119,7 @@ Nothing in this document should be read as promising an application tracker or j
 - As a student, I can import an existing resume from a file and correct what was read out of it.
 - As a student, I can ask the AI to review a resume and get specific improvement suggestions.
 - As a student, I can accept or ignore AI suggestions; nothing changes without my confirmation.
-- As a student, I can paste in a job posting, or give a link to one, and see how my resume measures against it — and keep the ones worth coming back to.
+- As a student, I can paste in a job posting, or upload it as a file, and see how my resume measures against it — and keep the ones worth coming back to.
 
 ### Career growth — not built
 - As a student, I can set goals with a target date and track progress.
@@ -148,7 +148,7 @@ Nothing in this document should be read as promising an application tracker or j
 | FR-14 | The system shall let a student disable all email notifications. |
 | FR-15 | The system shall extract text from uploaded PDF, DOCX, and PPTX files and generate flashcards, practice quizzes, and study guides from it. |
 | FR-16 | The system shall record quiz attempts and scores, and allow retaking a quiz. |
-| FR-17 | The system shall score a student's resume against a job posting the student supplies — pasted in, or fetched from a link — and shall let them save the result with the posting text, so a score can still be explained after the posting comes down. The system does not search for postings. |
+| FR-17 | The system shall score a student's resume against a job posting the student supplies — pasted in, or uploaded as a file — and shall let them save the result with the posting text, so a score can still be explained after the posting comes down. The system does not search for postings. |
 | FR-18 | The system shall never submit a job application on a student's behalf or store employer-site credentials. |
 | FR-19 | The system shall offer optional two-step verification using a TOTP authenticator app, shall issue single-use recovery codes when it is enabled, and shall not issue an access token until the second factor is satisfied. |
 | FR-20 | The system shall not list a student in name search unless that student has explicitly enabled discoverability; the default shall be off. |

@@ -30,7 +30,6 @@ namespace PursuitHQ.API.Controllers
         private readonly ITextExtractionService _textExtraction;
         private readonly IResumeAiService _resumeAi;
         private readonly IEntitlementService _entitlements;
-        private readonly IJobDescriptionFetcher _jobFetcher;
         private readonly ILogger<ResumesController> _logger;
 
         public ResumesController(
@@ -38,25 +37,26 @@ namespace PursuitHQ.API.Controllers
             ITextExtractionService textExtraction,
             IResumeAiService resumeAi,
             IEntitlementService entitlements,
-            IJobDescriptionFetcher jobFetcher,
             ILogger<ResumesController> logger)
         {
             _db = db;
             _textExtraction = textExtraction;
             _resumeAi = resumeAi;
             _entitlements = entitlements;
-            _jobFetcher = jobFetcher;
             _logger = logger;
         }
 
         /// <summary>
         /// Scores this resume against one job description.
         ///
-        /// The posting arrives one of three ways - pasted text, a link, or an
-        /// uploaded file - and all three end up as the same block of text before
-        /// anything else happens. Multipart rather than JSON because one of the
-        /// three is a file, and having a single endpoint keeps the three paths
-        /// from drifting apart.
+        /// The posting arrives as pasted text or as an uploaded file, and both
+        /// end up as the same block of text before anything else happens.
+        /// Multipart rather than JSON because one of the two is a file.
+        ///
+        /// There is deliberately no "give us a link" input. Most job boards
+        /// build the posting in the browser, so a fetched page came back empty,
+        /// and a server that opens any URL a user hands it is a standing
+        /// server-side request forgery risk for a feature that rarely worked.
         /// </summary>
         [EnableRateLimiting("ai")]
         [HttpPost("{id:int}/match")]
@@ -64,7 +64,6 @@ namespace PursuitHQ.API.Controllers
         public async Task<ActionResult<JobMatchDto>> Match(
             int id,
             [FromForm] string? jobText,
-            [FromForm] string? jobUrl,
             IFormFile? file,
             CancellationToken ct)
         {
@@ -77,10 +76,10 @@ namespace PursuitHQ.API.Controllers
                     "AiNotConfigured", "AI is not set up on this server, so this cannot be compared."));
             }
 
-            // The posting is read first, and a link that cannot be read
-            // returns here with the paste-it-instead message. No credit is
-            // reserved until there is actually something to compare.
-            var (posting, error) = await ReadPostingAsync(jobText, jobUrl, file, ct);
+            // The posting is read first, and one that is missing, too short or
+            // unreadable returns here. No credit is reserved until there is
+            // actually something to compare.
+            var (posting, error) = await ReadPostingAsync(jobText, file, ct);
             if (error is not null) return error;
 
             var credit = await _entitlements.ReserveAsync(CurrentUserId, AiFeature.JobMatch, ct);
@@ -109,14 +108,13 @@ namespace PursuitHQ.API.Controllers
         }
 
         /// <summary>
-        /// Turns whichever of the three inputs was given into plain text.
+        /// Turns whichever of the two inputs was given into plain text.
         ///
-        /// Checked in order of how much the student clearly meant it: text they
-        /// typed wins over a file they attached, which wins over a link. Nothing
+        /// Text the student typed wins over a file they attached. Nothing
         /// silently falls through to a different source than the one they used.
         /// </summary>
         private async Task<(string Posting, ActionResult? Error)> ReadPostingAsync(
-            string? jobText, string? jobUrl, IFormFile? file, CancellationToken ct)
+            string? jobText, IFormFile? file, CancellationToken ct)
         {
             if (!string.IsNullOrWhiteSpace(jobText))
             {
@@ -160,17 +158,8 @@ namespace PursuitHQ.API.Controllers
                 }
             }
 
-            if (!string.IsNullOrWhiteSpace(jobUrl))
-            {
-                var page = await _jobFetcher.FetchAsync(jobUrl, ct);
-
-                return page.Ok
-                    ? (page.Text, null)
-                    : ("", StatusCode(422, new ApiErrorDto("PageUnreadable", page.Error ?? "That page could not be read.")));
-            }
-
             return ("", BadRequest(new ApiErrorDto(
-                "NoPosting", "Paste the job description, upload it, or give a link to it.")));
+                "NoPosting", "Paste the job description or upload it as a file.")));
         }
 
         [HttpGet]

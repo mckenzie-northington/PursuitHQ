@@ -155,7 +155,7 @@ Uploads are the highest-risk surface in the app.
 | General rate limiting | **Built** — 300 requests/minute, counted per signed-in user and per IP for anonymous requests |
 | Auth rate limiting | **Built** — 20 attempts per 15 minutes per IP on login, registration, forgot-password and reset-password (`"auth"` policy) |
 
-**Server-side fetching (SSRF).** `JobDescriptionFetcher` retrieves a URL the user supplied, which is a request your server makes on a stranger's instruction. It follows redirects manually and re-checks every hop against private, loopback and link-local address ranges, and caps the response size. Any future feature that fetches a user-supplied URL must do the same — checking only the first URL is no protection, because a redirect is the attack.
+**Server-side fetching (SSRF).** The API never fetches a URL a user supplied. The job matcher used to accept a link, fetched with every redirect hop checked against private, loopback and link-local ranges; that input was removed in December 2026, because it rarely worked and a guarded fetcher is still attack surface. Any future feature that fetches a user-supplied URL must follow redirects by hand and re-check every hop, and cap the response size — checking only the first URL is no protection, because a redirect is the attack.
 
 **Why the general limit is 300 and not 100.** Messaging polls. One user with one chat open makes roughly 24 requests a minute without doing anything unusual, and four tabs is near a hundred (see `docs/Architecture.md`). A limit tuned for a normal REST app would spend its time rejecting ordinary use — and a limit that fires on ordinary use gets raised until it means nothing. Lower it once SignalR replaces the polling.
 

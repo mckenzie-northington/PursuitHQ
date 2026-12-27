@@ -648,13 +648,12 @@ export const resumes = {
   /**
    * Scores the resume against one job posting.
    *
-   * Send exactly one of text, url or file. Multipart because one of the three
-   * is a file, and the API reads them in that order of preference.
+   * Send either the posting's text or a file of it. Multipart because one of
+   * the two is a file; the API prefers the text when both arrive.
    */
-  match: (id, { text, url, file }) => {
+  match: (id, { text, file }) => {
     const form = new FormData();
     if (text) form.append("jobText", text);
-    if (url) form.append("jobUrl", url);
     if (file) form.append("file", file);
     return upload(`/api/resumes/${id}/match`, form);
   },

@@ -1081,7 +1081,6 @@ Notice `UserId` never appears in either DTO — the controller reads the current
 | `NotificationService` | Decides who is due a reminder, renders the email, records it in `Notification` |
 | `IAiService` / `GeminiAiService` | The one AI client the study, resume and chat services go through, with `AiCallGate` and `EntitlementService` (monthly AI credits) in front of it |
 | `IStudyChatService` / `StudyChatService` | Runs the per-course study chat and the artifacts its replies produce |
-| `JobDescriptionFetcher` | Fetches a posting from a URL so it can be scored against a resume |
 | `JobSearchService` *(planned)* | Queries an external job-board API and maps results into search hits |
 | `StudyPlannerAiService` *(planned)* | Would read a student's `Course`, `Assignment`, and existing `StudySession` data and generate suggested `StudySession` rows (`IsAiGenerated = true`) |
 | `ConnectionService` | The only place that looks a `Connection` up in both directions; everything social checks it before allowing a profile view, a chat, or a group invite |

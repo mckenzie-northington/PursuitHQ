@@ -543,10 +543,11 @@ those answers flagged.
 | POST | `/api/resumes/{id}/review` | **AI.** Returns section-level suggestions. Does not modify the resume. Counts against the daily AI cap. |
 | POST | `/api/resumes/{id}/match` | **AI.** Scores this resume against one job posting. Survived the job-board removal and is the engine behind `/resume/jobs`. |
 
-`match` is `multipart/form-data`, not JSON, because the posting can arrive three
-ways and one of them is a file: `jobText` (pasted), `file` (uploaded), or
-`jobUrl` (fetched). They are read in that order of how clearly the student meant
-it, and nothing silently falls through to a source they did not use. Returns
+`match` is `multipart/form-data`, not JSON, because the posting can arrive two
+ways and one of them is a file: `jobText` (pasted) or `file` (uploaded). Text
+wins when both are sent, and nothing silently falls through to a source the
+student did not use. There is no link input: the server never fetches a URL a
+user supplies (see `docs/Architecture.md` §6d). Returns
 `JobMatchDto` — the same shape `POST /api/saved-jobs` takes back.
 
 There is **no PDF export endpoint.** The resume is rendered and printed in the

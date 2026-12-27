@@ -153,6 +153,7 @@ export default function CoursesPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+      <div className="page-hero -mt-10 pb-8 pt-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-serif text-3xl font-medium tracking-tight">Courses</h1>
@@ -164,6 +165,7 @@ export default function CoursesPage() {
         >
           Add course
         </button>
+      </div>
       </div>
 
       {error && (

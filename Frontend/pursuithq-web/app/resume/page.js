@@ -94,6 +94,7 @@ export default function ResumesPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-10">
+      <div className="page-hero -mt-10 pb-8 pt-10">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-serif text-3xl font-medium tracking-tight">Resume</h1>
@@ -107,6 +108,7 @@ export default function ResumesPage() {
         >
           Saved jobs
         </Link>
+      </div>
       </div>
 
       {error && (

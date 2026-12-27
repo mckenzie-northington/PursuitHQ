@@ -49,6 +49,7 @@ export default function DeckPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-10">
+      <div className="page-hero -mt-10 pb-8 pt-10">
       {deck.courseId && (
         <Link
           href={`/courses/${deck.courseId}/flashcards`}
@@ -80,6 +81,7 @@ export default function DeckPage() {
             </button>
           ))}
         </div>
+      </div>
       </div>
 
       {error && (

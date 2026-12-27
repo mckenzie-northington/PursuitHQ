@@ -91,39 +91,44 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-10">
-      <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 border-b border-slate-200 pb-8">
+      {/* The greeting sits on a band of brand green that runs the full width
+          of the window, and the first cards overlap its lower edge. That one
+          step in depth is what stops the page reading as a flat stack of
+          equal boxes. */}
+      <header className="dash-hero -mt-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-6 pb-20 pt-10">
         <div>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-[#a7e0c2]">
             {today.toLocaleDateString(undefined, {
               weekday: "long",
               month: "long",
               day: "numeric",
             })}
           </p>
-          <h1 className="mt-1 font-serif text-4xl font-medium tracking-tight">
+          <h1 className="mt-1 font-serif text-4xl font-medium tracking-tight text-white">
             {greeting()}, {data.firstName}
           </h1>
         </div>
 
         {!empty && (
           <dl className="flex gap-8">
-            <Stat label="Open assignments" value={data.counts.openAssignments} accent={["var(--color-indigo-500)"]} />
+            <Stat label="Open assignments" value={data.counts.openAssignments} accent={["#6fca9c"]} />
             <Stat
               label="Overdue"
               value={data.counts.overdue}
               alert={data.counts.overdue > 0}
-              accent={[data.counts.overdue > 0 ? "var(--color-red-500)" : "var(--color-slate-300)"]}
+              accent={[data.counts.overdue > 0 ? "#f87171" : "rgb(255 255 255 / 0.3)"]}
             />
             {/* The courses' own colors, side by side: the semester at a glance. */}
             <Stat
               label="Courses"
               value={data.counts.courses}
-              accent={data.courses.length > 0 ? data.courses.map((c) => c.colorHex || "#9aa1ae") : ["var(--color-slate-300)"]}
+              accent={data.courses.length > 0 ? data.courses.map((c) => c.colorHex || "#9aa1ae") : ["rgb(255 255 255 / 0.3)"]}
             />
           </dl>
         )}
       </header>
 
+      <div className="relative -mt-12">
       <DashboardPlan />
 
       {error && (
@@ -151,7 +156,7 @@ export default function DashboardPage() {
       ) : (
         <>
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Panel title="Today" href="/calendar" linkLabel="Calendar">
+            <Panel title="Today" icon="calendar" href="/calendar" linkLabel="Calendar">
               {schedule.length === 0 ? (
                 <Empty>Nothing scheduled.</Empty>
               ) : (
@@ -183,7 +188,7 @@ export default function DashboardPage() {
               )}
             </Panel>
 
-            <Panel title="Due this week" href="/assignments" linkLabel="All assignments">
+            <Panel title="Due this week" icon="check" href="/assignments" linkLabel="All assignments">
               {data.dueSoon.length === 0 ? (
                 <Empty>Nothing due in the next week.</Empty>
               ) : (
@@ -231,6 +236,7 @@ export default function DashboardPage() {
 
           {(data.recentDecks.length > 0 || data.recentTests.length > 0) && (
             <Panel
+              icon="cards"
               title="Pick up where you left off"
               href="/study"
               linkLabel="Study"
@@ -266,7 +272,7 @@ export default function DashboardPage() {
             </Panel>
           )}
 
-          <Panel title="Your courses" href="/courses" linkLabel="Manage" className="mt-6">
+          <Panel title="Your courses" icon="book" href="/courses" linkLabel="Manage" className="mt-6">
             {data.courses.length === 0 ? (
               <Empty>No courses yet.</Empty>
             ) : (
@@ -304,16 +310,24 @@ export default function DashboardPage() {
           </Panel>
         </>
       )}
+      </div>
     </div>
   );
 }
 
 /** A card with a title bar: the heading on the left, a way to see more on the right. */
-function Panel({ title, href, linkLabel, className = "", children }) {
+function Panel({ title, href, linkLabel, icon, className = "", children }) {
   return (
     <section className={`rounded-xl border border-slate-200 bg-white ${className}`}>
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-        <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+        <h2 className="flex items-center gap-2.5 font-serif text-base text-slate-900">
+          {icon && (
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700" aria-hidden="true">
+              <PanelIcon name={icon} />
+            </span>
+          )}
+          {title}
+        </h2>
         <Link href={href} className="text-sm text-slate-500 transition hover:text-indigo-600">
           {linkLabel} <span aria-hidden="true">&rarr;</span>
         </Link>
@@ -332,9 +346,9 @@ function Panel({ title, href, linkLabel, className = "", children }) {
 function Stat({ label, value, alert = false, accent = [] }) {
   return (
     <div className="flex flex-col-reverse gap-1">
-      <dt className="text-xs text-slate-500">{label}</dt>
+      <dt className="text-xs text-[#a7e0c2]">{label}</dt>
       <dd
-        className={`font-serif text-3xl leading-none ${alert ? "text-red-600" : "text-slate-900"}`}
+        className={`font-serif text-3xl leading-none ${alert ? "text-[#fca5a5]" : "text-white"}`}
       >
         {value}
       </dd>
@@ -403,4 +417,48 @@ function dueLabel(value, hasTime = true) {
   if (days < 0) return `was due ${due.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
 
   return `due ${due.toLocaleDateString(undefined, { weekday: "short" })}${time}`;
+}
+
+/** The small icon beside each panel's title, so a section is found by shape. */
+function PanelIcon({ name }) {
+  const paths = {
+    calendar: (
+      <>
+        <rect x="4" y="5" width="16" height="15" rx="2" />
+        <path d="M8 3v4M16 3v4M4 10h16" />
+      </>
+    ),
+    check: (
+      <>
+        <path d="M9 6h11M9 12h11M9 18h11" />
+        <path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17" />
+      </>
+    ),
+    cards: (
+      <>
+        <rect x="3" y="7" width="14" height="13" rx="2" />
+        <path d="M7 4h12a2 2 0 0 1 2 2v11" />
+      </>
+    ),
+    book: (
+      <>
+        <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" />
+        <path d="M4 21V5M8 7h7" />
+      </>
+    ),
+  };
+
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-4 w-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {paths[name]}
+    </svg>
+  );
 }

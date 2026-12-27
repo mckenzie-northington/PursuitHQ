@@ -293,6 +293,7 @@ export default function CalendarPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
+      <div className="page-hero -mt-10 pb-8 pt-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-serif text-3xl font-medium tracking-tight">Calendar</h1>
@@ -301,6 +302,7 @@ export default function CalendarPage() {
             Click any empty space to add an event.
           </p>
         </div>
+      </div>
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">

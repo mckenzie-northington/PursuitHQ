@@ -290,6 +290,7 @@ export default function MaterialsPage() {
         </div>
       )}
 
+      <div className="page-hero -mt-10 pb-8 pt-10">
       <Link href="/courses" className="text-sm font-medium text-indigo-600 hover:underline">
         &larr; Courses
       </Link>
@@ -313,6 +314,7 @@ export default function MaterialsPage() {
             </div>
           </div>
         )}
+      </div>
       </div>
 
       <nav className="mt-6 flex flex-wrap items-center gap-1 text-sm">

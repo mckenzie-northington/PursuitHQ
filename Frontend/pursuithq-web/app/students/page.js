@@ -40,10 +40,12 @@ export default function StudentsPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-10">
+      <div className="page-hero -mt-10 pb-8 pt-10">
       <h1 className="font-serif text-3xl font-medium tracking-tight">Students</h1>
       <p className="mt-1 text-sm text-slate-600">
         Find classmates, answer requests, and see who you are connected with.
       </p>
+      </div>
 
       <div className="mt-6 flex gap-1 border-b border-slate-200">
         {TABS.map((item) => (

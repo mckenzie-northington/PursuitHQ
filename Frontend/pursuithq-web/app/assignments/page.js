@@ -246,6 +246,7 @@ export default function AssignmentsPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-10">
+      <div className="page-hero -mt-10 pb-8 pt-10">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-serif text-3xl font-medium tracking-tight">Assignments</h1>
@@ -259,6 +260,7 @@ export default function AssignmentsPage() {
         >
           Add assignment
         </button>
+      </div>
       </div>
 
       {courses.length === 0 && (

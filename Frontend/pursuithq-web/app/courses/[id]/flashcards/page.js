@@ -118,6 +118,7 @@ export default function CourseFlashcardsPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-10">
+      <div className="page-hero -mt-10 pb-8 pt-10">
       <Link href="/courses" className="text-sm text-indigo-600 hover:underline">
         &larr; Courses
       </Link>
@@ -136,6 +137,7 @@ export default function CourseFlashcardsPage() {
         >
           Materials
         </Link>
+      </div>
       </div>
 
       {error && (

@@ -73,6 +73,7 @@ export default function CourseGuidesPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-10">
+      <div className="page-hero -mt-10 pb-8 pt-10">
       <Link href="/study" className="text-sm text-indigo-600 hover:underline">
         &larr; Study
       </Link>
@@ -88,6 +89,7 @@ export default function CourseGuidesPage() {
         >
           Practice tests
         </Link>
+      </div>
       </div>
 
       {error && (

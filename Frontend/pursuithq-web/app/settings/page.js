@@ -356,10 +356,12 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-10">
+      <div className="page-hero -mt-10 pb-8 pt-10">
       <h1 className="font-serif text-3xl font-medium tracking-tight">Settings</h1>
       <p className="mt-1 text-sm text-slate-600">
         Your account and how PursuitHQ looks.
       </p>
+      </div>
 
       {/* Renders nothing unless the device and the saved zone disagree. */}
       <div className="mt-6">

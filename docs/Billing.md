@@ -1,8 +1,11 @@
-# Billing (Stripe, test mode)
+# Billing (Stripe)
 
 Student Pro is sold through Stripe Checkout: **$7/month** (subscription) or
 **$25 once** for a 120-day Semester Pass, both plus tax. PursuitHQ never sees
 a card. Billing is **off by default**; nothing here runs until you turn it on.
+
+Production takes **real payments** (Stripe live mode) since 27 December 2026.
+Local development and the tests use test mode only.
 
 ## How it fits together
 
@@ -50,7 +53,9 @@ and email existing subscribers at least 30 days before it applies to them.
 
 ## One-time setup in the Stripe dashboard (test mode)
 
-Make sure the **Test mode** toggle is on for all of this.
+Make sure the **Test mode** toggle is on for all of this. Live mode has its own
+copy of every item below (product, prices, tax, portal, webhook, keys); the
+production section says how it was set up.
 
 1. **Product and prices.** Product catalog → Add product "Student Pro".
    - Price 1: $7.00, recurring, monthly. Copy its id (`price_...`).
@@ -97,12 +102,23 @@ Then restart the API and keep `stripe listen` running while testing.
 Test cards: `4242 4242 4242 4242` (works), `4000 0000 0000 0341` (attaches, then
 fails at the first renewal), any future date, any CVC, any postcode.
 
-## Production (Render), later
+## Production (Render), live
 
-Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_MONTHLY_PRICE_ID`,
-`STRIPE_SEMESTER_PRICE_ID` and `Billing__Enabled=true`. Add a webhook endpoint
-in the dashboard pointing at `https://<api>/api/stripe/webhook` with these
-events:
+Production runs on the live Stripe account. Everything was created again in
+live mode, because test and live share no ids:
+
+- Product "Student Pro" with a $7 monthly price and a $25 one-off price, both
+  tax exclusive, tax code "Software as a service (SaaS) - personal use"
+- Managed Payments for sales tax (`Billing__TaxMode=ManagedPayments`)
+- Customer portal saved, with cancelling at period end, card updates and
+  invoice history
+- Branding (icon, logo, `#10804f`) and public details (support@pursuit-hq.com,
+  statement descriptor PURSUITHQ)
+
+Render holds the live `STRIPE_SECRET_KEY` (`sk_live_...`),
+`STRIPE_WEBHOOK_SECRET`, `STRIPE_MONTHLY_PRICE_ID`, `STRIPE_SEMESTER_PRICE_ID`,
+plus `Billing__Enabled=true` and `Billing__AllowLiveKeys=true`. The live webhook
+endpoint is `https://api.pursuit-hq.com/api/stripe/webhook` with these events:
 
 - `checkout.session.completed`, `checkout.session.async_payment_succeeded`
 - `customer.subscription.created`, `.updated`, `.deleted`, `.paused`, `.resumed`
@@ -110,7 +126,12 @@ events:
 - `charge.refunded`
 
 A live key (`sk_live_...`) stops the API at startup unless
-`Billing__AllowLiveKeys=true` is also set. Leave it unset until launch.
+`Billing__AllowLiveKeys=true` is also set. Never set it on a local machine or a
+test environment. A real $25 purchase and refund were tested after the switch:
+the plan, the receipt, the webhook and the refund all worked.
+
+If a deploy fails at startup after a settings change, open that deploy's log on
+Render: it names the setting that is missing or wrong.
 
 If billing is on and a setting is missing or malformed, the API refuses to
 start and names the setting (never its value).

@@ -162,8 +162,8 @@ reason something "isn't working" — see §6.
   profile, 5-attempt lockout, hashed passwords
 - **Plans and billing** — free, or Student Pro through Stripe ($7 a month with a
   renewal consent tick, or a $25 Semester Pass). Confirmation emails, portal
-  cancelling, refunds that end the plan. Live at api.pursuit-hq.com in Stripe
-  **test mode**. `docs/Billing.md`
+  cancelling, refunds that end the plan. Live at api.pursuit-hq.com, taking
+  **real payments** (Stripe live mode). `docs/Billing.md`
 - **Policies and support** — terms, privacy and refund pages in every footer;
   problem reports to support@pursuit-hq.com
 - **Two-step verification** — optional, and off unless you turn it on. Scan a QR

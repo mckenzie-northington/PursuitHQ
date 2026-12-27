@@ -120,10 +120,10 @@ Set these on the host. Never commit them.
 | `Email__PostalAddress` | **Set this.** A mailing address (a PO box is fine) printed in the footer of reminder and digest emails. US CAN-SPAM requires one in commercial email |
 | `Billing__Enabled` | `true` to turn on Stripe. Off by default |
 | `Billing__TaxMode` | `ManagedPayments` (Stripe collects and remits sales tax) or `StripeTax` |
-| `STRIPE_SECRET_KEY` | `sk_test_...` until launch. A live key stops startup unless `Billing__AllowLiveKeys=true` |
+| `STRIPE_SECRET_KEY` | The live key (`sk_live_...`). A live key stops startup unless `Billing__AllowLiveKeys=true` |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` from the webhook endpoint in the Stripe dashboard |
 | `STRIPE_MONTHLY_PRICE_ID`, `STRIPE_SEMESTER_PRICE_ID` | The two `price_...` ids. Must belong to the same mode (test or live) as the key |
-| `Billing__AllowLiveKeys` | Leave unset until real payments are meant to start. `Billing.md` |
+| `Billing__AllowLiveKeys` | `true` in production, which takes real payments. Never set it anywhere else. `Billing.md` |
 | `FileStorage__Provider` | `S3` in production. Anything else means local disk |
 | `FileStorage__ServiceUrl` | `https://<account-id>.r2.cloudflarestorage.com` |
 | `FileStorage__Bucket` | R2 bucket name |
@@ -328,7 +328,7 @@ Requires .NET 10 SDK, Node.js LTS, PostgreSQL running locally. On Linux or WSL, 
 - [ ] Register, log in, send a message, and one AI feature smoke-tested in production
 - [x] Terms, Privacy Policy and Refund and Cancellation Policy published and linked from every footer
 - [ ] `Email__PostalAddress` set (CAN-SPAM)
-- [ ] Stripe switched to live: live key, live price ids, live webhook secret, `Billing__AllowLiveKeys=true`, and one real purchase and refund tested (`Billing.md`)
+- [x] Stripe switched to live: live key, live price ids, live webhook secret, `Billing__AllowLiveKeys=true`, and one real purchase and refund tested (`Billing.md`)
 - [ ] Renewal consent checkbox and purchase confirmation email checked in production
 - [ ] `FileStorage__Provider=S3` with R2 credentials set, and an upload verified to survive a redeploy (§7)
 - [ ] Startup log checked — it names which storage provider was chosen

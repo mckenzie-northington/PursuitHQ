@@ -27,6 +27,7 @@ import { useRouter } from "next/navigation";
 import { getToken } from "@/lib/api";
 import Wordmark from "@/components/Wordmark";
 import { SUPPORT_EMAIL } from "@/lib/support";
+import { PLAN_LIMITS, PRO_MONTHLY, SEMESTER_PASS } from "@/lib/plans";
 
 // The green band. Matches the panel in AuthShell.
 const BAND = "#0c442d";
@@ -35,46 +36,45 @@ const BAND_INK_2 = "#b9cdc2";
 const BAND_LINE = "rgb(238 243 239 / 0.14)";
 const BAND_ACCENT = "#a8dcc4";
 
-// Faint ruled lines, like a page from a notebook. A mid-grey at low opacity so
-// it shows on paper and on charcoal without needing a dark-mode variant.
-const RULED = {
-  backgroundImage:
-    "repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgb(105 112 128 / 0.12) 31px, rgb(105 112 128 / 0.12) 32px)",
-};
-
 const FEATURES = [
   {
     title: "Courses and schedule",
+    icon: "book",
     body:
       "Add each class with the days and times it meets. It fills in your "
       + "calendar from there, so the timetable only gets typed once.",
   },
   {
     title: "Assignments and reminders",
+    icon: "check",
     body:
       "Every assignment belongs to a course and has a due date. Choose how far "
       + "ahead you want warning - a week out, the night before, or both.",
   },
   {
     title: "One calendar",
+    icon: "calendar",
     body:
       "Classes, deadlines, events and reminders in the same month, week or day "
       + "view. Nothing lives in a second app you forget to check.",
   },
   {
     title: "Study tools",
+    icon: "cards",
     body:
       "Upload your notes and slides, then turn them into flashcards, practice "
       + "quizzes and study guides. Ask questions about your own material.",
   },
   {
     title: "Students and messaging",
+    icon: "chat",
     body:
       "Find people at your school, connect, and message them directly or in "
       + "groups - with files, replies and reactions.",
   },
   {
     title: "Resume",
+    icon: "document",
     body:
       "Build it, check its formatting, and match it against a job description "
       + "to see what you are missing before you send it.",
@@ -109,9 +109,9 @@ const PROMISES = [
   {
     title: "Your coursework is not training data",
     body:
-      "The AI features run on a paid plan specifically because the free tier "
-      + "lets the provider use what is submitted to improve their products. "
-      + "Your notes are yours.",
+      "PursuitHQ pays for Google's Gemini service specifically because the free "
+      + "version lets Google use what is submitted to improve its products. "
+      + "Your notes are yours, on every PursuitHQ plan.",
   },
   {
     title: "Delete means delete",
@@ -156,6 +156,20 @@ const primaryButton =
   "rounded-md bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700";
 const secondaryButton =
   "rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50";
+
+// The same two buttons for the green hero. Arbitrary values rather than
+// bg-white, which the dark-mode remap would turn charcoal.
+const bandPrimaryButton =
+  "rounded-md bg-[#ffffff] px-5 py-2.5 text-sm font-medium text-[#0c442d] transition-colors hover:bg-[#ecf8f1]";
+const bandSecondaryButton =
+  "rounded-md border border-[rgb(255_255_255/0.35)] px-5 py-2.5 text-sm font-medium text-[#ffffff] transition-colors hover:bg-[rgb(255_255_255/0.1)]";
+
+// Faint ruled lines behind the preview, like a page from a notebook, drawn
+// light for the green.
+const RULED_ON_BAND = {
+  backgroundImage:
+    "repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgb(238 243 239 / 0.07) 31px, rgb(238 243 239 / 0.07) 32px)",
+};
 
 export default function Landing() {
   const router = useRouter();
@@ -278,27 +292,34 @@ export default function Landing() {
       </header>
 
       {/* --------------------------------------------------------------- hero */}
-      <section className="px-5 pb-20 pt-14 sm:px-8 sm:pt-20 lg:pb-28">
+      {/* The same deep green band as the page headers inside the app, so the
+          first screen and the dashboard read as one product. */}
+      <section
+        className="px-5 pb-20 pt-14 sm:px-8 sm:pt-20 lg:pb-28"
+        style={{ background: BAND, color: BAND_INK }}
+      >
         <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div>
             <p
               data-hero-eyebrow
-              className="flex items-center gap-3 text-sm font-medium text-indigo-700"
+              className="flex items-center gap-3 text-sm font-medium"
+              style={{ color: BAND_ACCENT }}
             >
-              <span className="h-px w-6 bg-indigo-600" aria-hidden="true" />
+              <span className="h-px w-6" style={{ background: BAND_ACCENT }} aria-hidden="true" />
               For college students
             </p>
 
             {/* Steps down at lg, where the hero splits into two columns and
                 "Everything a semester" would otherwise break after one word. */}
-            <h1 className="mt-6 text-balance font-serif text-5xl font-medium leading-[1.05] tracking-tight sm:text-6xl lg:text-[3.25rem]">
+            <h1 className="mt-6 text-balance font-serif text-5xl font-medium leading-[1.05] tracking-tight text-[#ffffff] sm:text-6xl lg:text-[3.25rem]">
               <span data-hero-line className="block">Everything a semester</span>
               <span data-hero-line className="block">actually consists of.</span>
             </h1>
 
             <p
               data-hero-sub
-              className="mt-6 max-w-lg text-base leading-relaxed text-slate-600 sm:text-lg"
+              className="mt-6 max-w-lg text-base leading-relaxed sm:text-lg"
+              style={{ color: BAND_INK_2 }}
             >
               Courses, deadlines, the notes you study from, the people you study
               with, and the resume you will need at the end of it. One place,
@@ -306,15 +327,15 @@ export default function Landing() {
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-3">
-              <Link data-hero-cta href="/register" className={primaryButton}>
+              <Link data-hero-cta href="/register" className={bandPrimaryButton}>
                 Create your account
               </Link>
-              <Link data-hero-cta href="/login" className={secondaryButton}>
+              <Link data-hero-cta href="/login" className={bandSecondaryButton}>
                 Sign in
               </Link>
             </div>
 
-            <p data-hero-cta className="mt-4 text-sm text-slate-500">
+            <p data-hero-cta className="mt-4 text-sm" style={{ color: BAND_INK_2 }}>
               Free to use. No card, no trial countdown.
             </p>
           </div>
@@ -326,7 +347,7 @@ export default function Landing() {
           <div
             data-hero-panel
             className="relative rounded-2xl p-4 sm:p-8"
-            style={RULED}
+            style={RULED_ON_BAND}
             aria-hidden="true"
           >
             <DashboardPreview />
@@ -351,7 +372,15 @@ export default function Landing() {
           <dl className="grid gap-x-10 sm:grid-cols-2">
             {FEATURES.map((f) => (
               <div key={f.title} data-reveal className="border-t border-slate-200 py-6">
-                <dt className="font-serif text-xl font-medium">{f.title}</dt>
+                <dt className="flex items-center gap-3 font-serif text-xl font-medium">
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700"
+                    aria-hidden="true"
+                  >
+                    <FeatureIcon name={f.icon} />
+                  </span>
+                  {f.title}
+                </dt>
                 <dd className="mt-2 text-sm leading-relaxed text-slate-600">{f.body}</dd>
               </div>
             ))}
@@ -378,6 +407,58 @@ export default function Landing() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------- pricing */}
+      <section className="border-t border-slate-200 bg-white px-5 py-20 sm:px-8 sm:py-28">
+        <div className="mx-auto max-w-6xl">
+          <div data-reveal className="max-w-2xl">
+            <h2 className="text-balance font-serif text-4xl font-medium tracking-tight">
+              Free to use. Pay only for more AI.
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-slate-600">
+              Courses, calendar, assignments and group chats stay free on every
+              plan. Student Pro raises the limits on the AI study and resume
+              tools.
+            </p>
+          </div>
+
+          <div className="mt-12 grid gap-4 md:grid-cols-3">
+            <PlanCard
+              name="Free"
+              price="$0"
+              per="always"
+              note="No card needed."
+              limits={PLAN_LIMITS.map((l) => ({ label: l.label, value: l.free }))}
+              cta={{ href: "/register", label: "Create your account" }}
+            />
+            <PlanCard
+              name="Student Pro"
+              price={PRO_MONTHLY.price}
+              per={PRO_MONTHLY.per}
+              note={PRO_MONTHLY.note}
+              limits={PLAN_LIMITS.map((l) => ({ label: l.label, value: l.pro }))}
+              cta={{ href: "/pricing", label: "See Student Pro" }}
+              featured
+            />
+            <PlanCard
+              name="Semester Pass"
+              price={SEMESTER_PASS.price}
+              per={SEMESTER_PASS.per}
+              note={SEMESTER_PASS.note}
+              limits={PLAN_LIMITS.map((l) => ({ label: l.label, value: l.pro }))}
+              cta={{ href: "/pricing", label: "See the Semester Pass" }}
+            />
+          </div>
+
+          <p data-reveal className="mt-6 text-sm text-slate-500">
+            Paid plans are plus sales tax where it applies, shown before you pay.
+            Free limits are one-time starter amounts, except syllabus imports.{" "}
+            <Link href="/refunds" className="font-medium text-indigo-600 hover:underline">
+              Refunds and cancelling
+            </Link>
+          </p>
         </div>
       </section>
 
@@ -481,7 +562,7 @@ export default function Landing() {
  */
 function DashboardPreview() {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_24px_60px_-28px_rgb(29_28_25/0.35)]">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-[0_28px_70px_-24px_rgb(0_0_0/0.55)]">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 px-5 py-5">
         <div>
           <p className="text-xs text-slate-500">Tuesday, September 8</p>
@@ -552,5 +633,86 @@ function PreviewStat({ value, label }) {
       <span className="text-[11px] text-slate-500">{label}</span>
       <span className="font-serif text-2xl leading-none">{value}</span>
     </div>
+  );
+}
+
+/** One plan on the landing page's pricing row. */
+function PlanCard({ name, price, per, note, limits, cta, featured = false }) {
+  return (
+    <div
+      data-reveal
+      className={`flex flex-col rounded-xl border bg-white p-6 ${
+        featured ? "border-indigo-600 ring-1 ring-indigo-600" : "border-slate-200"
+      }`}
+    >
+      <h3 className="text-sm font-semibold text-slate-900">{name}</h3>
+      <p className="mt-3">
+        <span className="font-serif text-4xl font-medium tracking-tight">{price}</span>{" "}
+        <span className="text-sm text-slate-600">{per}</span>
+      </p>
+      <p className="mt-1 text-sm text-slate-600">{note}</p>
+
+      <ul className="mt-6 flex-1 divide-y divide-slate-100 border-t border-slate-100 text-sm">
+        {limits.map((l) => (
+          <li key={l.label} className="flex items-baseline justify-between gap-4 py-2">
+            <span className="text-slate-600">{l.label}</span>
+            <span className="shrink-0 font-medium text-slate-900">{l.value}</span>
+          </li>
+        ))}
+      </ul>
+
+      <Link
+        href={cta.href}
+        className={`mt-6 text-center ${featured ? primaryButton : secondaryButton}`}
+      >
+        {cta.label}
+      </Link>
+    </div>
+  );
+}
+
+/** The small line icons beside each feature, drawn like the dashboard's. */
+function FeatureIcon({ name }) {
+  const paths = {
+    book: <path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5m0-15v15m0 0A1.5 1.5 0 0 0 6.5 21H19v-3" />,
+    check: (
+      <>
+        <rect x="4" y="4" width="16" height="16" rx="3" />
+        <path d="m8.5 12 2.5 2.5 4.5-5" />
+      </>
+    ),
+    calendar: (
+      <>
+        <rect x="3.5" y="5" width="17" height="15" rx="2" />
+        <path d="M3.5 10h17M8 3v4M16 3v4" />
+      </>
+    ),
+    cards: (
+      <>
+        <rect x="7" y="7" width="13" height="13" rx="2" />
+        <path d="M4 15.5V6a2 2 0 0 1 2-2h9.5" />
+      </>
+    ),
+    chat: <path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5Z" />,
+    document: (
+      <>
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" />
+        <path d="M14 3v5h5M9 13h6M9 17h4" />
+      </>
+    ),
+  };
+
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-[18px] w-[18px]"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {paths[name]}
+    </svg>
   );
 }

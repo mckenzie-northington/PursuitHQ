@@ -600,7 +600,8 @@ where the time goes.
 - [x] Renewal consent checkbox and purchase confirmation emails (automatic
       renewal laws)
 - [x] Layouts that hold up on phones and tablets
-- [ ] **Stripe live mode.** Still in test mode; switching is in `Billing.md`
+- [x] **Stripe live mode.** Real payments since 27 December 2026; a real
+      purchase and refund were tested. `Billing.md`
 - [ ] `Email__PostalAddress` set on Render, so marketing-type emails carry a
       mailing address (CAN-SPAM)
 

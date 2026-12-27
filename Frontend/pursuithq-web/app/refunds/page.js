@@ -20,9 +20,9 @@ import Link from "next/link";
 import { SUPPORT_EMAIL, supportMailto } from "@/lib/support";
 
 export const metadata = {
-  title: "Refund and cancellation policy",
+  title: "Refund and Cancellation Policy",
   description:
-    "How cancelling Student Pro works, when you can get a refund, and who to contact about a payment.",
+    "How to cancel Student Pro, when refunds are available, and how to contact us about a payment.",
 };
 
 const LAST_UPDATED = "26 December 2026";
@@ -53,45 +53,49 @@ function Email({ subject }) {
 export default function RefundsPage() {
   return (
     <div className="mx-auto max-w-3xl px-6 py-10">
-      <h1 className="font-serif text-3xl font-medium tracking-tight">Refund and cancellation policy</h1>
+      <h1 className="font-serif text-3xl font-medium tracking-tight">Refund and Cancellation Policy</h1>
       <p className="mt-1 text-sm text-slate-600">Last updated {LAST_UPDATED}</p>
 
       <section className={`mt-6 ${card}`}>
         <div className="space-y-3 text-sm leading-relaxed text-slate-700">
-          <p>The short version:</p>
+          <p>
+            This policy explains how to cancel Student Pro and when you are entitled to a refund.
+            In summary:
+          </p>
           <ul className="list-disc space-y-1.5 pl-5">
-            <li>You can cancel a monthly plan at any time, and keep Student Pro until the end of the month you paid for.</li>
             <li>
-              Not happy with your first purchase? Ask within {REFUND_DAYS} days for a full refund.
+              You may cancel a monthly plan at any time. Student Pro remains active until the end of
+              the billing period you have paid for.
             </li>
-            <li>Charged by mistake? We refund that, whenever it happened.</li>
+            <li>You may request a full refund within {REFUND_DAYS} days of your first purchase.</li>
+            <li>Billing errors are refunded in full, whenever they occurred.</li>
             <li>
-              Anything about a payment: email <Email subject="Billing question" />.
+              For any billing question, contact <Email subject="Billing question" />.
             </li>
           </ul>
           <p>
-            The free plan costs nothing and needs no refunds. Courses, the calendar, assignments and
-            group chats are free on every plan.
+            The free plan involves no payment. Courses, the calendar, assignments and group chats
+            are available on every plan.
           </p>
         </div>
       </section>
 
       <div className="mt-6 space-y-6">
-        <Section id="plans" title="What you can buy">
+        <Section id="plans" title="Plans and pricing">
           <ul className="list-disc space-y-1.5 pl-5">
             <li>
               <span className="font-medium text-slate-900">Student Pro, monthly:</span> $7 a month
-              plus any sales tax. It renews every month until you cancel it.
+              plus applicable sales tax, renewing automatically each month until cancelled.
             </li>
             <li>
-              <span className="font-medium text-slate-900">Semester Pass:</span> $25 once, plus any
-              sales tax, for 120 days of Student Pro. It does not renew.
+              <span className="font-medium text-slate-900">Semester Pass:</span> a one-time payment
+              of $25, plus applicable sales tax, for 120 days of Student Pro. It does not renew.
             </li>
           </ul>
           <p>
-            Payments are taken by Stripe. PursuitHQ never sees or stores your card details. The price
-            and the tax are shown on Stripe&apos;s checkout page before you pay, and Stripe emails you
-            a receipt.
+            Payments are processed by Stripe. We do not receive or store your card details. The price
+            and any tax are shown on the checkout page before you pay, and Stripe sends you a receipt
+            by email.
           </p>
         </Section>
 
@@ -101,113 +105,115 @@ export default function RefundsPage() {
             <Link href="/settings#plan" className={link}>
               Settings → Plan &amp; AI credits
             </Link>{" "}
-            and choose <span className="font-medium text-slate-900">Manage billing</span>. From there
-            you can cancel in a couple of clicks; you don&apos;t need to email anyone.
+            and select <span className="font-medium text-slate-900">Manage billing</span>, where you
+            can cancel your plan. You do not need to contact us to cancel.
           </p>
           <p>
-            After you cancel, you are not charged again. Student Pro keeps working until the end of
-            the month you have already paid for, and then your account moves to the free plan. Your
-            courses, notes, flashcards and everything else you made stay exactly where they are.
+            Once you cancel, you will not be charged again. Student Pro remains active until the end
+            of the current billing period, after which your account moves to the free plan. Your
+            courses, notes, flashcards and other content are not affected.
           </p>
           <p>
-            Deleting your account also cancels a monthly plan straight away, so you are never charged
-            for an account that no longer exists.
+            Deleting your account cancels any monthly plan immediately, so you will not be charged
+            again.
           </p>
         </Section>
 
         <Section id="refunds" title={`Refunds within ${REFUND_DAYS} days of your first purchase`}>
           <p>
-            If Student Pro isn&apos;t what you hoped, email us within {REFUND_DAYS} days of your first
-            Student Pro payment - your first monthly payment, or your first Semester Pass - and we
-            will refund it in full, including the tax. You don&apos;t need to give a reason.
+            If you are not satisfied with Student Pro, contact us within {REFUND_DAYS} days of your
+            first Student Pro payment (your first monthly payment or your first Semester Pass) and
+            we will refund it in full, including tax. No reason is required.
           </p>
-          <p>This applies once per person, to the first thing you buy.</p>
+          <p>This refund is available once per person and applies only to your first purchase.</p>
         </Section>
 
-        <Section id="no-refunds" title="When we don't give refunds">
-          <p>Outside the first {REFUND_DAYS} days, we don&apos;t refund:</p>
+        <Section id="no-refunds" title="Non-refundable charges">
+          <p>After the first {REFUND_DAYS} days, the following are not refundable:</p>
           <ul className="list-disc space-y-1.5 pl-5">
-            <li>a monthly renewal you didn&apos;t cancel in time (cancel any time to stop the next one);</li>
-            <li>the unused part of a month or of a Semester Pass;</li>
-            <li>AI credits you didn&apos;t use. Credits are an allowance, not something you buy one by one.</li>
+            <li>monthly renewals that were not cancelled before the renewal date;</li>
+            <li>any unused portion of a billing period or Semester Pass; and</li>
+            <li>unused AI credits, which are a usage allowance rather than individual purchases.</li>
           </ul>
           <p>
-            If something feels unfair anyway, write to us. We read every email and would rather sort
-            it out than argue about it.
+            If you believe your situation warrants an exception, please contact us. We review every
+            request individually.
           </p>
         </Section>
 
         <Section id="mistakes" title="Billing mistakes">
-          <p>We refund these whenever they happened:</p>
+          <p>We will issue a full refund, whenever it occurred, if you were:</p>
           <ul className="list-disc space-y-1.5 pl-5">
-            <li>being charged twice for the same thing;</li>
-            <li>being charged after you cancelled;</li>
-            <li>paying but never getting Student Pro;</li>
-            <li>Student Pro&apos;s AI features not working for a large part of the time you paid for.</li>
+            <li>charged more than once for the same purchase;</li>
+            <li>charged after cancelling;</li>
+            <li>charged without receiving Student Pro; or</li>
+            <li>unable to use Student Pro&apos;s AI features for a substantial part of the period you paid for.</li>
           </ul>
           <p>
-            We also give a full refund, whenever it happened, if someone under 18 bought Student
-            Pro without a parent or guardian&apos;s permission. The parent or guardian can email
-            support to ask.
+            We will also issue a full refund, whenever the purchase was made, if a person under 18
+            bought Student Pro without a parent or guardian&apos;s permission. The parent or guardian
+            may contact us to request it.
           </p>
         </Section>
 
-        <Section id="after" title="What happens after a refund">
+        <Section id="after" title="After a refund">
           <p>
-            Refunds go back to the card or account you paid with. Stripe sends them straight away; your
-            bank usually takes 5 to 10 business days to show them.
+            Refunds are returned to your original payment method. Stripe processes them immediately,
+            but your bank may take 5 to 10 business days to show the refund.
           </p>
           <p>
-            A refunded plan ends straight away and your account moves to the free plan. Nothing you
-            made is deleted.
+            A refunded plan ends immediately and your account moves to the free plan. Your content is
+            not deleted.
           </p>
         </Section>
 
-        <Section id="contact" title="Payment problems and how to ask">
+        <Section id="contact" title="Contacting us about billing">
           <p>
-            For a refund, a charge you don&apos;t recognise, a card that keeps failing, or anything
-            else about billing, email <Email subject="Billing question" />. Please include:
+            To request a refund, query a charge you do not recognize, resolve a payment failure or
+            ask any other billing question, email <Email subject="Billing question" />. Please
+            include:
           </p>
           <ul className="list-disc space-y-1.5 pl-5">
             <li>the email address you use for PursuitHQ;</li>
-            <li>what you bought and roughly when;</li>
-            <li>what went wrong, or what you&apos;d like us to do.</li>
+            <li>what you purchased and the approximate date; and</li>
+            <li>a description of the issue or your request.</li>
           </ul>
           <p>
-            We aim to reply within 3 business days. Never send your card number or password by email -
-            we will never ask for them.
+            We aim to respond within 3 business days. Never send your card number or password by
+            email. We will never ask for them.
           </p>
           <p>
-            To update a card, see your invoices or cancel, you don&apos;t need to write:{" "}
+            You can update your payment method, view invoices or cancel at any time through{" "}
             <Link href="/settings#plan" className={link}>
               Manage billing
             </Link>{" "}
-            in Settings does all of that.
+            in Settings.
           </p>
           <p>
-            Please write to us before disputing a charge with your bank. A dispute takes weeks, and we
-            can usually fix the problem the same day.
+            We ask that you contact us before disputing a charge with your bank, as we can usually
+            resolve billing issues more quickly.
           </p>
         </Section>
 
-        <Section id="your-rights" title="If the law gives you more">
+        <Section id="your-rights" title="Your statutory rights">
           <p>
-            Where you live may give you more rights than this policy does - for example, a longer
-            cooling-off period for online purchases. If it does, you get those rights too. Nothing
-            here takes them away.
+            The laws where you live may give you additional rights, such as a longer cancellation
+            period for online purchases. This policy does not limit any rights you have under
+            applicable law.
           </p>
         </Section>
 
         <Section id="changes" title="Changes to this policy">
           <p>
-            If this policy changes, the new version applies to purchases made after the change. A
-            purchase you already made keeps the policy that was here when you made it.
+            We may update this policy from time to time. Changes apply only to purchases made after
+            the updated policy is published. Earlier purchases remain subject to the policy in
+            effect at the time of purchase.
           </p>
         </Section>
       </div>
 
       <p className="mt-6 text-sm text-slate-600">
-        See also the{" "}
+        See also our{" "}
         <Link href="/terms" className={link}>
           Terms of Service
         </Link>

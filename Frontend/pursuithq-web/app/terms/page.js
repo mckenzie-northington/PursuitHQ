@@ -1,9 +1,8 @@
 /*
-  CONTACT ADDRESS: support@pursuit-hq.com below is a placeholder. Replace it
-  with a real, monitored mailbox before anyone outside the project uses this
-  app - these terms tell people to report abuse to that address, and a report
-  that lands nowhere is worse than no report button at all. The same
-  placeholder is in app/privacy/page.js.
+  CONTACT ADDRESS: support@pursuit-hq.com is a real, monitored mailbox
+  (confirmed 26 December 2026). These terms tell people to report abuse to it,
+  so keep it read. The same address is in app/privacy/page.js and
+  lib/support.js; change them together.
 */
 
 /*
@@ -49,29 +48,29 @@
 export const metadata = {
   title: "Terms of Service",
   description:
-    "The rules for using PursuitHQ, in plain English: who can join, what you may post, and what the app does not promise.",
+    "The terms that govern your use of PursuitHQ, including eligibility, acceptable use, paid plans and dispute resolution.",
 };
 
 const LAST_UPDATED = "26 December 2026";
 
 const SECTIONS = [
-  { id: "what", title: "What PursuitHQ is" },
-  { id: "who", title: "Who can use it" },
+  { id: "what", title: "About PursuitHQ" },
+  { id: "who", title: "Eligibility" },
   { id: "account", title: "Your account" },
-  { id: "your-content", title: "What you post and send" },
-  { id: "rules", title: "Things you must not do" },
-  { id: "reporting", title: "Reporting, and what happens next" },
-  { id: "ownership", title: "Your work stays yours" },
-  { id: "ai", title: "The AI features" },
-  { id: "as-is", title: "This is provided as-is" },
-  { id: "backups", title: "Keep your own copy" },
-  { id: "paid", title: "Paid plans, cancelling and refunds" },
+  { id: "your-content", title: "Your content" },
+  { id: "rules", title: "Acceptable use" },
+  { id: "reporting", title: "Reporting and enforcement" },
+  { id: "ownership", title: "Ownership and license" },
+  { id: "ai", title: "AI features" },
+  { id: "as-is", title: "Disclaimer of warranties and limitation of liability" },
+  { id: "backups", title: "Keeping copies of your content" },
+  { id: "paid", title: "Paid plans, billing and refunds" },
   { id: "closing", title: "Closing your account" },
   { id: "copyright", title: "Copyright complaints" },
-  { id: "disputes", title: "Disagreements, and how they get settled" },
-  { id: "law", title: "Which law applies" },
-  { id: "changes", title: "Changes to these terms" },
-  { id: "contact", title: "Contact" },
+  { id: "disputes", title: "Dispute resolution" },
+  { id: "law", title: "Governing law" },
+  { id: "changes", title: "Changes to these Terms" },
+  { id: "contact", title: "Contact us" },
 ];
 
 const card = "rounded-xl border border-slate-200 bg-white p-5";
@@ -112,15 +111,22 @@ export default function TermsPage() {
       <section className={`mt-6 ${card}`}>
         <div className="space-y-3 text-sm leading-relaxed text-slate-700">
           <p>
-            These are the rules for using PursuitHQ. Using the app means you
-            accept them. They are written in plain English because rules nobody
-            reads are not rules.
+            These Terms of Service (&quot;Terms&quot;) govern your use of PursuitHQ, including the
+            website at pursuit-hq.com and the services behind it. By creating an account or using
+            PursuitHQ, you agree to these Terms. If you do not agree, please do not use PursuitHQ.
           </p>
           <p>
-            The short version: be at least 16, do not be cruel to other people
-            here, keep your own backups of anything that matters, and understand
-            that this is one student&apos;s project rather than a service with
-            guarantees behind it.
+            In these Terms, &quot;PursuitHQ&quot;, &quot;we&quot;, &quot;us&quot; and
+            &quot;our&quot; refer to the operator of PursuitHQ, and &quot;you&quot; refers to the
+            person using it. Please also read our{" "}
+            <a href="/privacy" className="font-medium text-indigo-600 hover:text-indigo-700">
+              Privacy Policy
+            </a>{" "}
+            and our{" "}
+            <a href="/refunds" className="font-medium text-indigo-600 hover:text-indigo-700">
+              Refund and Cancellation Policy
+            </a>
+            , which form part of these Terms.
           </p>
         </div>
       </section>
@@ -142,219 +148,201 @@ export default function TermsPage() {
       </nav>
 
       <div className="mt-6 space-y-6">
-        <Section id="what" number={n("what")} title="What PursuitHQ is">
+        <Section id="what" number={n("what")} title="About PursuitHQ">
           <p>
-            PursuitHQ is a place for students to keep track of courses,
-            assignments, study material, career goals and the people they know.
-            It is built and run by one college student. There is no company
-            behind it and no support team.
+            PursuitHQ is an online service that helps students organize their courses,
+            assignments, study materials and career planning, and connect with other students.
           </p>
           <p>
-            It is free to use. Nothing in it is a paid service, and nothing here
-            is a contract for one.
+            The core features of PursuitHQ are free. An optional paid plan, Student Pro, provides
+            additional AI features, as described in section {n("paid")}.
+          </p>
+          <p>
+            We continue to develop PursuitHQ, and features may be added, changed or removed over
+            time.
           </p>
         </Section>
 
-        <Section id="who" number={n("who")} title="Who can use it">
+        <Section id="who" number={n("who")} title="Eligibility">
           <p>
-            You must be at least 16 years old to create an account. Sign-up asks
-            for your date of birth, and accounts made before it did are asked
-            once. If an account turns out to belong to somebody under 16, it
-            will be removed.
+            You must be at least 16 years old to create an account or use PursuitHQ. We ask for
+            your date of birth when you register, and accounts created before we did so are asked
+            for it once. If we learn that an account belongs to someone under 16, we will close
+            it.
           </p>
           <p>
-            One account per person. Do not create an account for somebody else or
-            in somebody else&apos;s name.
+            Each person may hold one account. You may not create an account on behalf of another
+            person or in another person&apos;s name.
           </p>
         </Section>
 
         <Section id="account" number={n("account")} title="Your account">
           <Bullets
             items={[
-              "Give a real name and a real email address. Other students see your name, and the email address is how you get back in if you are locked out.",
-              "Your account is yours. Do not share your password or let somebody else sign in as you.",
-              "Use a password you do not use anywhere else, and turn on two-step verification in Settings.",
-              "If you think somebody else has got into your account, change your password and email the address in section " + n("contact") + ".",
+              "Provide your real name and an email address you control. Other users can see your name, and we use your email address to verify your account and to help you regain access to it.",
+              "Keep your sign-in details confidential. You are responsible for activity on your account and must not allow anyone else to sign in as you.",
+              "Use a password that you do not use for any other service. We strongly recommend turning on two-step verification in Settings.",
+              "If you believe someone has accessed your account without permission, change your password immediately and contact us at the address in section " + n("contact") + ".",
             ]}
           />
         </Section>
 
-        <Section
-          id="your-content"
-          number={n("your-content")}
-          title="What you post and send"
-        >
+        <Section id="your-content" number={n("your-content")} title="Your content">
           <p>
-            You are responsible for what you put into PursuitHQ and for what you
-            send to other people through it. That covers messages, attachments,
-            group names and descriptions, notes on connection requests, your
-            profile, and anything you upload.
+            You are responsible for the content you submit to PursuitHQ and for what you send to
+            other users through it. This includes messages, attachments, group names and
+            descriptions, notes on connection requests, profile information and uploaded files.
           </p>
           <p>
-            Only upload things you have the right to upload. Course material that
-            you were told not to share, somebody else&apos;s work, or a file you
-            do not have permission to pass on does not belong here.
+            Only upload content that you have the right to share. Do not upload course materials
+            you have been asked not to distribute, work that belongs to someone else, or any file
+            you do not have permission to share.
           </p>
           <p>
-            A message you send to another student is something you have handed to
-            them. Assume you cannot take it back.
+            Messages are delivered to their recipients when you send them. Once a message has been
+            delivered, it cannot be withdrawn.
           </p>
         </Section>
 
-        <Section id="rules" number={n("rules")} title="Things you must not do">
-          <p>Not on PursuitHQ, for any reason:</p>
+        <Section id="rules" number={n("rules")} title="Acceptable use">
+          <p>You must not use PursuitHQ to:</p>
           <Bullets
             items={[
-              "Harassment. Repeatedly contacting somebody who does not want to hear from you, or setting out to make somebody miserable.",
-              "Threats or encouraging violence, including against yourself.",
-              "Hate speech - attacking people over race, ethnicity, national origin, religion, disability, sex, gender identity or sexual orientation.",
-              "Sexual content involving minors, of any kind, in any form. This is reported, not just removed.",
-              "Spam: bulk messages, unwanted promotion, chain messages.",
-              "Impersonating another person, a school, a company or PursuitHQ itself.",
-              "Posting somebody else's private information - their address, phone number, student ID, or anything else they did not choose to make public.",
-              "Trying to reach accounts, conversations, files or data that are not yours, whether by guessing, probing, or exploiting a bug rather than reporting it.",
-              "Uploading malware, or anything designed to damage a device or an account.",
-              "Deliberately overloading or disrupting the service.",
+              "harass or bully anyone, or repeatedly contact someone who does not wish to hear from you;",
+              "threaten or encourage violence, including self-harm;",
+              "post hate speech, including attacks on people based on race, ethnicity, national origin, religion, disability, sex, gender identity or sexual orientation;",
+              "share sexual content involving minors in any form. We report such content to the appropriate authorities;",
+              "send spam, bulk messages, unsolicited promotions or chain messages;",
+              "impersonate any person, school or company, or PursuitHQ;",
+              "share another person's private information, such as their address, phone number or student ID, without their consent;",
+              "access or attempt to access accounts, conversations, files or data that are not yours, including by exploiting a vulnerability;",
+              "upload malware or anything designed to damage devices, accounts or systems; or",
+              "interfere with or disrupt the service, including by deliberately overloading it.",
             ]}
           />
           <p>
-            If you find a security hole, email it rather than using it. That is
-            genuinely helpful and it will be treated as such.
+            If you discover a security vulnerability, please report it to us privately rather than
+            exploiting it. We appreciate responsible disclosure.
           </p>
         </Section>
 
-        <Section
-          id="reporting"
-          number={n("reporting")}
-          title="Reporting, and what happens next"
-        >
+        <Section id="reporting" number={n("reporting")} title="Reporting and enforcement">
           <p>
-            There is a report button on messages and on student profiles. Use it.
-            A report goes to the person who runs PursuitHQ, who can remove content
-            and suspend or remove accounts.
+            You can report messages and student profiles using the report option in the app. We
+            review reports and may remove content and suspend or close accounts.
           </p>
           <p>
-            Be realistic about the timing: one person reads those reports, around
-            classes. It is not a moderation team and there is no round-the-clock
-            queue. If something is urgent, or involves a threat to somebody&apos;s
-            safety, contact your school or the police as well - they can act and
-            this app cannot.
+            We review reports as promptly as we can, but we do not provide round-the-clock
+            moderation. If anyone is in immediate danger, or a situation involves a threat to
+            someone&apos;s safety, please also contact your school or local emergency services.
           </p>
           <p>
-            You can also block another student, which does not require anybody to
-            review anything first.
+            You can block another user at any time. Blocking takes effect immediately and does not
+            require a review.
           </p>
           <p>
-            Breaking the rules in section {n("rules")} can get your content removed
-            and your account suspended or deleted, depending on what happened.
-            Serious cases do not get a warning first.
+            If you breach section {n("rules")}, we may remove your content and suspend or close
+            your account, depending on the circumstances. In serious cases we may act without prior
+            warning.
           </p>
         </Section>
 
-        <Section
-          id="ownership"
-          number={n("ownership")}
-          title="Your work stays yours"
-        >
+        <Section id="ownership" number={n("ownership")} title="Ownership and license">
           <p>
-            You keep ownership of everything you upload and write. Your notes,
-            your resumes, your study material and your messages are yours.
+            You keep ownership of the content you create and upload, including your notes,
+            resumes, study materials and messages.
           </p>
           <p>
-            By putting something into PursuitHQ, you grant only the permission the
-            app needs to do its job: to store your content, and to show it back to
-            you and to the people you sent it to. Nothing more. It is not used to
-            promote the app, it is not shown to anyone you did not send it to, and
-            it is not sold or licensed to anybody.
+            You grant us a limited license to store, process and display your content only as
+            needed to provide PursuitHQ to you: for example, to show it to you and to the people
+            you choose to share it with, and to process it with the AI features when you use them.
+            We do not use your content to promote PursuitHQ, we do not show it to anyone you have
+            not shared it with, and we do not sell or license it to anyone.
           </p>
         </Section>
 
-        <Section id="ai" number={n("ai")} title="The AI features">
+        <Section id="ai" number={n("ai")} title="AI features">
           <p>
-            Resume review, flashcard and quiz and study-guide generation, and
-            study chat send your content to Google&apos;s Gemini API. PursuitHQ
-            pays for Gemini, and on a paid plan Google states that it does not
-            use prompts or responses to improve its products. It does still
-            record them for a limited period to detect abuse of its service and
-            to meet legal obligations.
+            Study chat, flashcard, quiz and study-guide generation, resume review, resume-to-job
+            matching and syllabus import send the content you provide to Google&apos;s Gemini API
+            for processing. We use a paid Gemini plan, under which Google states that it does not
+            use prompts or responses to improve its products. Google may retain them for a limited
+            period to detect abuse of its service and to meet legal obligations.
           </p>
           <p>
-            Using those features means accepting that your content is sent to
-            Google on those terms. The{" "}
-            <a
-              href="/privacy#ai"
-              className="font-medium text-indigo-600 hover:text-indigo-700"
-            >
+            By using these features, you agree to your content being processed in this way. Our{" "}
+            <a href="/privacy#ai" className="font-medium text-indigo-600 hover:text-indigo-700">
               Privacy Policy
             </a>{" "}
-            explains this in full.
+            explains this in more detail.
           </p>
           <p>
-            What the AI produces is a suggestion, not an answer. A resume review is
-            an opinion, generated text can be confidently wrong, and a quiz it
-            wrote can contain mistakes. Check it before you rely on it, and do not
-            treat any of it as career, academic, legal or financial advice.
-          </p>
-        </Section>
-
-        <Section id="as-is" number={n("as-is")} title="This is provided as-is">
-          <p>
-            PursuitHQ is provided as it is, with no warranty of any kind. There is
-            no promise that it will be available, that it will work correctly,
-            that reminders will arrive, or that your data will still be there
-            tomorrow.
-          </p>
-          <p>
-            It is a student project under active development. It will change.
-            Features will be added, changed and removed. It may break. It may be
-            taken offline permanently, possibly with little notice, because the
-            person running it graduated or the hosting bill came due.
-          </p>
-          <p>
-            To the extent the law allows, the person who runs PursuitHQ is not
-            liable for loss or damage that comes from using it - including lost
-            data, a missed deadline, or a reminder that never arrived.
+            AI features are subject to the usage limits (&quot;AI credits&quot;) of your plan.
+            AI-generated output may be inaccurate or incomplete. Please review it before relying on
+            it. It is not professional, academic, career, legal or financial advice.
           </p>
         </Section>
 
-        <Section id="backups" number={n("backups")} title="Keep your own copy">
+        <Section
+          id="as-is"
+          number={n("as-is")}
+          title="Disclaimer of warranties and limitation of liability"
+        >
           <p>
-            Do not let PursuitHQ be the only copy of anything you care about.
-            Keep your resume somewhere else. Keep your real assignment deadlines
-            in whatever your school uses. Keep the files you uploaded on your own
-            computer.
+            PursuitHQ is provided &quot;as is&quot; and &quot;as available&quot;, without
+            warranties of any kind, whether express or implied. We do not guarantee that PursuitHQ
+            will be available, uninterrupted or free of errors, that reminders and notifications
+            will be delivered, or that your content will not be lost.
           </p>
           <p>
-            This is the single most practical line on the page. There are no
-            guaranteed backups for you here, and there is no export feature yet.
+            We may modify, suspend or discontinue all or part of PursuitHQ at any time, and we may
+            not always be able to give advance notice.
+          </p>
+          <p>
+            To the fullest extent permitted by law, PursuitHQ is not liable for any loss or damage
+            arising from your use of the service, including lost data, missed deadlines and
+            reminders that are not delivered.
           </p>
         </Section>
 
-        <Section id="paid" number={n("paid")} title="Paid plans, cancelling and refunds">
+        <Section id="backups" number={n("backups")} title="Keeping copies of your content">
           <p>
-            Most of PursuitHQ is free. Student Pro, which adds more AI credits, costs $7 a month
-            or $25 for a 120-day Semester Pass, plus any sales tax. Payments are handled by
-            Stripe; PursuitHQ never sees your card.
+            PursuitHQ should not be the only place you keep important information. Please keep
+            copies of your files and resumes elsewhere, and rely on your school&apos;s official
+            systems for assignment deadlines.
           </p>
           <p>
-            A monthly plan renews every month until you cancel it, which you can do at any time
-            in Settings → Plan &amp; AI credits → Manage billing. It then runs to the end of the
-            month you paid for. A Semester Pass does not renew.
+            We do not guarantee backups of your content, and a self-service data export is not yet
+            available. You can request a copy of your data as described in our Privacy Policy.
+          </p>
+        </Section>
+
+        <Section id="paid" number={n("paid")} title="Paid plans, billing and refunds">
+          <p>
+            Student Pro, which provides additional AI credits, is available for $7 per month, or as
+            a Semester Pass for $25, which provides 120 days of Student Pro. Applicable sales tax
+            is added at checkout. Payments are processed by Stripe; we do not receive or store your
+            card details.
           </p>
           <p>
-            If you are under 18, ask a parent or guardian before you buy Student Pro, and have
-            them pay or agree to the payment. By buying it, you confirm that you are 18 or older
-            or that a parent or guardian has agreed. If a purchase was made by someone under 18
-            without that permission, a parent or guardian can email support and it will be
-            refunded in full.
+            Monthly plans renew automatically each month until cancelled. You can cancel at any
+            time in Settings → Plan &amp; AI credits → Manage billing, and your plan stays active
+            until the end of the billing period you have paid for. Semester Passes do not renew.
           </p>
           <p>
-            You can get a full refund within 7 days of your first purchase, and any billing
-            mistake is refunded whenever it happened. The{" "}
+            If you are under 18, you must have permission from a parent or guardian before buying
+            Student Pro, and they should make or approve the payment. By buying Student Pro, you
+            confirm that you are 18 or older or that you have that permission. If someone under 18
+            made a purchase without permission, a parent or guardian may contact us for a full
+            refund.
+          </p>
+          <p>
+            You may request a full refund within 7 days of your first purchase, and billing errors
+            are refunded whenever they occurred. Our{" "}
             <a href="/refunds" className="font-medium text-indigo-600 hover:text-indigo-700">
-              Refund and cancellation policy
+              Refund and Cancellation Policy
             </a>{" "}
-            has the details. For anything about a payment, email{" "}
+            sets out the details. For billing questions, contact{" "}
             <a
               href="mailto:support@pursuit-hq.com?subject=Billing%20question"
               className="font-medium text-indigo-600 hover:text-indigo-700"
@@ -367,214 +355,182 @@ export default function TermsPage() {
 
         <Section id="closing" number={n("closing")} title="Closing your account">
           <p>
-            You can delete your account at any time from Settings. Doing so
-            removes your rows from the database and the files stored for you:
-            study materials, message attachments and your profile photo.
+            You may delete your account at any time from Settings. Deleting your account
+            permanently removes your account data and the files stored for you, including study
+            materials, message attachments and your profile photo, and cancels any active monthly
+            plan. Deletion cannot be undone, so please download anything you wish to keep first.
           </p>
           <p>
-            It is permanent and there is no undo. Take copies of what you want
-            first.
+            Messages you have already sent remain in their recipients&apos; conversations, shown as
+            coming from a deleted account. Deleting your account cannot recall messages that have
+            already been delivered.
           </p>
           <p>
-            One thing to understand: messages you already sent to other people
-            were delivered to them. Deleting your account removes your side, but
-            it cannot reach into someone else&apos;s conversation and unsend what
-            they already received.
-          </p>
-          <p>
-            An account may also be closed from this end for breaking the rules in
-            section {n("rules")}, or if PursuitHQ is shut down.
+            We may suspend or close your account if you breach these Terms, or if PursuitHQ is
+            discontinued.
           </p>
         </Section>
 
-        <Section
-          id="copyright"
-          number={n("copyright")}
-          title="Copyright complaints"
-        >
+        <Section id="copyright" number={n("copyright")} title="Copyright complaints">
           <p>
-            Students upload course material, PDFs and files they send each
-            other. Most of it is their own work or their own notes. Occasionally
-            something gets uploaded that belongs to somebody else, and there has
-            to be a way to say so.
+            We respect intellectual property rights and respond to notices of alleged copyright
+            infringement in accordance with the Digital Millennium Copyright Act (&quot;DMCA&quot;).
           </p>
 
-          <p className="font-medium text-slate-900">
-            If you own something that has been uploaded here without permission
-          </p>
+          <p className="font-medium text-slate-900">Submitting a notice</p>
           <p>
-            Send a notice to the address below. For it to be actionable under the
-            Digital Millennium Copyright Act it has to include all six of these:
+            If you believe material on PursuitHQ infringes a copyright you own or are authorized to
+            enforce, send a notice to the address below. To be valid under the DMCA, it must
+            include:
           </p>
           <Bullets
             items={[
-              "Your physical or electronic signature.",
-              "What work you say has been infringed. If there are several, a list is fine.",
-              "Where the material is in PursuitHQ, specifically enough to find it - the conversation, the course, the file name.",
-              "How to reach you: email address, and a postal address and phone number.",
-              "A statement that you believe in good faith the use is not authorised by you, your agent, or the law.",
-              "A statement that the information in the notice is accurate, and - under penalty of perjury - that you are the owner or authorised to act for them.",
+              "your physical or electronic signature;",
+              "identification of the copyrighted work you claim has been infringed (a list is acceptable if there are several);",
+              "identification of the material on PursuitHQ, with enough detail for us to locate it, such as the conversation, course or file name;",
+              "your contact details, including an email address, postal address and telephone number;",
+              "a statement that you believe in good faith that the use is not authorized by the copyright owner, its agent or the law; and",
+              "a statement that the information in the notice is accurate and, under penalty of perjury, that you are the copyright owner or authorized to act on the owner's behalf.",
             ]}
           />
           <p>
-            A notice missing those parts may not be acted on, and that is not
-            obstruction: the law sets what a notice has to contain, and acting on
-            an incomplete one risks removing somebody&apos;s legitimate work.
+            We may not be able to act on a notice that does not include all of this information.
           </p>
 
-          <p className="font-medium text-slate-900">What happens then</p>
+          <p className="font-medium text-slate-900">Our response</p>
           <p>
-            Material in a complete notice is removed or disabled, and whoever
-            uploaded it is told what was removed and why, with a copy of the
-            notice.
+            When we receive a valid notice, we will remove or disable access to the material and
+            notify the user who uploaded it, including a copy of the notice.
           </p>
 
-          <p className="font-medium text-slate-900">
-            If your material was removed and you think that was wrong
+          <p className="font-medium text-slate-900">Counter-notices</p>
+          <p>
+            If your material was removed and you believe this was a mistake, you may send a
+            counter-notice. It must include your signature; identification of the material and
+            where it appeared; a statement under penalty of perjury that you believe in good faith
+            the material was removed by mistake or misidentification; your contact details; and
+            your consent to the jurisdiction of the federal court for the district where you live,
+            or, if you live outside the United States, for the district where PursuitHQ is
+            operated.
           </p>
           <p>
-            You can send a counter-notice. It needs your signature, what was
-            removed and where it was, a statement under penalty of perjury that
-            you believe in good faith it was removed by mistake or
-            misidentification, your contact details, and your consent to the
-            jurisdiction of the federal court where you live - or, if you are
-            outside the United States, where PursuitHQ is run.
+            We will forward a valid counter-notice to the person who submitted the original notice.
+            Unless they file a court action within ten to fourteen business days, we may restore
+            the material.
           </p>
           <p>
-            A valid counter-notice is passed to whoever complained. Unless they
-            go to court within ten to fourteen business days, the material may be
-            restored.
-          </p>
-          <p>
-            Do not send either kind of notice lightly. The DMCA imposes liability
-            for damages, including legal costs, on anyone who knowingly
-            misrepresents that material is infringing or was wrongly removed.
+            Under the DMCA, anyone who knowingly misrepresents that material is infringing, or that
+            it was removed by mistake, may be liable for damages, including legal costs.
           </p>
 
           <p className="font-medium text-slate-900">Repeat infringers</p>
           <p>
-            An account that repeatedly has material removed over copyright is
-            terminated. There is no fixed number of strikes, because pretending
-            to a formula would be dishonest for a service one person moderates -
-            but a pattern ends the account.
+            We close the accounts of users who repeatedly infringe copyright, where appropriate.
           </p>
 
           <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
-            <p className="font-medium">Designated agent</p>
+            <p className="font-medium">Where to send notices</p>
             <p className="mt-1">
-              Copyright notices go to{" "}
-              <a
-                href="mailto:support@pursuit-hq.com"
-                className="font-medium underline"
-              >
+              Send copyright notices and counter-notices to{" "}
+              <a href="mailto:support@pursuit-hq.com" className="font-medium underline">
                 support@pursuit-hq.com
               </a>{" "}
-              with &quot;DMCA&quot; in the subject line, and to the registered
-              agent on file with the United States Copyright Office.
+              with &quot;DMCA&quot; in the subject line.
             </p>
           </div>
         </Section>
 
-        <Section
-          id="disputes"
-          number={n("disputes")}
-          title="Disagreements, and how they get settled"
-        >
+        <Section id="disputes" number={n("disputes")} title="Dispute resolution">
+          <p className="font-medium text-slate-900">Informal resolution</p>
           <p>
-            Start by emailing. Almost anything that goes wrong with a free app
-            run by one student is a misunderstanding, a bug, or something that
-            can be fixed, and an email fixes it faster than anything in this
-            section. Please give it thirty days before going further.
-          </p>
-
-          <p className="font-medium text-slate-900">Arbitration</p>
-          <p>
-            If that does not resolve it, you and PursuitHQ agree that the dispute
-            is settled by binding individual arbitration rather than in court,
-            under the rules of the American Arbitration Association for consumer
-            disputes. The arbitration happens where you live or by video or
-            documents, whichever suits you - you will not be made to travel.
-          </p>
-
-          <p className="font-medium text-slate-900">
-            What arbitration does not cover
-          </p>
-          <Bullets
-            items={[
-              "Small claims court. Either of us can bring an individual claim there instead, and nothing in this section stops that. It is cheap, local, and needs no lawyer, which usually makes it the better option for both sides.",
-              "Intellectual property. Claims about copyright, trademarks or trade secrets can go straight to court.",
-              "Anything a court decides cannot be arbitrated.",
-            ]}
-          />
-
-          <p className="font-medium text-slate-900">No class actions</p>
-          <p>
-            Claims are brought individually. Neither of us will bring a class
-            action, a collective action, or act as a representative for other
-            users, and an arbitrator has no power to combine claims or to award
-            relief to anyone who is not a party. If that restriction is held
-            unenforceable for a particular claim, that claim goes to court and
-            the rest of this section still applies to everything else.
-          </p>
-
-          <p className="font-medium text-slate-900">
-            You can opt out of this, and it costs you nothing
-          </p>
-          <p>
-            You have thirty days from creating your account to opt out of
-            arbitration entirely. Email{" "}
+            Before starting any formal proceeding, please contact us at{" "}
             <a
               href="mailto:support@pursuit-hq.com"
               className="font-medium text-indigo-600 hover:text-indigo-700"
             >
               support@pursuit-hq.com
             </a>{" "}
-            with your account email and the word &quot;arbitration opt-out&quot;.
-            Nothing happens to your account and no feature is taken away. If you
-            opt out, disputes go to court instead, and the class-action
-            restriction above no longer applies to you.
+            and allow us 30 days to try to resolve the matter informally.
+          </p>
+
+          <p className="font-medium text-slate-900">Arbitration</p>
+          <p>
+            If a dispute is not resolved informally, you and PursuitHQ agree to resolve it by
+            binding individual arbitration rather than in court, under the Consumer Arbitration
+            Rules of the American Arbitration Association. The arbitration will take place where
+            you live, or by video conference or written submissions, at your choice. You will not
+            be required to travel.
+          </p>
+
+          <p className="font-medium text-slate-900">Exceptions</p>
+          <Bullets
+            items={[
+              "Small claims: either party may bring an individual claim in small claims court instead of arbitration.",
+              "Intellectual property: claims concerning copyright, trademarks or trade secrets may be brought in court.",
+              "Any claim that a court determines cannot be arbitrated.",
+            ]}
+          />
+
+          <p className="font-medium text-slate-900">No class actions</p>
+          <p>
+            Claims may only be brought on an individual basis. Neither party will bring a class,
+            collective or representative action, and an arbitrator may not combine claims or award
+            relief to anyone who is not a party. If this restriction is found unenforceable for a
+            particular claim, that claim will proceed in court, and the rest of this section will
+            continue to apply to all other claims.
+          </p>
+
+          <p className="font-medium text-slate-900">Opting out of arbitration</p>
+          <p>
+            You may opt out of arbitration within 30 days of creating your account by emailing{" "}
+            <a
+              href="mailto:support@pursuit-hq.com"
+              className="font-medium text-indigo-600 hover:text-indigo-700"
+            >
+              support@pursuit-hq.com
+            </a>{" "}
+            from your account email address with the subject &quot;Arbitration opt-out&quot;.
+            Opting out does not affect your account or any feature. If you opt out, disputes will
+            be resolved in court, and the class action restriction above will not apply to you.
           </p>
           <p>
-            If these terms change the arbitration section later, the change does
-            not apply to a dispute you had already raised, and a fresh thirty-day
-            opt-out window opens from the date of the change.
+            If we change this section, the change will not apply to a dispute you have already
+            raised, and you will have a new 30-day period from the date of the change to opt out.
           </p>
         </Section>
 
-        <Section id="law" number={n("law")} title="Which law applies">
+        <Section id="law" number={n("law")} title="Governing law">
           <p>
-            These terms are governed by the law of the State of Georgia, in the
-            United States, without regard to its rules about which other
-            jurisdiction&apos;s law might apply. For anything that goes to court
-            rather than arbitration, the courts of Georgia are the venue.
+            These Terms are governed by the laws of the State of Georgia, United States, without
+            regard to its conflict-of-law rules. Any matter that is heard in court rather than in
+            arbitration will be heard in the courts of Georgia.
           </p>
           <p>
-            If you live somewhere whose consumer-protection law gives you rights
-            that cannot be signed away, those rights still apply and nothing here
-            is meant to remove them.
+            If the consumer protection laws where you live give you rights that cannot be waived,
+            those rights continue to apply, and nothing in these Terms is intended to limit them.
           </p>
           <p>
-            If any part of these terms turns out to be unenforceable, the rest
-            still stands.
+            If any part of these Terms is found to be unenforceable, the remaining parts will remain
+            in effect.
           </p>
         </Section>
 
-        <Section id="changes" number={n("changes")} title="Changes to these terms">
+        <Section id="changes" number={n("changes")} title="Changes to these Terms">
           <p>
-            These terms will change as the app does. When they do, the date at the
-            top changes with them. Continuing to use PursuitHQ after a change
-            means you accept the new version, so it is worth a look now and then.
+            We may update these Terms from time to time. When we do, we will change the &quot;Last
+            updated&quot; date at the top of this page. By continuing to use PursuitHQ after a
+            change takes effect, you accept the updated Terms.
           </p>
           <p>
-            If a change is one you are not willing to accept, you can delete your
-            account as described in section {n("closing")}.
+            If you do not agree to a change, you may close your account as described in section{" "}
+            {n("closing")}.
           </p>
         </Section>
 
-        <Section id="contact" number={n("contact")} title="Contact">
+        <Section id="contact" number={n("contact")} title="Contact us">
           <p>
-            Questions about these terms, a report that needs a human, or a
-            security problem you would rather send privately:{" "}
+            If you have questions about these Terms, need to raise a concern, or wish to report a
+            security issue privately, contact us at{" "}
             <a
               href="mailto:support@pursuit-hq.com"
               className="font-medium text-indigo-600 hover:text-indigo-700"
@@ -587,13 +543,13 @@ export default function TermsPage() {
       </div>
 
       <p className="mt-6 text-sm text-slate-600">
-        See also the{" "}
+        See also our{" "}
         <a href="/privacy" className="font-medium text-indigo-600 hover:text-indigo-700">
           Privacy Policy
         </a>{" "}
-        and the{" "}
+        and{" "}
         <a href="/refunds" className="font-medium text-indigo-600 hover:text-indigo-700">
-          Refund and cancellation policy
+          Refund and Cancellation Policy
         </a>
         .
       </p>

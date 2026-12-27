@@ -163,7 +163,7 @@ export default function PricingPage() {
         </Link>{" "}
         and the{" "}
         <Link href="/refunds" className="font-medium text-indigo-600 hover:underline">
-          Refund and cancellation policy
+          Refund and Cancellation Policy
         </Link>
         , and confirm that you are 18 or older or have a parent or guardian&apos;s permission.
         Monthly plans renew every month until you cancel, which you can do any time in Settings →

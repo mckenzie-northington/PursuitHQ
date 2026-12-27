@@ -152,8 +152,8 @@ export default function CoursesPage() {
     "mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500";
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-10">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-serif text-3xl font-medium tracking-tight">Courses</h1>
           <p className="mt-1 text-sm text-slate-600">The classes you are taking and when they meet.</p>
@@ -189,7 +189,7 @@ export default function CoursesPage() {
               <label className="block text-sm font-medium text-slate-700">Semester</label>
               <input required value={form.semester} onChange={(e) => setForm({ ...form, semester: e.target.value })} className={input} placeholder="Fall 2026" />
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:col-span-2">
+            <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-slate-700">First day of class</label>
                 <input type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} className={input} />
@@ -198,7 +198,7 @@ export default function CoursesPage() {
                 <label className="block text-sm font-medium text-slate-700">Last day of class</label>
                 <input type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} className={input} />
               </div>
-              <p className="col-span-2 -mt-1 text-xs text-slate-500">
+              <p className="-mt-1 text-xs text-slate-500 sm:col-span-2">
                 Optional, but without them this course keeps repeating on the calendar
                 for every future week.
               </p>
@@ -241,12 +241,15 @@ export default function CoursesPage() {
         )}
 
         {courses.map((course) => (
-          <div key={course.id} className="rounded-xl border border-slate-200 bg-white p-5">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-start gap-3">
+          <div key={course.id} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+            {/* Stacked until there is room for the title and all six buttons
+                side by side; otherwise the buttons squeeze the title into a
+                sliver. */}
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4">
+              <div className="flex min-w-0 items-start gap-3">
                 <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: course.colorHex || "#a39e93" }} />
-                <div>
-                  <h3 className="font-medium text-slate-900">{course.name}</h3>
+                <div className="min-w-0">
+                  <h3 className="break-words font-medium text-slate-900">{course.name}</h3>
                   <p className="text-sm text-slate-500">
                     {course.professor || "No professor listed"} · {course.semester}
                     {course.creditHours ? ` · ${course.creditHours} credits` : ""}
@@ -259,7 +262,7 @@ export default function CoursesPage() {
                 </div>
               </div>
 
-              <div className="flex shrink-0 flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 lg:shrink-0">
                 <Link
                   href={`/courses/${course.id}/materials`}
                   className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
@@ -309,13 +312,13 @@ export default function CoursesPage() {
               ) : (
                 <ul className="mt-2 space-y-1">
                   {course.schedules.map((s) => (
-                    <li key={s.id} className="flex items-center justify-between text-sm">
-                      <span className="text-slate-700">
+                    <li key={s.id} className="flex items-center justify-between gap-3 text-sm">
+                      <span className="min-w-0 text-slate-700">
                         {DAYS[s.dayOfWeek]}
                         {s.location ? ` · ${s.location}` : ""}
                         {` · ${formatTime(s.startTime)} - ${formatTime(s.endTime)}`}
                       </span>
-                      <button onClick={() => removeSchedule(course.id, s.id)} className="text-slate-400 hover:text-red-600">
+                      <button onClick={() => removeSchedule(course.id, s.id)} className="shrink-0 text-slate-400 hover:text-red-600">
                         Remove
                       </button>
                     </li>
@@ -324,13 +327,13 @@ export default function CoursesPage() {
               )}
 
               {scheduleFor === course.id && (
-                <form onSubmit={addSchedule} className="mt-3 grid gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-4">
-                  <select value={scheduleForm.dayOfWeek} onChange={(e) => setScheduleForm({ ...scheduleForm, dayOfWeek: e.target.value })} className="rounded-md border border-slate-300 px-2 py-1.5 text-sm">
+                <form onSubmit={addSchedule} className="mt-3 grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 md:grid-cols-4">
+                  <select value={scheduleForm.dayOfWeek} onChange={(e) => setScheduleForm({ ...scheduleForm, dayOfWeek: e.target.value })} className="col-span-2 rounded-md border border-slate-300 px-2 py-1.5 text-sm md:col-span-1">
                     {DAYS.map((d, i) => <option key={i} value={i}>{d}</option>)}
                   </select>
-                  <input type="time" value={scheduleForm.startTime} onChange={(e) => setScheduleForm({ ...scheduleForm, startTime: e.target.value })} className="rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
-                  <input type="time" value={scheduleForm.endTime} onChange={(e) => setScheduleForm({ ...scheduleForm, endTime: e.target.value })} className="rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
-                  <div className="flex gap-2">
+                  <input type="time" value={scheduleForm.startTime} onChange={(e) => setScheduleForm({ ...scheduleForm, startTime: e.target.value })} className="min-w-0 rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
+                  <input type="time" value={scheduleForm.endTime} onChange={(e) => setScheduleForm({ ...scheduleForm, endTime: e.target.value })} className="min-w-0 rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
+                  <div className="col-span-2 flex gap-2 md:col-span-1">
                     <input value={scheduleForm.location} onChange={(e) => setScheduleForm({ ...scheduleForm, location: e.target.value })} placeholder="Room" className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
                     <button type="submit" className="shrink-0 rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">
                       Add

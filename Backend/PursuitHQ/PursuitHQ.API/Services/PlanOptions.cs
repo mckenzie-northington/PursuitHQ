@@ -96,7 +96,7 @@ namespace PursuitHQ.API.Services
 
         /// <summary>
         /// minimal, low, medium or high. gemini-3.5-flash-lite supports minimal;
-        /// gemini-3.8-flash does not, and rejects it with an error.
+        /// gemini-3.8-flash and gemini-4-hydrogen do not, and reject it with an error.
         /// </summary>
         public string ThinkingLevel { get; set; } = "minimal";
     }

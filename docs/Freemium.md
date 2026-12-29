@@ -30,7 +30,7 @@ first proposed in §6.
 |---|---|---|
 | AI study messages | 10 total | 300 |
 | Study tools (flashcard decks + practice tests, shared) | 2 total | 50 |
-| Homework problems (all hints + the solution) | 3 total | 80 |
+| Homework problems (all hints + the solution) | 3 total | 75 |
 | Resume AI (upload/parse + review, shared) | 1 total | 15 |
 | Resume-to-job matches | 1 total | 20 |
 | Syllabus imports | 2 total | 10 |
@@ -51,12 +51,12 @@ Cost ceiling:
 - All free users together are capped at $15 a month.
 - A Pro user who maxes every limit costs about **$3.60 a month plus homework**
   (study chat ~$1.76, study tools ~$1.32, resume ~$0.15, matches ~$0.16,
-  syllabus ~$0.18). 80 homework problems, all very hard, add about $3.30, so
-  about **$6.90** in all. After fees $9 leaves ~$8.30 a month and a $29 pass
-  ~$6.90 a month. Everyday
-  problems cost less, but have not been measured on this model yet.
-- Homework help will move to `gemini-4-hydrogen` at low thinking once photos
-  are checked on it (the figures above assume it), because a wrong
+  syllabus ~$0.18). 75 homework problems, all very hard, add about $3.10, so
+  about **$6.70** in all. Everyday problems cost about 1.5-2c each.
+- Stripe takes 2.9% + $0.30, plus 3.5% for Managed Payments, plus 0.7% on
+  subscriptions, on the total including tax. $9 leaves ~$8.00 a month and a $29
+  pass ~$26.70, or ~$6.70 per 30 days.
+- Homework help runs on `gemini-4-hydrogen` at low thinking, because a wrong
   solution costs more trust than it saves. Tested 27 Dec 2026 on 27 hard
   upper-year problems in engineering, math, physics, chemistry, biology,
   computing, statistics, economics and finance, each answered twice and checked
@@ -64,9 +64,13 @@ Cost ceiling:
 
   | Model, thinking | Clearly wrong, of 54 | Average cost |
   |---|---|---|
-  | gemini-3.8-flash, low (used now) | 6 | 2.7c |
-  | gemini-4-hydrogen, low (planned) | 1 | 4.1c |
+  | gemini-3.8-flash, low (used before) | 6 | 2.7c |
+  | gemini-4-hydrogen, low (**used now**) | 1 | 4.1c |
   | gemini-4-hydrogen, medium | 0 | 7.3c |
+
+  On 28 Dec 2026 `gemini-4-hydrogen` at low also got six everyday problems and
+  two computer-made photos (a printed beam diagram, a handwritten circuit) all
+  right, at 1.4-3.2c each.
 
 ### Email verification (Phase 1)
 

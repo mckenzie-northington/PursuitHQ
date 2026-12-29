@@ -57,6 +57,7 @@ export default function PhonePhotoDialog({ phone, onClose }) {
         <div className="px-5 py-5 text-center">
           <p className="text-sm text-slate-600">
             Scan this with your phone&apos;s camera, then take a photo of the problem. It shows up here.
+            If your phone asks you to log in, it goes straight to the photo page afterwards.
           </p>
 
           <div className="mx-auto mt-4 flex h-56 w-56 items-center justify-center">

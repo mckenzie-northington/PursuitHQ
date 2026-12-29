@@ -8,7 +8,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { invites } from "@/lib/api";
-import { useAuth, rememberReturnTo } from "@/components/AuthProvider";
+import { useAuth } from "@/components/AuthProvider";
+import { rememberReturnTo } from "@/lib/returnTo";
 import AuthShell from "@/components/AuthShell";
 
 export default function InvitePage() {

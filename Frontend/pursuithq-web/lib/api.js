@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------------
 
 import { browserZone } from "@/lib/timezones";
+import { rememberPhoneScan } from "@/lib/returnTo";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5051";
 
@@ -54,6 +55,7 @@ function sessionExpired() {
   if (typeof window === "undefined") return;
   if (window.location.pathname.startsWith("/login")) return;
 
+  rememberPhoneScan();
   window.location.href = "/login?expired=1";
 }
 
@@ -717,7 +719,7 @@ export const homework = {
 
   disconnectPhone: () => api.del("/api/homework/phone-link"),
 
-  /** From the phone, which is not signed in. The code is what allows it. */
+  /** From the phone. The code, not the account, says which computer gets it. */
   sendPhonePhoto: (code, photo) => {
     const form = new FormData();
     form.append("code", code);

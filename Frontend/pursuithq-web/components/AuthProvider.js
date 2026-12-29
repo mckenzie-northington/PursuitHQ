@@ -10,6 +10,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { auth, getStoredUser, getToken, setSession, clearSession } from "@/lib/api";
 import { setStoredUser } from "@/lib/api";
 import { resetUsage } from "@/lib/useUsage";
+import { rememberPhoneScan, takeReturnTo } from "@/lib/returnTo";
 
 const AuthContext = createContext(null);
 
@@ -47,9 +48,6 @@ const PUBLIC_ROUTES = [
   // Read before buying, and by people who can no longer sign in to ask for
   // a refund.
   "/refunds",
-  // Opened on a phone from the QR code in Homework help. The code in the
-  // address is the permission, so nobody signs in on the phone.
-  "/phone",
 ];
 
 /**
@@ -60,33 +58,6 @@ const PUBLIC_PREFIXES = ["/invite/"];
 
 function isPublic(pathname) {
   return PUBLIC_ROUTES.includes(pathname) || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
-}
-
-/**
- * Where to go after signing in, when somebody arrived through an invite link.
- *
- * Kept in sessionStorage rather than a ?next= parameter, so it survives going
- * from sign-in to sign-up and back without every link carrying it - and only
- * an /invite/ path is honoured, so it can never send anybody off-site.
- */
-const RETURN_KEY = "pursuithq.returnTo";
-
-export function rememberReturnTo(path) {
-  try {
-    sessionStorage.setItem(RETURN_KEY, path);
-  } catch {
-    // Storage can be off (private mode); they land on the dashboard instead.
-  }
-}
-
-function takeReturnTo() {
-  try {
-    const path = sessionStorage.getItem(RETURN_KEY);
-    sessionStorage.removeItem(RETURN_KEY);
-    return path && /^\/invite\/[A-Za-z0-9_-]{1,64}$/.test(path) ? path : null;
-  } catch {
-    return null;
-  }
 }
 
 export function AuthProvider({ children }) {
@@ -101,7 +72,10 @@ export function AuthProvider({ children }) {
     if (!token) {
       setUser(null);
       setLoading(false);
-      if (!isPublic(pathname)) router.replace("/login");
+      if (!isPublic(pathname)) {
+        rememberPhoneScan();
+        router.replace("/login");
+      }
       return;
     }
 

@@ -3,14 +3,16 @@
 // ---------------------------------------------------------------------------
 // What a phone opens after scanning the QR code on Homework help.
 //
-// Usually not signed in, so it can do one thing: send photos to the computer
-// that showed the code. The code is after the # in the address.
+// Sends photos to the computer that showed the code, which is after the # in
+// the address. A phone that is not signed in goes to /login first and comes
+// back here with the same code (lib/returnTo.js).
 // ---------------------------------------------------------------------------
 
 import { useState } from "react";
 import { homework as homeworkApi } from "@/lib/api";
 import { preparePhoto } from "@/lib/photo";
 import FileButton from "@/components/FileButton";
+import { useAuth } from "@/components/AuthProvider";
 
 /**
  * The computer collects one photo at a time, every couple of seconds. A second
@@ -28,6 +30,7 @@ async function deliver(code, photo) {
 }
 
 export default function PhonePage() {
+  const { user, loading } = useAuth();
   // ready | sending | sent | expired. "sent" can send the next one.
   const [state, setState] = useState("ready");
   const [error, setError] = useState("");
@@ -56,6 +59,12 @@ export default function PhonePage() {
   }
 
   const sending = state === "sending";
+
+  // No camera button until the sign-in check is over: being sent to /login
+  // halfway through a photo would lose it.
+  if (loading || !user) {
+    return <p role="status" className="px-6 py-24 text-center text-slate-600">Getting ready...</p>;
+  }
 
   return (
     <div className="mx-auto flex min-h-[80vh] max-w-sm flex-col justify-center px-6 py-10 text-center">

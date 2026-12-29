@@ -726,6 +726,9 @@ export const homework = {
     form.append("photo", photo);
     return upload("/api/phone-upload", form);
   },
+
+  /** From the phone. Throws a 410 once the computer has disconnected it. */
+  checkPhone: (code) => api.post("/api/phone-upload/check", { code }),
 };
 
 export const study = {

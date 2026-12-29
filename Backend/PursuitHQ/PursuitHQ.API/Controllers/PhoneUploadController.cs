@@ -10,8 +10,8 @@ namespace PursuitHQ.API.Controllers
     /// <summary>
     /// Where a phone sends the photo after scanning the code on a laptop.
     ///
-    /// Anonymous, because the phone is usually not signed in: the code is the
-    /// permission. See <see cref="PhoneUploads"/> for what it does and does not
+    /// Anonymous, so that a session running out never loses a photo: the code is
+    /// the permission. See <see cref="PhoneUploads"/> for what it does and does not
     /// allow. The code travels in the body, never the address, so that it does
     /// not end up in a log.
     /// </summary>
@@ -60,15 +60,26 @@ namespace PursuitHQ.API.Controllers
             }
         }
 
+        /// <summary>
+        /// Asked every few seconds by the phone, so that it leaves the photo
+        /// page when the student disconnects it. 204 while connected, then 410.
+        /// </summary>
+        [HttpPost("check")]
+        public async Task<IActionResult> Check(PhoneCodeDto dto, CancellationToken ct) =>
+            await _phone.StateAsync(dto.Code, ct) == PhoneLinkState.Closed ? Closed() : NoContent();
+
         private async Task<ObjectResult?> RefusalAsync(string code, CancellationToken ct) =>
             await _phone.StateAsync(code, ct) switch
             {
                 PhoneLinkState.Ready => null,
                 PhoneLinkState.PhotoWaiting => NotCollected(),
-                _ => StatusCode(410, new ApiErrorDto(
-                    "LinkExpired",
-                    "This code no longer works. Get a new one on your computer and scan it."))
+                _ => Closed()
             };
+
+        private ObjectResult Closed() =>
+            StatusCode(410, new ApiErrorDto(
+                "LinkExpired",
+                "This code no longer works. Get a new one on your computer and scan it."));
 
         private ObjectResult NotCollected() =>
             StatusCode(409, new ApiErrorDto(

@@ -275,6 +275,20 @@ namespace PursuitHQ.Tests
         }
 
         [Fact]
+        public async Task The_phone_can_tell_when_it_has_been_disconnected()
+        {
+            var link = await NewLink(Alice);
+            Assert.IsType<NoContentResult>(await CheckAsync(link.Code));
+
+            // A photo nobody has collected yet is still a connection.
+            await SendAsync(link.Code, Png());
+            Assert.IsType<NoContentResult>(await CheckAsync(link.Code));
+
+            await Controller(Alice).ClosePhoneLink(default);
+            Assert.Equal(410, Status(await CheckAsync(link.Code)));
+        }
+
+        [Fact]
         public async Task A_new_code_replaces_the_old_one()
         {
             var old = await NewLink(Alice);
@@ -316,8 +330,12 @@ namespace PursuitHQ.Tests
                 Assert.IsType<OkObjectResult>((await Controller(userId).CreatePhoneLink(default)).Result).Value);
 
         private Task<IActionResult> SendAsync(string code, IFormFile photo) =>
-            new PhoneUploadController(_phone, new ProfilePhotoService(new NoStorage()))
-                .Send(new PhonePhotoDto { Code = code, Photo = photo }, default);
+            Phone().Send(new PhonePhotoDto { Code = code, Photo = photo }, default);
+
+        private Task<IActionResult> CheckAsync(string code) =>
+            Phone().Check(new PhoneCodeDto { Code = code }, default);
+
+        private PhoneUploadController Phone() => new(_phone, new ProfilePhotoService(new NoStorage()));
 
         private static int? Status(IActionResult result) => Assert.IsType<ObjectResult>(result).StatusCode;
 

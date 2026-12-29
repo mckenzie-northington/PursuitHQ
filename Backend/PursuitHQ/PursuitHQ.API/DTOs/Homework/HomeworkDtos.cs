@@ -25,6 +25,12 @@ namespace PursuitHQ.API.DTOs.Homework
     /// </summary>
     public record PhoneLinkDto(string Id, string Code, int ExpiresInSeconds);
 
+    public class PhoneCodeDto
+    {
+        [Required, MaxLength(100)]
+        public string Code { get; set; } = string.Empty;
+    }
+
     public class PhonePhotoDto
     {
         [Required, MaxLength(100)]

@@ -8,11 +8,15 @@
 // back here with the same code (lib/returnTo.js).
 // ---------------------------------------------------------------------------
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { homework as homeworkApi } from "@/lib/api";
 import { preparePhoto } from "@/lib/photo";
 import FileButton from "@/components/FileButton";
 import { useAuth } from "@/components/AuthProvider";
+
+/** How often to ask whether the computer has disconnected this phone. */
+const CHECK_MS = 3_000;
 
 /**
  * The computer collects one photo at a time, every couple of seconds. A second
@@ -31,9 +35,72 @@ async function deliver(code, photo) {
 
 export default function PhonePage() {
   const { user, loading } = useAuth();
-  // ready | sending | sent | expired. "sent" can send the next one.
+  // ready | sending | sent | disconnected | expired. "sent" can send the next
+  // one. "expired" is a code that never worked here.
   const [state, setState] = useState("ready");
   const [error, setError] = useState("");
+  // Whether this code has worked, which says how to explain it stopping.
+  const worked = useRef(false);
+
+  const signedIn = !loading && Boolean(user);
+  const over = state === "disconnected" || state === "expired";
+  // A photo on its way finds out for itself.
+  const watching = signedIn && !over && state !== "sending";
+
+  useEffect(() => {
+    if (!watching) return;
+
+    let live = true;
+    let timer;
+
+    async function check() {
+      clearTimeout(timer);
+      const code = window.location.hash.slice(1);
+
+      if (code && document.visibilityState === "visible") {
+        try {
+          await homeworkApi.checkPhone(code);
+          worked.current = true;
+        } catch (err) {
+          if (!live) return;
+          if (err.status === 410) {
+            setError("");
+            setState(worked.current ? "disconnected" : "expired");
+            return;
+          }
+          // One dropped request on bad wifi is not a disconnection.
+        }
+      }
+
+      if (live) {
+        clearTimeout(timer);
+        timer = setTimeout(check, CHECK_MS);
+      }
+    }
+
+    check();
+    // Straight away when the phone is unlocked, or back from the camera.
+    document.addEventListener("visibilitychange", check);
+
+    return () => {
+      live = false;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [watching]);
+
+  // A new code scanned into this same tab only changes the part after the #,
+  // which does not reload the page.
+  useEffect(() => {
+    function restart() {
+      worked.current = false;
+      setError("");
+      setState("ready");
+    }
+
+    window.addEventListener("hashchange", restart);
+    return () => window.removeEventListener("hashchange", restart);
+  }, []);
 
   async function send(file) {
     const code = window.location.hash.slice(1);
@@ -47,10 +114,11 @@ export default function PhonePage() {
 
     try {
       await deliver(code, await preparePhoto(file));
+      worked.current = true;
       setState("sent");
     } catch (err) {
       if (err.status === 410) {
-        setState("expired");
+        setState(worked.current ? "disconnected" : "expired");
         return;
       }
       setError(err.message);
@@ -62,7 +130,7 @@ export default function PhonePage() {
 
   // No camera button until the sign-in check is over: being sent to /login
   // halfway through a photo would lose it.
-  if (loading || !user) {
+  if (!signedIn) {
     return <p role="status" className="px-6 py-24 text-center text-slate-600">Getting ready...</p>;
   }
 
@@ -76,11 +144,18 @@ export default function PhonePage() {
             <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight">Photo sent</h1>
             <p className="mt-2 text-slate-600">It&apos;s on its way to your computer. Keep this page open for the next problem.</p>
           </>
+        ) : state === "disconnected" ? (
+          <>
+            <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight">Phone disconnected</h1>
+            <p className="mt-2 text-slate-600">
+              Photos no longer go to your computer. To connect again, scan a new code from it.
+            </p>
+          </>
         ) : state === "expired" ? (
           <>
             <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight">This code no longer works</h1>
             <p className="mt-2 text-slate-600">
-              Your phone disconnects after an hour without a photo. Get a new code on your computer and scan it.
+              Get a new code on your computer and scan it.
             </p>
           </>
         ) : (
@@ -95,7 +170,16 @@ export default function PhonePage() {
         )}
       </div>
 
-      {state !== "expired" && (
+      {over && (
+        <Link
+          href="/study/homework"
+          className="mt-8 rounded-md bg-indigo-600 px-4 py-3 font-medium text-white transition hover:bg-indigo-700"
+        >
+          Use homework help on this phone
+        </Link>
+      )}
+
+      {!over && (
         <div className="mt-8 flex flex-col gap-3">
           <FileButton
             accept="image/*"

@@ -8,18 +8,22 @@
 // refused (UpgradeModal).
 // ---------------------------------------------------------------------------
 
+import { useAppStatus } from "@/lib/useAppStatus";
 import { describeRemaining, useFeatureUsage, useUsage } from "@/lib/useUsage";
 
 /** @param {string} feature  "StudyChat", "StudyTools", "ResumeAi", "JobMatch" or "SyllabusImport". */
 export default function UsageBadge({ feature, className = "" }) {
   const { usage } = useUsage();
   const f = useFeatureUsage(feature);
+  const { aiPaused } = useAppStatus();
 
   if (!usage || !f) return null;
 
-  const out = f.remaining === 0 || usage.freeTierPaused || !usage.emailVerified;
+  const out = aiPaused || f.remaining === 0 || usage.freeTierPaused || !usage.emailVerified;
 
-  const text = !usage.emailVerified
+  const text = aiPaused
+    ? "AI paused for now"
+    : !usage.emailVerified
     ? "Verify your email to use AI"
     : usage.freeTierPaused
       ? "Free AI paused this month"

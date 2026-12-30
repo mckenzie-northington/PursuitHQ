@@ -9,6 +9,7 @@ import ProfilePanel from "./ProfilePanel";
 import Wordmark from "./Wordmark";
 import { useUnread } from "@/lib/useUnread";
 import { useUsage } from "@/lib/useUsage";
+import { useAppStatus } from "@/lib/useAppStatus";
 
 const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
@@ -44,9 +45,11 @@ export default function NavBar() {
   const unread = useUnread();
 
   // Shared with every credit badge, so this costs no extra request. Until it
-  // loads, and for anybody already on Pro, there is no upgrade button.
+  // loads, for anybody already on Pro, and while Student Pro is not on sale,
+  // there is no upgrade button.
   const { usage } = useUsage();
-  const showUpgrade = usage && !usage.isPro;
+  const { billingOpen } = useAppStatus();
+  const showUpgrade = usage && !usage.isPro && billingOpen;
 
   // Navigating closes the drawer. Without this, tapping a link slides the panel
   // shut only if the destination happens to unmount it, and the app looks stuck.

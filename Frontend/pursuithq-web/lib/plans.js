@@ -13,6 +13,8 @@ export const PRO_MONTHLY = {
   price: "$9",
   per: "a month",
   note: "Best if you only need it for a month or two. Your AI credits refill each time it renews, and unused ones don't roll over. Cancel any time.",
+  // Shown instead of the note while Student Pro is not on sale.
+  soon: "For when you only need it for a month or two.",
 };
 
 export const SEMESTER_PASS = {
@@ -22,6 +24,7 @@ export const SEMESTER_PASS = {
   per: "once",
   // The saving is four monthly payments minus this price. Update it with either price.
   note: "Best for a whole semester. The same AI credits as Student Pro Monthly, refilled every 30 days: 4 full sets over 120 days. Unused credits don't roll over. Pay once, save $7 over four monthly payments, and nothing renews.",
+  soon: "For a whole semester, with one payment and nothing to cancel.",
 };
 
 /** When Pro credits refill. Matches EntitlementService.PeriodFor, the terms and the refund policy. */

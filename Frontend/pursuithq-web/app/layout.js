@@ -7,6 +7,7 @@ import NavBar from "@/components/NavBar";
 import TourGuide from "@/components/TourGuide";
 import UpgradeModal from "@/components/UpgradeModal";
 import VerifyEmailBanner from "@/components/VerifyEmailBanner";
+import AiPausedBanner from "@/components/AiPausedBanner";
 import "./globals.css";
 
 /**
@@ -89,6 +90,7 @@ export default function RootLayout({ children }) {
           <AuthProvider>
             <NavBar />
             <VerifyEmailBanner />
+            <AiPausedBanner />
             <main>{children}</main>
             <SiteFooter />
 

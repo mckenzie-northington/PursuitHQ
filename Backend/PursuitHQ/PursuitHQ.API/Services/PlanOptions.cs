@@ -13,6 +13,13 @@ namespace PursuitHQ.API.Services
         public const string SectionName = "Plans";
 
         /// <summary>
+        /// Turns every AI feature off for everybody, Pro included, so nothing
+        /// is spent on Gemini. Nothing is deleted and no credit is taken.
+        /// Plans__AiPaused=false on Render turns it back on. See Pausing.md.
+        /// </summary>
+        public bool AiPaused { get; set; }
+
+        /// <summary>
         /// The most all free users together may spend on AI in one UTC month,
         /// estimated from Gemini's token counts. Past it, free AI pauses until
         /// the 1st. Pro users are never affected. Zero or less turns free AI

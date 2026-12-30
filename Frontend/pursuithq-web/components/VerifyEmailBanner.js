@@ -13,17 +13,19 @@ import { usePathname } from "next/navigation";
 import { auth } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useUsage } from "@/lib/useUsage";
+import { useAppStatus } from "@/lib/useAppStatus";
 
 // Routes with an AI feature, plus settings, where the credits are listed.
-const AI_ROUTES = [/^\/study/, /^\/courses\/[^/]+\/(flashcards|tests|guides)/, /^\/resume/, /^\/settings/];
+export const AI_ROUTES = [/^\/study/, /^\/courses\/[^/]+\/(flashcards|tests|guides)/, /^\/resume/, /^\/settings/];
 
 export default function VerifyEmailBanner() {
   const { user } = useAuth() ?? {};
   const pathname = usePathname();
   const { usage } = useUsage();
+  const { aiPaused } = useAppStatus();
   const [state, setState] = useState({ busy: false, message: "", hidden: false });
 
-  if (!user || !usage || usage.emailVerified || state.hidden) return null;
+  if (!user || !usage || usage.emailVerified || state.hidden || aiPaused) return null;
   if (!AI_ROUTES.some((r) => r.test(pathname))) return null;
 
   async function resend() {

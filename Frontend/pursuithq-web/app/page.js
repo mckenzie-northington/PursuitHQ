@@ -27,6 +27,7 @@ import { useRouter } from "next/navigation";
 import { getToken } from "@/lib/api";
 import Wordmark from "@/components/Wordmark";
 import { SUPPORT_EMAIL } from "@/lib/support";
+import { useAppStatus } from "@/lib/useAppStatus";
 import { CREDIT_REFILLS, PLAN_LIMITS, PRO_MONTHLY, SEMESTER_PASS } from "@/lib/plans";
 
 // The green band. Matches the panel in AuthShell.
@@ -174,6 +175,7 @@ const RULED_ON_BAND = {
 export default function Landing() {
   const router = useRouter();
   const root = useRef(null);
+  const { ready, billingOpen, aiPaused } = useAppStatus();
 
   // Somebody already signed in has no use for the sales pitch.
   useEffect(() => {
@@ -336,7 +338,11 @@ export default function Landing() {
             </div>
 
             <p data-hero-cta className="mt-4 text-sm" style={{ color: BAND_INK_2 }}>
-              The planner is free, with some AI to try. No card needed.
+              {aiPaused
+                ? "The planner is free. AI features are paused for now. No card needed."
+                : ready
+                  ? "The planner is free, with some AI to try. No card needed."
+                  : "The planner is free. No card needed."}
             </p>
           </div>
 
@@ -415,12 +421,14 @@ export default function Landing() {
         <div className="mx-auto max-w-6xl">
           <div data-reveal className="max-w-2xl">
             <h2 className="text-balance font-serif text-4xl font-medium tracking-tight">
-              The planner is free. Pay only for more AI.
+              {billingOpen ? "The planner is free. Pay only for more AI." : "The planner is free."}
             </h2>
             <p className="mt-4 text-base leading-relaxed text-slate-600">
               Courses, calendar, assignments and group chats stay free on every
-              plan. Student Pro raises the limits on the AI study and resume
-              tools.
+              plan. Student Pro{" "}
+              {billingOpen ? "raises" : "is coming soon, and will raise"} the limits on the AI
+              study and resume tools.
+              {aiPaused && " AI features are paused for now and will be back later."}
             </p>
           </div>
 
@@ -430,7 +438,7 @@ export default function Landing() {
               price="$0"
               per="always"
               note="No card needed."
-              limits={PLAN_LIMITS.map((l) => ({ label: l.label, value: l.free }))}
+              limits={PLAN_LIMITS.map((l) => ({ label: l.label, value: aiPaused ? "Paused" : l.free }))}
               cta={{ href: "/register", label: "Create your account" }}
             />
             <PlanCard
@@ -440,6 +448,7 @@ export default function Landing() {
               note={PRO_MONTHLY.note}
               limits={PLAN_LIMITS.map((l) => ({ label: l.label, value: l.pro }))}
               cta={{ href: "/pricing", label: "See the monthly plan" }}
+              soon={billingOpen ? null : PRO_MONTHLY.soon}
               featured
             />
             <PlanCard
@@ -452,12 +461,14 @@ export default function Landing() {
                 value: l.pro.replace("a month", "per 30 days"),
               }))}
               cta={{ href: "/pricing", label: "See the semester plan" }}
+              soon={billingOpen ? null : SEMESTER_PASS.soon}
             />
           </div>
 
           <p data-reveal className="mt-6 text-sm text-slate-500">
-            Paid plans are plus sales tax where it applies, shown before you pay.
-            {CREDIT_REFILLS} Free AI amounts are one-time and don&apos;t refill each month.{" "}
+            {billingOpen &&
+              `Paid plans are plus sales tax where it applies, shown before you pay. ${CREDIT_REFILLS} `}
+            Free AI amounts are one-time and don&apos;t refill each month.{" "}
             <Link href="/refunds" className="font-medium text-indigo-600 hover:underline">
               Refunds and cancelling
             </Link>
@@ -640,7 +651,8 @@ function PreviewStat({ value, label }) {
 }
 
 /** One plan on the landing page's pricing row. */
-function PlanCard({ name, price, per, note, limits, cta, featured = false }) {
+/** `soon` is what to say about a plan that is not on sale yet, instead of its price and note. */
+function PlanCard({ name, price, per, note, limits, cta, soon = null, featured = false }) {
   return (
     <div
       data-reveal
@@ -650,10 +662,10 @@ function PlanCard({ name, price, per, note, limits, cta, featured = false }) {
     >
       <h3 className="text-sm font-semibold text-slate-900">{name}</h3>
       <p className="mt-3">
-        <span className="font-serif text-4xl font-medium tracking-tight">{price}</span>{" "}
-        <span className="text-sm text-slate-600">{per}</span>
+        <span className="font-serif text-4xl font-medium tracking-tight">{soon ? "Coming soon" : price}</span>{" "}
+        {!soon && <span className="text-sm text-slate-600">{per}</span>}
       </p>
-      <p className="md:min-h-[12.5rem] lg:min-h-[6.25rem] mt-1 text-sm text-slate-600">{note}</p>
+      <p className="md:min-h-[12.5rem] lg:min-h-[6.25rem] mt-1 text-sm text-slate-600">{soon ?? note}</p>
 
       <ul className="mt-6 flex-1 divide-y divide-slate-100 border-t border-slate-100 text-sm">
         {limits.map((l) => (
@@ -668,7 +680,7 @@ function PlanCard({ name, price, per, note, limits, cta, featured = false }) {
         href={cta.href}
         className={`mt-6 text-center ${featured ? primaryButton : secondaryButton}`}
       >
-        {cta.label}
+        {soon ? "See what's coming" : cta.label}
       </Link>
     </div>
   );

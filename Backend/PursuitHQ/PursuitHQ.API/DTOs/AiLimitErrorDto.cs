@@ -12,6 +12,7 @@ namespace PursuitHQ.API.DTOs
     ///   402 LimitReached     - out of credits for this feature
     ///   402 FreeTierPaused   - free AI is paused for the month (budget cap)
     ///   403 EmailNotVerified - credits need a verified email
+    ///   503 AiPaused         - AI is switched off for everybody
     /// 429 stays what it already was: the per-minute burst limiter.
     /// </summary>
     public class AiLimitErrorDto : ApiErrorDto
@@ -32,7 +33,12 @@ namespace PursuitHQ.API.DTOs
         public bool IsFreeTier { get; set; }
 
         public static int StatusFor(AiReservation r) =>
-            r.DeniedReason == "EmailNotVerified" ? 403 : 402;
+            r.DeniedReason switch
+            {
+                "EmailNotVerified" => 403,
+                "AiPaused" => 503,
+                _ => 402
+            };
 
         public static AiLimitErrorDto From(AiReservation r)
         {
@@ -46,6 +52,10 @@ namespace PursuitHQ.API.DTOs
                 "EmailNotVerified" =>
                     "Verify your email address to use the AI features. Check your inbox for the "
                     + "link, or send a new one from Settings.",
+
+                "AiPaused" =>
+                    "AI features are paused for now and will be back later. Everything you have "
+                    + "already made is still here, and the rest of PursuitHQ works as usual.",
 
                 "FreeTierPaused" =>
                     "Free AI is paused for the rest of this month because a lot of students have "

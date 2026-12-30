@@ -10,6 +10,7 @@ import Link from "next/link";
 import { auth, billing as billingApi } from "@/lib/api";
 import { formatResetDate, useUsage } from "@/lib/useUsage";
 import { PLAN_NAMES } from "@/lib/plans";
+import { useAppStatus } from "@/lib/useAppStatus";
 import { SUPPORT_EMAIL, supportMailto } from "@/lib/support";
 
 const longDate = (iso) =>
@@ -17,6 +18,7 @@ const longDate = (iso) =>
 
 export default function PlanCredits({ card }) {
   const { usage, loading, error } = useUsage();
+  const { aiPaused } = useAppStatus();
   const [resend, setResend] = useState({ busy: false, message: "" });
   const [billing, setBilling] = useState(null);
   const [portal, setPortal] = useState({ busy: false, error: "" });
@@ -113,7 +115,7 @@ export default function PlanCredits({ card }) {
             </div>
           )}
 
-          {!usage.emailVerified && (
+          {!aiPaused && !usage.emailVerified && (
             <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
               <p className="text-amber-900">
                 Your email is not verified yet, so AI credits cannot be used.
@@ -129,7 +131,14 @@ export default function PlanCredits({ card }) {
             </div>
           )}
 
-          {usage.freeTierPaused && (
+          {aiPaused && (
+            <p className="mt-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              AI features are paused for now. One-time credits you haven&apos;t used will still be
+              here when they come back.
+            </p>
+          )}
+
+          {!aiPaused && usage.freeTierPaused && (
             <p className="mt-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
               Free AI is paused for the rest of this month because a lot of students have
               been using it. It comes back on the 1st.

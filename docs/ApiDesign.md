@@ -580,6 +580,12 @@ Phase 8, and the endpoints below are the plan, not the API:
 
 ---
 
+## What is switched on — `/api/app-status`
+
+| Method | Route | Description |
+|---|---|---|
+| GET | `/api/app-status` *(public)* | billingEnabled and aiPaused, for the landing and pricing pages. While AI is paused, every AI endpoint answers 503 `AiPaused`. |
+
 ## Plans and AI usage — `/api/usage`
 
 | Method | Route | Description |

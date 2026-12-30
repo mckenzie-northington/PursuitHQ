@@ -261,6 +261,8 @@ namespace PursuitHQ.API.Services
 
         public async Task<bool> HasCreditAsync(string userId, AiFeature feature, CancellationToken ct = default)
         {
+            if (_plans.AiPaused) return false;
+
             var plan = await GetPlanAsync(userId, ct);
             if (!plan.EmailVerified) return false;
 
@@ -305,6 +307,9 @@ namespace PursuitHQ.API.Services
                 ResetsAtUtc = reason == "FreeTierPaused" ? NextMonth(now) : resets,
                 IsFreeTier = !plan.IsPro
             };
+
+            // First: verifying an email would not help.
+            if (_plans.AiPaused) return Denied("AiPaused", 0);
 
             if (!plan.EmailVerified) return Denied("EmailNotVerified", 0);
 

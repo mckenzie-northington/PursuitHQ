@@ -112,6 +112,7 @@ Set these on the host. Never commit them.
 | `Jwt__ExpiryMinutes` | `60`. Lowered from 480 because the token still lives in `localStorage` |
 | `Cors__AllowedOrigins` | Comma-separated: `https://yourdomain.com,https://www.yourdomain.com`. Indexed keys (`__0`, `__1`) also work |
 | `Ai__ApiKey` | Gemini key |
+| `Plans__AiPaused` | `false` to turn AI on. AI is off without it. See `Pausing.md` |
 | `Plans__...` | Optional. AI credit limits, per-call models and caps, and the free-tier monthly budget (`Plans__FreeMonthlyBudgetUsd`, default `15`). Defaults are in `appsettings.json`; see `Freemium.md` |
 | `Email__ApiKey` | Resend key |
 | `Email__FromAddress` | `noreply@send.yourdomain.com` — the Resend **subdomain**, see §10 |

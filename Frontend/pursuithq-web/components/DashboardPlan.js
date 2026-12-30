@@ -51,7 +51,7 @@ export default function DashboardPlan() {
         >
           Manage plan
         </Link>
-      ) : (
+      ) : status.enabled && (
         <Link
           href="/pricing"
           className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700"
@@ -65,6 +65,7 @@ export default function DashboardPlan() {
 
 /** One line under the plan's name: what happens next. */
 function detail(status) {
+  if (!status.isPro && !status.enabled) return "Student Pro is coming soon.";
   if (!status.isPro) return "Limited AI credits. Student Pro gives you more every month.";
 
   const until = status.planExpiresAtUtc ? longDate(status.planExpiresAtUtc) : null;

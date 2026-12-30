@@ -8,10 +8,12 @@ import Link from "next/link";
 import { billing } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { CREDIT_REFILLS, PLAN_LIMITS, PRO_MONTHLY, SEMESTER_PASS } from "@/lib/plans";
+import { useAppStatus } from "@/lib/useAppStatus";
 import { SUPPORT_EMAIL, supportMailto } from "@/lib/support";
 
 export default function PricingPage() {
   const { user, loading } = useAuth();
+  const { billingOpen, aiPaused } = useAppStatus();
   const [status, setStatus] = useState(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -62,16 +64,25 @@ export default function PricingPage() {
     }
   }
 
-  const enabled = status?.enabled ?? false;
+  // Signed in, the caller's own status decides; before that, the public one.
+  const enabled = user ? status?.enabled ?? billingOpen : billingOpen;
   const isPro = status?.isPro ?? false;
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-10">
       <h1 className="font-serif text-3xl tracking-tight text-slate-900">Student Pro</h1>
       <p className="mt-2 max-w-2xl text-slate-600">
-        Far more AI for studying, every month. Courses, calendar, assignments and group chats
-        stay free on every plan.
+        {enabled
+          ? "Far more AI for studying, every month."
+          : "Student Pro is coming soon, with far more AI for studying."}{" "}
+        Courses, calendar, assignments and group chats stay free on every plan.
       </p>
+
+      {aiPaused && (
+        <p role="status" className="mt-6 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          AI features are paused for now and will be back later. The rest of PursuitHQ works as usual.
+        </p>
+      )}
 
       {canceled && (
         <p className="mt-6 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
@@ -121,13 +132,21 @@ export default function PricingPage() {
               {offer.name}
             </p>
             <p className="mt-2">
-              <span className="text-3xl font-semibold text-slate-900">{offer.price}</span>{" "}
-              <span className="text-slate-600">{offer.per}</span>
+              {enabled ? (
+                <>
+                  <span className="text-3xl font-semibold text-slate-900">{offer.price}</span>{" "}
+                  <span className="text-slate-600">{offer.per}</span>
+                </>
+              ) : (
+                <span className="text-3xl font-semibold text-slate-900">Coming soon</span>
+              )}
             </p>
-            <p className="mt-1 text-xs text-slate-500">Plus sales tax where it applies, shown at checkout.</p>
-            <p className="mt-3 flex-1 text-sm text-slate-600">{offer.note}</p>
+            {enabled && (
+              <p className="mt-1 text-xs text-slate-500">Plus sales tax where it applies, shown at checkout.</p>
+            )}
+            <p className="mt-3 flex-1 text-sm text-slate-600">{enabled ? offer.note : offer.soon}</p>
 
-            {!user ? (
+            {!enabled ? null : !user ? (
               <Link
                 href="/register"
                 className="mt-5 rounded-md bg-indigo-600 px-4 py-2 text-center text-sm font-medium text-white transition-colors hover:bg-indigo-700"
@@ -160,7 +179,7 @@ export default function PricingPage() {
               <button
                 onClick={() => buy(offer.plan)}
                 disabled={
-                  !enabled ||
+                  !status ||
                   isPro ||
                   busy !== "" ||
                   (needsGuardian && !guardianAgreed) ||
@@ -172,11 +191,9 @@ export default function PricingPage() {
                   ? "Opening checkout..."
                   : !status
                     ? "Loading..."
-                    : !enabled
-                      ? "Coming soon"
-                      : offer.plan === "monthly"
-                        ? "Subscribe monthly"
-                        : "Buy Student Pro Semester"}
+                    : offer.plan === "monthly"
+                      ? "Subscribe monthly"
+                      : "Buy Student Pro Semester"}
               </button>
               </>
             )}
@@ -205,9 +222,9 @@ export default function PricingPage() {
         </table>
       </div>
 
-      <p className="mt-3 text-sm text-slate-700">{CREDIT_REFILLS}</p>
+      {enabled && <p className="mt-3 text-sm text-slate-700">{CREDIT_REFILLS}</p>}
 
-      <p className="mt-6 text-sm text-slate-600">
+      {enabled && <p className="mt-6 text-sm text-slate-600">
         By buying Student Pro you agree to the{" "}
         <Link href="/terms" className="font-medium text-indigo-600 hover:underline">
           Terms of Service
@@ -220,7 +237,7 @@ export default function PricingPage() {
         Monthly plans renew every month until you cancel, which you can do any time in Settings →
         Plan &amp; AI credits → Manage billing. Not happy with your first purchase? Ask for a full
         refund within 7 days.
-      </p>
+      </p>}
 
       <p className="mt-3 text-xs text-slate-500">
         Free AI amounts are one-time and don&apos;t refill each month. They need a verified email. Payments are handled by Stripe; PursuitHQ never sees

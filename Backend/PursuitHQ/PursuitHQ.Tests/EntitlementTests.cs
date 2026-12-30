@@ -348,6 +348,37 @@ namespace PursuitHQ.Tests
         // ---------- free-tier budget ----------
 
         [Fact]
+        public async Task Pausing_ai_refuses_everybody_and_takes_no_credit()
+        {
+            using var fixture = WithUsers(Alice, Bob);
+            MakePro(fixture.Db, Bob, PlanTier.ProMonthly, SubscriptionStatus.Active, December.AddDays(20));
+
+            var plans = Plans();
+            plans.AiPaused = true;
+            var gate = new AiCallGate();
+            var service = Service(fixture.Db, new FixedTime(December), plans, gate);
+
+            foreach (var user in new[] { Alice, Bob })
+            {
+                foreach (var feature in Enum.GetValues<AiFeature>())
+                {
+                    var refused = await service.ReserveAsync(user, feature);
+                    Assert.False(refused.Granted);
+                    Assert.Equal("AiPaused", refused.DeniedReason);
+                    Assert.False(await service.HasCreditAsync(user, feature));
+                }
+
+                // Grading takes no credit, but would still call the model.
+                Assert.False((await service.ReserveIncludedAsync(user, AiFeature.StudyTools)).Granted);
+            }
+
+            Assert.Empty(fixture.Db.AiUsageCounters);
+
+            plans.AiPaused = false;
+            Assert.True((await service.ReserveAsync(Alice, AiFeature.StudyChat)).Granted);
+        }
+
+        [Fact]
         public async Task Free_ai_pauses_when_the_monthly_budget_is_spent_but_pro_does_not()
         {
             using var fixture = WithUsers(Alice, Bob);

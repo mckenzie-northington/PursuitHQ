@@ -45,6 +45,7 @@ export default function UpgradeModal() {
   const close = () => setLimit(null);
   const needsVerify = limit.error === "EmailNotVerified";
   const paused = limit.error === "FreeTierPaused";
+  const allPaused = limit.error === "AiPaused";
 
   async function sendVerification() {
     setResend({ busy: true, message: "" });
@@ -57,7 +58,9 @@ export default function UpgradeModal() {
     }
   }
 
-  const title = needsVerify
+  const title = allPaused
+    ? "AI is paused for now"
+    : needsVerify
     ? "Verify your email first"
     : paused
       ? "Free AI is paused for now"
@@ -92,7 +95,7 @@ export default function UpgradeModal() {
         <div className="space-y-4 px-5 py-5">
           <p className="text-sm text-slate-700">{limit.message}</p>
 
-          {needsVerify ? (
+          {allPaused ? null : needsVerify ? (
             <div className="space-y-2">
               <button
                 onClick={sendVerification}
@@ -122,18 +125,18 @@ export default function UpgradeModal() {
           )}
 
           <div className="flex items-center justify-between">
-            <Link
+            {!allPaused && <Link
               href="/settings#plan"
               onClick={close}
               className="text-sm font-medium text-indigo-600 hover:underline"
             >
               See your credits
-            </Link>
+            </Link>}
             <button
               onClick={close}
               className="rounded-md border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              Not now
+              {allPaused ? "OK" : "Not now"}
             </button>
           </div>
         </div>

@@ -71,7 +71,7 @@ export function clearSession() {
 // AiLimitErrorDto). Announcing it here, once, lets one global UpgradeModal
 // handle it, instead of every page that has an AI button needing its own copy.
 
-const AI_LIMIT_CODES = ["LimitReached", "FreeTierPaused", "EmailNotVerified"];
+const AI_LIMIT_CODES = ["LimitReached", "FreeTierPaused", "EmailNotVerified", "AiPaused"];
 
 // Requests that can spend an AI credit. After one succeeds, the remaining
 // counts shown beside AI features are refreshed.
@@ -280,6 +280,11 @@ export const api = {
 };
 
 // --- feature helpers -------------------------------------------------------
+
+/** What is switched on: { billingEnabled, aiPaused }. See lib/useAppStatus.js. */
+export const appStatus = {
+  get: () => api.get("/api/app-status"),
+};
 
 /** The signed-in student's plan and AI credits. See lib/useUsage.js. */
 export const usage = {

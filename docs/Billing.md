@@ -106,13 +106,15 @@ fails at the first renewal), any future date, any CVC, any postcode.
 
 ## Production (Render), live
 
+**Paused since December 2026** (`Billing__Enabled=false`). See `Pausing.md`.
+
 Production runs on the live Stripe account. Everything was created again in
 live mode, because test and live share no ids:
 
 - Product "Student Pro" with a monthly price and a one-off price, both tax
-  exclusive. **These are still the old $7 and $25 prices.** Before turning billing
-  back on, create $9 and $29 prices and put their ids in Render. End any
-  subscription on the old price first: the app ignores events for other prices, tax code "Software as a service (SaaS) - personal use"
+  exclusive, tax code "Software as a service (SaaS) - personal use". The owner
+  changed them from $7 and $25 to $9 and $29 on 28 December 2026. End any
+  subscription on an old price: the app ignores events for other prices
 - Managed Payments for sales tax (`Billing__TaxMode=ManagedPayments`)
 - Customer portal saved, with cancelling at period end, card updates and
   invoice history

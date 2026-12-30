@@ -57,7 +57,8 @@ namespace PursuitHQ.API.Services
         public AiFeature Feature { get; init; }
 
         /// <summary>
-        /// "LimitReached", "FreeTierPaused" or "EmailNotVerified" when refused.
+        /// "LimitReached", "FreeTierPaused", "EmailNotVerified" or "AiPaused"
+        /// when refused.
         /// </summary>
         public string? DeniedReason { get; init; }
 
